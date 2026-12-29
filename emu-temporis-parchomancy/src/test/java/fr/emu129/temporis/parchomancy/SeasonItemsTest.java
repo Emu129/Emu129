@@ -3,6 +3,7 @@ package fr.emu129.temporis.parchomancy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +92,11 @@ class SeasonItemsTest {
             @Override
             public void addDrop(int monsterId, MonsterLoot.Drop drop) {
                 throw new AssertionError("unexpected drop of " + monsterId);
+            }
+
+            @Override
+            public void removeDrops(Collection<Integer> itemTemplateIds) {
+                throw new UnsupportedOperationException();
             }
 
             @Override

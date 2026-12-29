@@ -33,6 +33,7 @@ public final class ExtensionMonsters {
     private final Map<Integer, List<MonsterGradeStats>> grades = new ConcurrentHashMap<>();
     private final List<MonsterLoot.Drop> drops = new CopyOnWriteArrayList<>();
     private final Map<Integer, List<MonsterLoot.Drop>> ownDrops = new ConcurrentHashMap<>();
+    private final Set<Integer> removedDrops = ConcurrentHashMap.newKeySet();
 
     /** @throws IllegalArgumentException si un autre module a déjà pris ce numéro */
     public void add(MonsterTemplate monster, List<MonsterGradeStats> itsGrades) {
@@ -52,6 +53,11 @@ public final class ExtensionMonsters {
         drops.add(Objects.requireNonNull(drop, "drop"));
     }
 
+    /** Aucun monstre de la base ne laisse plus ces objets. */
+    public void removeDrops(Collection<Integer> itemTemplateIds) {
+        removedDrops.addAll(itemTemplateIds);
+    }
+
     /** Les monstres de cette base, avec ceux des modules. */
     public MonsterRepository over(MonsterRepository world) {
         return new ExtendedMonsters(Objects.requireNonNull(world, "world"), added);
@@ -59,7 +65,7 @@ public final class ExtensionMonsters {
 
     /** Les données de combat de cette base, avec les grades des monstres des modules et le butin qu'ils ajoutent. */
     public CombatDataRepository over(CombatDataRepository world) {
-        return new ExtendedCombatData(Objects.requireNonNull(world, "world"), grades, drops, ownDrops);
+        return new ExtendedCombatData(Objects.requireNonNull(world, "world"), grades, drops, ownDrops, removedDrops);
     }
 
     private record ExtendedMonsters(MonsterRepository world, Map<Integer, MonsterTemplate> added)
@@ -109,7 +115,8 @@ public final class ExtensionMonsters {
     }
 
     private record ExtendedCombatData(CombatDataRepository world, Map<Integer, List<MonsterGradeStats>> grades,
-                                      List<MonsterLoot.Drop> drops, Map<Integer, List<MonsterLoot.Drop>> ownDrops)
+                                      List<MonsterLoot.Drop> drops, Map<Integer, List<MonsterLoot.Drop>> ownDrops,
+                                      Set<Integer> removedDrops)
             implements CombatDataRepository {
 
         @Override
@@ -127,7 +134,8 @@ public final class ExtensionMonsters {
         public MonsterLoot findMonsterLoot(int monsterId) {
             MonsterLoot loot = world.findMonsterLoot(monsterId);
             return new MonsterLoot(monsterId, loot.minKamas(), loot.maxKamas(),
-                    Stream.of(loot.drops(), ownDrops.getOrDefault(monsterId, List.of()), drops)
+                    Stream.of(loot.drops().stream().filter(drop -> !removedDrops.contains(drop.itemTemplateId())).toList(),
+                                    ownDrops.getOrDefault(monsterId, List.of()), drops)
                             .flatMap(List::stream).toList());
         }
 

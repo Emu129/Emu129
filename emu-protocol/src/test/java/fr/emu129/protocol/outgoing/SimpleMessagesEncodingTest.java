@@ -97,6 +97,7 @@ class SimpleMessagesEncodingTest {
                 of("fC2", new FightFlagResponse.FightCount(2)),
                 of("GJK2|0|0|1|0|4", new FightResponse.FightWatched(4)),
                 of("GA;903;;f", new FightFlagResponse.TeamClosed()),
+                of("GA;903;;t", new FightFlagResponse.TeamFull()),
                 of("GA;617;7;7,8,-3", new SocialResponse.MarriageAsked(7, 8, -3)),
                 of("GAF0|7", new FightResponse.SpellActionFinished(7)),
                 of("GA;300;7;141,250,902,3,11,1,1", new FightResponse.SpellCastShown(7, 141, 250, 902, 3, "11,1,1")),

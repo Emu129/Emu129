@@ -39,6 +39,13 @@ public final class BoostCosts {
         return found;
     }
 
+    /** Les mêmes prix, sans jamais dépasser le premier palier. */
+    public BoostCosts withoutTiers() {
+        Map<Characteristic, List<Tier>> first = new EnumMap<>(Characteristic.class);
+        tiers.forEach((characteristic, list) -> first.put(characteristic, list.stream().limit(1).toList()));
+        return new BoostCosts(first);
+    }
+
     /** Ce qu'il a fallu de points de caractéristiques pour monter de from à to. */
     public int between(Characteristic characteristic, int from, int to) {
         int cost = 0;

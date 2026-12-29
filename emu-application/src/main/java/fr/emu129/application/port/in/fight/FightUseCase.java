@@ -41,6 +41,8 @@ public interface FightUseCase {
         JOINED,
         /** Son meneur a fermé l'équipe, ou la réserve à son groupe. */
         TEAM_CLOSED,
+        /** L'équipe a déjà tous les joueurs que ce serveur admet dans un combat. */
+        TEAM_FULL,
         /** Le combat a commencé, est complet, est ailleurs, ou le joueur ne peut pas se battre. */
         REFUSED
     }

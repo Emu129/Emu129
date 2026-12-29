@@ -1,5 +1,6 @@
 package fr.emu129.plugin.api;
 
+import java.util.Collection;
 import java.util.List;
 
 import fr.emu129.domain.monster.MonsterGradeStats;
@@ -25,4 +26,7 @@ public interface PluginMonsters {
 
     /** Tous les monstres peuvent laisser cet objet, en plus de leur butin. Les règles de butin du serveur s'y appliquent. */
     void addDropToAll(MonsterLoot.Drop drop);
+
+    /** Aucun monstre du jeu ne laisse plus ces objets ; les butins qu'un plugin ajoute restent. */
+    void removeDrops(Collection<Integer> itemTemplateIds);
 }

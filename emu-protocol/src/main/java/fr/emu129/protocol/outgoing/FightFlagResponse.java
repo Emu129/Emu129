@@ -107,6 +107,14 @@ public sealed interface FightFlagResponse extends ServerMessage {
         }
     }
 
+    /** GA;903;;t : l'équipe a déjà tous ses joueurs. */
+    record TeamFull() implements FightFlagResponse {
+        @Override
+        public String encode() {
+            return "GA;903;;t";
+        }
+    }
+
     /** GA;900;celui qui défie;défié : un défi est lancé, le défié peut accepter ou refuser. */
     record ChallengeProposed(long challengerId, long targetId) implements FightFlagResponse {
         @Override

@@ -3,6 +3,7 @@ package fr.emu129.application.service.fight;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntSupplier;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.FightFlagNotification;
@@ -24,6 +25,7 @@ final class Reinforcements {
     private final FighterFactory fighterFactory;
     private final TeamOptions teamOptions;
     private final HonourSpoils honour;
+    private IntSupplier monsterFightTeam = () -> Integer.MAX_VALUE;
 
     Reinforcements(PresenceRegistry presence, RunningFights fights, FightOpenings openings,
                    FighterFactory fighterFactory, TeamOptions teamOptions, HonourSpoils honour) {
@@ -33,6 +35,10 @@ final class Reinforcements {
         this.fighterFactory = Objects.requireNonNull(fighterFactory, "fighterFactory");
         this.teamOptions = Objects.requireNonNull(teamOptions, "teamOptions");
         this.honour = Objects.requireNonNull(honour, "honour");
+    }
+
+    void limitTeamsWith(IntSupplier players) {
+        monsterFightTeam = Objects.requireNonNull(players, "players");
     }
 
     FightUseCase.Joining joinFight(CharacterId characterId, int fightId, long teamId) {
@@ -53,6 +59,9 @@ final class Reinforcements {
             }
             if (!teamOptions.accepts(running, team.get(), characterId)) {
                 return FightUseCase.Joining.TEAM_CLOSED;
+            }
+            if (fight.type() == FightType.PVM && playersIn(fight, team.get()) >= monsterFightTeam.getAsInt()) {
+                return FightUseCase.Joining.TEAM_FULL;
             }
             if (fight.type() == FightType.AGGRESSION) {
                 if (!honour.canHelp(characterId, new CharacterId(teamId))) {
@@ -81,6 +90,10 @@ final class Reinforcements {
             running.siege().ifPresent(siege -> siege.attackerJoined(newcomer));
             return FightUseCase.Joining.JOINED;
         }
+    }
+
+    private static long playersIn(Fight fight, FightTeam team) {
+        return fight.fighters().stream().filter(fighter -> fighter.team() == team && fighter.isPlayer()).count();
     }
 
     /**

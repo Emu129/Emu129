@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -405,6 +406,11 @@ class ChallengeTowerTest {
             @Override
             public void addDrop(int monsterId, MonsterLoot.Drop drop) {
                 drops.computeIfAbsent(monsterId, id -> new ArrayList<>()).add(drop);
+            }
+
+            @Override
+            public void removeDrops(Collection<Integer> itemTemplateIds) {
+                throw new UnsupportedOperationException();
             }
 
             @Override

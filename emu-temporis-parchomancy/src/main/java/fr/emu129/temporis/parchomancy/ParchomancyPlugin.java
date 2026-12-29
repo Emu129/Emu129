@@ -60,6 +60,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         tower.install(context.world(), context.settings(), context.players());
         tower.drop(context.monsters(), context.settings());
 
+        SeasonRules.install(context);
         context.spells().limitFightsToBar(SpellDecks.CELLS);
         SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);
         context.events().subscribe(PlayerEnteredGame.class, event -> decks.show(event.character().id()));

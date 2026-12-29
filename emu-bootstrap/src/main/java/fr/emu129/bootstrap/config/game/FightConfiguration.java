@@ -20,6 +20,7 @@ import fr.emu129.application.service.fight.Defeats;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
 import fr.emu129.application.service.fight.SoulArena;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
@@ -54,7 +55,8 @@ class FightConfiguration {
                               Incarnations incarnations, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                               Dungeons dungeons, MountService mounts, SoulArena souls, MoveService moves,
-                              PartyService parties, Clock clock, ExtensionSpells extensionSpells) {
+                              PartyService parties, Clock clock, ExtensionSpells extensionSpells,
+                              ExtensionRules extensionRules) {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories,
                 incarnations.fightingSpellbooks(extensionSpells::fighting), lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
@@ -66,6 +68,7 @@ class FightConfiguration {
         moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,
                 service.aggressions().stopNearMonsters(player, layout, path)));
         moves.onStep(new Disguises(presence)::step);
+        service.limitTeamsWith(extensionRules::monsterFightTeam);
         service.recognizePartiesWith((leader, newcomer) -> parties.partyOf(leader).contains(newcomer));
         return service;
     }

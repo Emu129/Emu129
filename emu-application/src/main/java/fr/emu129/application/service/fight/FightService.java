@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -283,6 +284,11 @@ public final class FightService implements FightUseCase {
     /** @param sameParty le meneur d'une équipe et celui qui veut le rejoindre sont-ils du même groupe ? */
     public void recognizePartiesWith(BiPredicate<CharacterId, CharacterId> sameParty) {
         teamOptions.recognizePartiesWith(sameParty);
+    }
+
+    /** @param players joueurs qu'une équipe admet contre des monstres */
+    public void limitTeamsWith(IntSupplier players) {
+        reinforcements.limitTeamsWith(players);
     }
 
     /** Les vainqueurs qui apprivoisent peuvent capturer une dragodinde sauvage. */

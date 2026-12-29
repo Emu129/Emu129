@@ -1,5 +1,6 @@
 package fr.emu129.bootstrap.startup.game;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.character.SpellBars;
 import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionPackets;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.item.Inventories;
@@ -53,6 +55,7 @@ import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginPlayers;
+import fr.emu129.plugin.api.PluginRules;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
 import fr.emu129.plugin.api.PluginStorage;
@@ -72,11 +75,13 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final PluginMonsters monsters;
     private final PluginWorld world;
     private final PluginPlayers players;
+    private final PluginRules rules;
     private final ModuleDataRepository moduleData;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
                     ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
-                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, SpellBars spellBars,
+                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, ExtensionRules extensionRules,
+                    SpellBars spellBars,
                     CharacterQuestRepository quests, Inventories inventories, ModuleDataRepository moduleData) {
         this.properties = properties;
         this.subscriptions = subscriptions;
@@ -86,6 +91,7 @@ class PluginInstaller implements SmartInitializingSingleton {
         this.monsters = monstersOf(extensionMonsters);
         this.world = worldOf(extensionWorld);
         this.players = playersOf(quests, inventories);
+        this.rules = rulesOf(extensionRules);
         this.moduleData = moduleData;
     }
 
@@ -161,6 +167,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void addDropToAll(MonsterLoot.Drop drop) {
                 extensionMonsters.addDropToAll(drop);
+            }
+
+            @Override
+            public void removeDrops(Collection<Integer> itemTemplateIds) {
+                extensionMonsters.removeDrops(itemTemplateIds);
             }
         };
     }
@@ -244,6 +255,25 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
+    private static PluginRules rulesOf(ExtensionRules extensionRules) {
+        return new PluginRules() {
+            @Override
+            public void addPodsPerLevel(int pods) {
+                extensionRules.addPodsPerLevel(pods);
+            }
+
+            @Override
+            public void limitMonsterFightTeams(int players) {
+                extensionRules.limitMonsterFightTeams(players);
+            }
+
+            @Override
+            public void removeCharacteristicTiers() {
+                extensionRules.removeCharacteristicTiers();
+            }
+        };
+    }
+
     private PluginStorage storageOf(String module) {
         return new PluginStorage() {
             @Override
@@ -301,6 +331,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginPlayers players() {
                 return players;
+            }
+
+            @Override
+            public PluginRules rules() {
+                return rules;
             }
 
             @Override

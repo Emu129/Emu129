@@ -58,10 +58,11 @@ final class FightHandler implements RequestHandler {
             case GameRequest.FightJoin join -> {
                 FightUseCase.Joining joining = useCases.fight().joinFight(player.id(), join.fightId(),
                         join.teamId());
-                if (joining == FightUseCase.Joining.TEAM_CLOSED) {
-                    sink.send(new FightFlagResponse.TeamClosed());
-                } else if (joining == FightUseCase.Joining.REFUSED) {
-                    sink.send(new MapResponse.ActionRefused());
+                switch (joining) {
+                    case TEAM_CLOSED -> sink.send(new FightFlagResponse.TeamClosed());
+                    case TEAM_FULL -> sink.send(new FightFlagResponse.TeamFull());
+                    case REFUSED -> sink.send(new MapResponse.ActionRefused());
+                    default -> LOGGER.trace("{} joined the fight", player.id());
                 }
             }
             case GameRequest.TeamOptionToggle toggle -> useCases.fight().toggleTeamOption(player.id(),

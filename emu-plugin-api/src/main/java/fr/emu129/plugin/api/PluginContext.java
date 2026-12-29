@@ -23,6 +23,9 @@ public interface PluginContext {
     /** Où en est chaque personnage. */
     PluginPlayers players();
 
+    /** Les règles du jeu que le plugin change. */
+    PluginRules rules();
+
     /** Ce que le plugin retient de chaque personnage. */
     PluginStorage storage();
 

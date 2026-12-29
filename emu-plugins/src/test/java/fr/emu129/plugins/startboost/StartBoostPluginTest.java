@@ -25,6 +25,7 @@ import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginPlayers;
+import fr.emu129.plugin.api.PluginRules;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
 import fr.emu129.plugin.api.PluginStorage;
@@ -75,6 +76,11 @@ class StartBoostPluginTest {
             @Override
             public PluginPlayers players() {
                 throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public PluginRules rules() {
+                throw new AssertionError("This plugin changes no rule");
             }
 
             @Override

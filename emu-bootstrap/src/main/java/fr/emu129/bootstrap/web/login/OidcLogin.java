@@ -91,7 +91,11 @@ final class OidcLogin {
     record Start(URI authorizationUri, String state) {
     }
 
-    Start start(String next) throws OidcException {
+    /**
+     * @param silent demande au fournisseur de répondre sans rien afficher (prompt=none) : un joueur qui n'y est pas
+     *               connecté revient aussitôt avec une erreur
+     */
+    Start start(String next, boolean silent) throws OidcException {
         purgeExpired();
         Discovery provider = discovery();
         String state = randomToken();
@@ -107,6 +111,9 @@ final class OidcLogin {
         query.put("nonce", nonce);
         query.put("code_challenge", challenge(verifier));
         query.put("code_challenge_method", "S256");
+        if (silent) {
+            query.put("prompt", "none");
+        }
         String separator = provider.authorizationEndpoint().contains("?") ? "&" : "?";
         return new Start(URI.create(provider.authorizationEndpoint() + separator + form(query)), state);
     }

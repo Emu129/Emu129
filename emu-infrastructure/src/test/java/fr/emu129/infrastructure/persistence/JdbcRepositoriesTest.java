@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.application.port.out.WebSessionStore;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountConnection;
 import fr.emu129.domain.account.AccountDraft;
@@ -66,6 +67,7 @@ class JdbcRepositoriesTest {
     private JdbcContactRepository contacts;
     private JdbcSpellbookRepository spellbooks;
     private JdbcRememberedLoginStore rememberedLogins;
+    private JdbcWebSessionStore webSessions;
     private JdbcCharacterCountStore characterCounts;
     private JdbcAccountConnectionStore accountConnections;
     private JdbcGuildRepository guilds;
@@ -85,6 +87,7 @@ class JdbcRepositoriesTest {
         contacts = new JdbcContactRepository(jdbc);
         spellbooks = new JdbcSpellbookRepository(jdbc);
         rememberedLogins = new JdbcRememberedLoginStore(jdbc);
+        webSessions = new JdbcWebSessionStore(jdbc);
         characterCounts = new JdbcCharacterCountStore(jdbc);
         accountConnections = new JdbcAccountConnectionStore(jdbc);
         guilds = new JdbcGuildRepository(jdbc);
@@ -182,6 +185,30 @@ class JdbcRepositoriesTest {
         rememberedLogins.add(account.id(), "third", now.plusSeconds(60));
         rememberedLogins.removeAll(account.id());
         assertThat(rememberedLogins.find("third", now)).isEmpty();
+    }
+
+    @Test
+    void keepsWebSessionsUntilTheyExpireOrAreClosed() {
+        Account account = anAccount();
+        Instant now = Instant.parse("2026-12-29T12:00:00Z");
+        webSessions.add(account.id(), "first", now.plusSeconds(60));
+        webSessions.add(account.id(), "second", now.plusSeconds(60));
+        assertThat(webSessions.find("first", now))
+                .contains(new WebSessionStore.StoredSession(account.id(), now.plusSeconds(60)));
+        assertThat(webSessions.find("unknown", now)).isEmpty();
+        assertThat(webSessions.find("first", now.plusSeconds(60))).isEmpty();
+
+        webSessions.extend("first", now.plusSeconds(120));
+        webSessions.removeExpired(now.plusSeconds(60));
+        assertThat(webSessions.find("first", now.plusSeconds(60))).isPresent();
+        assertThat(webSessions.find("second", now)).isEmpty();
+
+        webSessions.add(account.id(), "third", now.plusSeconds(60));
+        webSessions.removeAllExcept(account.id(), "third");
+        assertThat(webSessions.find("first", now)).isEmpty();
+        assertThat(webSessions.find("third", now)).isPresent();
+        webSessions.remove("third");
+        assertThat(webSessions.find("third", now)).isEmpty();
     }
 
     @Test

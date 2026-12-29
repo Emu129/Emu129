@@ -1,5 +1,6 @@
 # Vérifie le code (Checkstyle, tests, ArchUnit) puis publie l'image Docker sur ghcr.io.
-# Sur une pull request, l'image est seulement construite, jamais publiée.
+# Sur une pull request, l'image est seulement construite, jamais publiée. Rien n'est mis en ligne d'ici : c'est publish.yml
+# qui déploie une de ces images (EMU129-313).
 name: Build & publish Docker image
 
 on:
@@ -115,15 +116,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # latest sur main, plus un tag sha-<commit> pour revenir à une version précise.
+      # latest est l'image en ligne : seul publish.yml la change.
       - name: Image tags
         id: meta
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,format=short
+          flavor: latest=false
+          tags: type=sha,format=short
 
       - name: Build
         uses: docker/build-push-action@v7
@@ -145,21 +145,3 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-
-      # Redéploie sur Dokploy une fois l'image latest publiée. L'URL du webhook est un secret :
-      # quiconque la connaît peut lancer un déploiement. Les suivants ne servent qu'avec un conteneur par serveur.
-      - name: Deploy on Dokploy
-        if: github.ref == 'refs/heads/main'
-        env:
-          DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
-          GAME_DEPLOY_URL: ${{ secrets.DOKPLOY_GAME_DEPLOY_URL }}
-          EXTRA_GAME_DEPLOY_URLS: ${{ secrets.DOKPLOY_EXTRA_GAME_DEPLOY_URLS }}
-        run: |
-          if [ -z "$DEPLOY_URL" ]; then
-            echo "::warning::Secret DOKPLOY_DEPLOY_URL missing, no deployment."
-            exit 0
-          fi
-          docker/request-deployment.sh "$DEPLOY_URL" ${GAME_DEPLOY_URL:+"$GAME_DEPLOY_URL"}
-          # Une adresse par ligne ; un serveur fermé dans Dokploy reste fermé.
-          docker/request-deployment.sh --may-be-closed $EXTRA_GAME_DEPLOY_URLS
-          echo "Deployment requested."

@@ -429,4 +429,92 @@ class MonsterAiTest {
         return new DefaultBehaviorProfiles().profileOf(
                 fighter(-1, FightTeam.DEFENDERS, cell(10, 9), 10, 10, 2, spells));
     }
+
+    /** Un vrai Gloutage : vole de la vitalité et des PM, puis tue, au corps à corps et pour tous ses PA. */
+    private static Fighter gloutoblop(int cell, int movementPoints) {
+        SpellLevel devour = new SpellLevel(1164, 5, 0, 6, new SpellLevel.CastRange(1, 1, false, false, true, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(267, 200, 0, 0, -1, 0, "0d0+200", AreaOfEffect.SINGLE_CELL),
+                        new SpellEffect(77, 2, 0, 0, -1, 0, "0d0+2", AreaOfEffect.SINGLE_CELL),
+                        new SpellEffect(141, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        return monster(-1, new MonsterTemplate(1181, "Gloutoblop", 1652, "-1,-1,-1", List.of(5)), cell, 930, 930,
+                movementPoints, Map.of(1164, devour));
+    }
+
+    @Test
+    void aGloutoblopWalksToItsBossAndDevoursItWhenThePlayerIsOutOfReach() {
+        Fight fight = fight(gloutoblop(cell(10, 7), 4), fighter(-2, FightTeam.DEFENDERS, cell(10, 9), 3000, 3000, 3,
+                Map.of()), target(cell(10, 2)));
+
+        MonsterAi.Turn turn = new MonsterAi().playTurn(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(turn.behavior()).isEqualTo(BehaviorKind.DEVOURER);
+        assertThat(spellsCast(turn.steps())).containsExactly(1164);
+        assertThat(fight.fighter(-2).orElseThrow().alive()).isFalse();
+    }
+
+    @Test
+    void aGloutoblopDevoursAnAllyOrAPlayerAtRandom() {
+        int bossesEaten = 0;
+        int playersEaten = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            Fight fight = fight(gloutoblop(cell(10, 3), 4), fighter(-2, FightTeam.DEFENDERS, cell(10, 4), 3000, 3000,
+                    3, Map.of()), target(cell(10, 2)));
+            new MonsterAi().play(fight, GRID, -1, new SplittableRandom(seed));
+            bossesEaten += fight.fighter(-2).orElseThrow().alive() ? 0 : 1;
+            playersEaten += fight.fighter(TARGET).orElseThrow().alive() ? 0 : 1;
+        }
+        assertThat(bossesEaten + playersEaten).as("one prey a turn").isEqualTo(200);
+        assertThat(bossesEaten).isBetween(70, 130);
+    }
+
+    @Test
+    void aGloutoblopWithNobodyInReachWalksToThePlayer() {
+        Fight fight = fight(gloutoblop(cell(10, 9), 3), target(cell(10, 2)));
+
+        List<AiStep> steps = new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(steps).singleElement().isInstanceOf(AiStep.Move.class);
+        assertThat(GRID.distance(cellOf(fight, -1), cell(10, 2))).isEqualTo(4);
+    }
+
+    /** Un vrai Gloutovore : Aspiration attire en ligne, Gobage tue au corps à corps (et soigne). */
+    private static Fighter gloutovore(int cell, int movementPoints) {
+        SpellLevel pull = new SpellLevel(288, 5, 0, 3, new SpellLevel.CastRange(0, 6, true, true, true, false), 0, 0,
+                false, new SpellLevel.CastLimits(0, 1, 0),
+                List.of(new SpellEffect(6, 4, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        SpellLevel gobble = new SpellLevel(289, 5, 0, 1, new SpellLevel.CastRange(1, 1, true, true, true, false), 0, 0,
+                false, new SpellLevel.CastLimits(0, 1, 0),
+                List.of(new SpellEffect(141, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL),
+                        new SpellEffect(108, 31, 50, 0, 0, 0, "1d20+30", AreaOfEffect.SINGLE_CELL)), List.of(),
+                Set.of(), Set.of());
+        return monster(-1, new MonsterTemplate(216, "Gloutovore", 1122, "-1,-1,-1", List.of(5)), cell, 1500, 1500,
+                movementPoints, Map.of(288, pull, 289, gobble));
+    }
+
+    @Test
+    void aGloutovorePullsThePlayerThenGobblesItAndSparesItsHurtAlly() {
+        Fight fight = fight(gloutovore(cell(10, 7), 2), fighter(-2, FightTeam.DEFENDERS, cell(10, 8), 10, 100, 3,
+                Map.of()), target(cell(10, 2)));
+
+        MonsterAi.Turn turn = new MonsterAi().playTurn(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(turn.behavior()).isEqualTo(BehaviorKind.PREDATOR);
+        assertThat(spellsCast(turn.steps())).containsExactly(288, 289);
+        assertThat(fight.fighter(TARGET).orElseThrow().alive()).isFalse();
+        assertThat(fight.fighter(-2).orElseThrow().alive()).isTrue();
+    }
+
+    @Test
+    void aSpellThatKillsItsTargetIsNeverAHeal() {
+        Fighter eater = gloutovore(cell(10, 7), 2);
+        Fight fight = fight(monster(-1, LARVA, cell(10, 7), 10, 10, 0, eater.spells()),
+                fighter(-2, FightTeam.DEFENDERS, cell(10, 8), 10, 100, 3, Map.of()), target(cell(10, 2)));
+
+        new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(fight.fighter(-2).orElseThrow().alive()).isTrue();
+    }
 }

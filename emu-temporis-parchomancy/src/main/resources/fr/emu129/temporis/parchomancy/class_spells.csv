@@ -1,0 +1,65 @@
+# Sorts de classe : slot 0 est le passif. Rangs aux niveaux 1, 50 et 100.
+# Retrouvés dans les guides : le nom, le rôle, les PA et la portée maximale, sauf ceux cités dans la colonne invented.
+# Inventés : portée minimale, relance, lancers par tour et valeurs d'effects, sauf celles citées dans found_values.
+# « best » : l'élément où le lanceur a le plus de caractéristique.
+id;breed;slot;name;ap;min_range;max_range;cooldown;per_turn;effects;invented;found_values
+20300;9;0;Oeil du chasseur;;;;;;range:1/2/3;name;
+20301;9;1;Cordon de Flèches;3;1;4;0;2;damage:best:7-10/13-17/20-26@ring2;;
+20302;9;2;Ennemi Juré;2;1;5;4;1;damage_taken_percent:20/30/40:3;;
+20303;9;3;Sentinelle;3;0;0;5;1;immobilized:self:2,range:2/3/4:2,damage_percent:30/50/70:2;range;
+20304;9;4;Tir de Retraite;3;1;4;0;2;damage:best:7-10/13-17/20-26,step_back:1;;step_back
+20310;6;0;Pioche;;;;;;draw_card:4;;draw_card
+20311;6;1;Main d'Ecaflip;1;0;0;0;1;play_hand;range;
+20312;6;2;Atout;3;0;4;3;1;final_damage_percent:10/15/20:3;range;
+20313;6;3;Coup de Poker;4;1;4;0;2;damage:best:6-18/12-32/20-46;;
+20314;6;4;Quinte Flash;3;1;3;0;2;damage:best:6-9/11-15/17-23@cross1;;
+20320;7;0;Alignement;;;;;;heal_percent:bonta:10/15/20,damage_percent:brakmar:10/15/20,both:neutral:5/8/10;name;
+20321;7;1;Quoafleur;3;1;3;3;1;summon_until_turn_end:damage:best:7-10/13-17/20-26,heal:8-11/14-18/22-28;;
+20322;7;2;Intervention Divine;3;0;2;5;1;prevent_next_damage_line:1;;prevent_next_damage_line
+20323;7;3;Injonction;3;1;4;1;1;pull:2,step_forward:2;;step_forward
+20324;7;4;Jugement;3;0;4;0;2;damage:enemy:best:7-10/13-17/20-26,heal:ally:8-11/14-18/22-28;;
+20330;3;0;Rage;;;;;;flat_damage_per_melee_hit:7/13/20:1;name;flat_damage_per_melee_hit
+20331;3;1;Frénésie;3;1;1;0;3;damage:best:9-12/16-21/25-32,self_damage_life_percent:2;ap,range;self_damage_life_percent
+20332;3;2;Charge;3;2;4;2;1;charge,damage:best:7-10/13-17/20-26;ap,range;
+20333;3;3;Tourbilaule;4;0;0;3;1;damage:best:9-12/17-22/28-35@circle2,movement_points:-666:1;range;movement_points
+20334;3;4;Intimidation;3;1;2;0;1;movement_points:-1:1;;movement_points
+20340;1;0;Glyphe de garde;;;;;;glyph_on_turn_end:circle2:damage:best:5-7/9-12/14-18;name;
+20341;1;1;Bouclier de la Foi;4;0;4;4;1;resistance_percent:8/12/16:3,vitality:40/110/200:3;;
+20342;1;2;Sens du devoir;3;0;3;5;1;take_damage_for_allies:3@circle2;;take_damage_for_allies
+20343;1;3;Châtiment Divin;3;1;3;0;2;damage:best:7-10/13-17/20-26,alignment_bonus:3/5/8;;
+20344;1;4;Bravade;4;1;3;1;1;damage:best:8-11/15-20/25-32,push_around_target:2;;
+20350;8;0;Supériorité Martiale;;;;;;weapon_cost:-1;;weapon_cost
+20351;8;1;Évaluer la menace;3;1;4;3;1;damage_taken_percent:15/20/25:3;;
+20352;8;2;Art de la Guerre;3;0;0;4;1;weapon_damage_percent:50/100/150:3;range;
+20353;8;3;Couverture;3;1;4;4;1;swap_with_ally,reflect:5/12/20:1;ap;
+20354;8;4;Fendoir;4;1;1;0;1;damage:best:9-12/17-22/28-35@arc3;;
+20360;2;0;Roulette bienfaisante;;;;;;random_ally_buff_each_turn:1/2/3;name;
+20361;2;1;Fou rire de Shato;5;1;3;2;1;damage:best:9-12/17-22/28-35@circle2,resistance_percent:-2/-3/-4:infinite;;infinite
+20362;2;2;Djetunsou;2;0;4;3;1;movement_points:1:1,heal_next_turns:6-8/12-16/20-26:2;ap,range;movement_points
+20363;2;3;Irrésistible;4;0;3;3;1;pull_to_center:2@cross3;;pull_to_center
+20364;2;4;Mioute;4;1;4;5;1;dispel;;dispel
+20370;12;0;Poings nus;;;;;;punch_damage_percent:500;name;punch_damage_percent
+20371;12;1;Piccolo;4;0;0;5;1;damage_percent:40/70/100:3,rotate_spells_clockwise:3;range;
+20372;12;2;Boa Kiai;3;1;3;0;1;teleport,damage:best:7-10/13-17/20-26@cross1;;
+20373;12;3;Hamekameha;5;0;1;1;1;self:spell_damage:100:2,forward:damage:best:11-15/20-27/33-42@infinite_line;range;spell_damage
+20374;12;4;Poings de Tchi;3;1;1;3;1;damage:best:7-10/13-17/20-26,immobilized:target:1;;immobilized
+20380;11;0;Souffrance;;;;;;suffering_by_life:75/50/25;;
+20381;11;1;Bain de Sang;3;1;1;0;2;damage_by_suffering:best:6-9/11-15/17-23:15;range;
+20382;11;2;Ponction;3;1;4;0;2;steal_life:enemy:5-8/10-14/16-21,sacrifice_life_percent:ally:20;;sacrifice_life_percent
+20383;11;3;Pacte Interdit;4;1;3;4;1;summon_demon_by_suffering:3;;
+20384;11;4;Toucher Vampirique;3;1;4;2;1;damage_by_suffering:best:6-9/11-15/17-23:10,steal_characteristic:10/20/35:3;;
+20390;10;0;Force du bosquet;;;;;;flat_damage_per_static_summon:2/4/6;name;
+20391;10;1;Totem Lunaire;3;1;4;4;1;summon_totem:poison:best:4-6/7-10/11-15,ally_element_buff:5/10/15;;
+20392;10;2;Meulouthropie;3;0;0;6;1;transform_meulou:3,flat_damage:30/60/90,resistance_percent:-10,weakened_after:2;range;flat_damage,weakened_after
+20393;10;3;Crocs du Meulou;4;1;1;0;2;requires_meulou,damage:best:10-14/19-25/31-39;;
+20394;10;4;Croissant de Lune;3;1;3;2;1;requires_meulou,teleport,damage:best:6-9/11-15/17-23@cross1;;
+20400;4;0;Pas de l'ombre;;;;;;movement_points:1;name;movement_points
+20401;4;1;Vol à la tire;3;1;2;0;2;damage:best:8-11/14-19/22-29,steal_kamas:2-100;;steal_kamas
+20402;4;2;Embuscade;3;0;4;4;1;critical_hits:5/10/15:3;;
+20403;4;3;Faux Filet;3;1;4;1;1;trap:cross2:damage:best:8-11/14-19/22-29,pull_to_center:2;;
+20404;4;4;Chausse Trappes;3;0;3;4;1;trap_damage_percent:50:3;;trap_damage_percent
+20410;5;0;Horlogerie;;;;;;even_turn_damage_percent:10/20/30,odd_turn_steal_action_points:1;name;
+20411;5;1;Chronosphère;4;1;4;1;1;damage:enemy:best:8-11/15-20/25-32@circle1,movement_points:enemy:-1/-1/-2:1,movement_points:ally:1:1;;
+20412;5;2;Saut dans le temps;3;1;4;2;1;teleport,return_at_turn_end;;return_at_turn_end
+20413;5;3;Engrenages;4;1;4;0;2;damage:best:8-11/15-20/25-32@ring1;;
+20414;5;4;Uchronie;3;1;3;2;1;symmetry_from_center@circle2;;symmetry_from_center

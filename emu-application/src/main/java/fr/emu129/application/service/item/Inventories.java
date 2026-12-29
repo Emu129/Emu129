@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.CharacterNotification;
@@ -27,6 +28,7 @@ import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Stat;
 import fr.emu129.domain.character.Stats;
@@ -56,6 +58,7 @@ public final class Inventories {
     private final Lives lives;
     private final MountRepository mounts;
     private final CharacterJobRepository jobs;
+    private ToIntFunction<Level> levelPods = level -> 0;
     /** Prévenus quand l'arme d'un joueur en jeu change : un outil fait exercer son métier. */
     private final List<Consumer<CharacterId>> weaponListeners = new CopyOnWriteArrayList<>();
     private final List<GearListener> gearListeners = new CopyOnWriteArrayList<>();
@@ -84,6 +87,11 @@ public final class Inventories {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.experience = Objects.requireNonNull(experience, "experience");
         this.lives = Objects.requireNonNull(lives, "lives");
+    }
+
+    /** @param pods pods que chaque niveau de personnage donne en plus */
+    public void addPodsWith(ToIntFunction<Level> pods) {
+        levelPods = Objects.requireNonNull(pods, "pods");
     }
 
     /** Appelle listener à chaque fois que l'arme portée par un joueur en jeu change (ou qu'il l'enlève). */
@@ -129,16 +137,19 @@ public final class Inventories {
                 table.floorOf(character.level()), table.ceilingOf(character.level()));
     }
 
-    /** Bonus de l'équipement, de la dragodinde chevauchée et des métiers (pods). */
+    /** Bonus de l'équipement, de la dragodinde chevauchée, des métiers et du niveau (pods). */
     public Stats bonusOf(CharacterId owner, Inventory inventory) {
         return inventory.equipmentStats()
                 .plus(riddenMount(owner).map(Mount::bonus).orElse(Stats.NONE))
-                .plus(jobPods(owner));
+                .plus(extraPods(owner));
     }
 
-    /** Les pods que rapportent les métiers du personnage. */
-    private Stats jobPods(CharacterId owner) {
-        int pods = new CharacterJobs(jobs.load(owner)).pods();
+    /** Les pods que rapportent les métiers du personnage et, sur certains serveurs, son niveau. */
+    private Stats extraPods(CharacterId owner) {
+        int pods = new CharacterJobs(jobs.load(owner)).pods()
+                + presence.find(owner).map(player -> player.character().level())
+                .or(() -> characters.findById(owner).map(PlayerCharacter::level))
+                .map(levelPods::applyAsInt).orElse(0);
         return pods == 0 ? Stats.NONE : Stats.of(Map.of(Stat.PODS, pods));
     }
 

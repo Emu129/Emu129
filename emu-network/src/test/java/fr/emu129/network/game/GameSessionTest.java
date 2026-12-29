@@ -734,7 +734,7 @@ class GameSessionTest {
                     @Override
                     public Joining joinFight(CharacterId characterId, int fightId, long teamId) {
                         fightCalls.add("join " + fightId + " " + teamId);
-                        return teamId == 0 ? Joining.TEAM_CLOSED : Joining.REFUSED;
+                        return teamId == 0 ? Joining.TEAM_CLOSED : teamId == 1 ? Joining.TEAM_FULL : Joining.REFUSED;
                     }
 
                     @Override
@@ -2240,6 +2240,8 @@ class GameSessionTest {
                 "cell 250", "target of 3");
         session.onMessage("GA9035;0");
         assertThat(sink.last()).isEqualTo("GA;903;;f");
+        session.onMessage("GA9035;1");
+        assertThat(sink.last()).isEqualTo("GA;903;;t");
 
         connection.notify(new FightNotification.TeamOptionChanged(TeamOption.CLOSED, true));
         connection.notify(new FightNotification.TeamOptionChanged(TeamOption.PARTY_ONLY, false));

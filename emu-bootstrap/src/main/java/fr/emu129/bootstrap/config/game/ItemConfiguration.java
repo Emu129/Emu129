@@ -31,6 +31,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.SoulArena;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.inventory.Consumables;
@@ -85,8 +86,10 @@ class ItemConfiguration {
     @Bean
     Inventories inventories(InventoryRepository inventories, CharacterRepository characters,
                             PresenceRegistry presence, ExperienceRepository experience, Lives lives,
-                            MountRepository mounts, CharacterJobRepository jobs) {
-        return new Inventories(inventories, characters, presence, experience, lives, mounts, jobs);
+                            MountRepository mounts, CharacterJobRepository jobs, ExtensionRules rules) {
+        Inventories service = new Inventories(inventories, characters, presence, experience, lives, mounts, jobs);
+        service.addPodsWith(rules::podsAt);
+        return service;
     }
 
     @Bean

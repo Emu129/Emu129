@@ -1,0 +1,14 @@
+# Panoplies de classe : le devblog les exclut du butin des monstres.
+set;#name;items
+81;Panoplie Témeraire;8651 8619 8639 8717 8663
+82;Panoplie du Prince des voleurs;8660 8636 8648 8728 8714
+83;Panoplie Altruiste;8655 8631 8720 8667 8643
+84;Panoplie de l'Innombrable;8658 8716 8670 8646 8634
+85;Panoplie Vénérable;8638 8726 8719 8650 8662
+86;Panoplie Intemporelle;8654 8723 8666 8642 8630
+87;Panoplie Exsangue;8657 8725 8669 8645 8633
+88;Panoplie de Gouttière;8652 8715 8640 8664 8628
+89;Panoplie Criminelle;8653 8629 8722 8665 8641
+90;Panoplie Sauvage;8644 8632 8724 8668 8656
+91;Panoplie Indestructible;8727 8718 8649 8661 8637
+92;Panoplie Ethylique;8659 8635 8721 8713 8647

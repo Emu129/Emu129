@@ -64,6 +64,15 @@ class ExtensionMonstersTest {
     }
 
     @Test
+    void aModuleRemovesAnItemFromTheLootOfTheGame() {
+        MonsterLoot.Drop kept = new MonsterLoot.Drop(300, 10, 100, 0);
+        worldCombat.save(new MonsterLoot(31, 5, 9, List.of(kept, new MonsterLoot.Drop(8651, 1, 100, 0))));
+        extensions.removeDrops(List.of(8651));
+
+        assertThat(combatData.findMonsterLoot(31).drops()).containsExactly(kept);
+    }
+
+    @Test
     void everythingElseComesFromTheWorld() {
         assertThat(monsters.countMonsters()).isEqualTo(world.countMonsters());
         assertThat(monsters.findUncapturable(List.of(31))).isEqualTo(world.findUncapturable(List.of(31)));

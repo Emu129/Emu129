@@ -1041,6 +1041,7 @@ emu:
           settings:
             parchomancy:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
+              pods-per-level: 10      # pods en plus à chaque niveau
               cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
               recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
               tower-dofus-drop: 100   # Dofus des boss de la tour, en %, à chaque vainqueur qui n'en a pas sur lui
@@ -1054,11 +1055,14 @@ emu:
         drops:
           all-items: true
         jobs:
+          experience-rate: 3
           crushing-rate: 3            # runes du concasseur
 ```
 
 En variables d'environnement, avec le serveur en deuxième position : `EMU_SERVERS_1_RULES_PLUGINS_ENABLED_0=parchomancy`,
 `EMU_SERVERS_1_RULES_FIGHTS_DROPRATE=3`…
+
+La saison fixe elle-même le reste : quatre joueurs au plus contre des monstres, caractéristiques sans paliers.
 
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.

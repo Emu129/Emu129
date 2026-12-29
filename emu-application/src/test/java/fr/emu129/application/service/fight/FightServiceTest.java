@@ -1424,6 +1424,16 @@ class FightServiceTest {
     }
 
     @Test
+    void aServerMayLimitThePlayersOfAMonsterFight() {
+        int fightId = startWithTwoPlaces();
+        fights.limitTeamsWith(() -> 1);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).isEqualTo(FightUseCase.Joining.TEAM_FULL);
+        fights.limitTeamsWith(() -> 2);
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).isEqualTo(FightUseCase.Joining.JOINED);
+    }
+
+    @Test
     void aTeamKeptForAPartyOnlyTakesItsMembers() {
         int fightId = startWithTwoPlaces();
         fights.toggleTeamOption(player.id(), TeamOption.PARTY_ONLY);

@@ -339,10 +339,11 @@ class SeveralGameServersTest {
             assertThat(readUntilPrefix(player.client(), "SL")).contains("20200~1~o");
             assertThat(readUntilPrefix(player.client(), "YT2|sqm")).isEqualTo("YT2|sqm0|20200,14,0");
             player.client().send("BAITEM 20531", "YT2|spg");
-            assertThat(readUntilPrefix(player.client(), "YT2|spg")).isEqualTo("YT2|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
-                    + "2;55~TR2_PROGRESS_KEYS;1;42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
+            // Les étages ouverts par les joueurs des autres tests comptent aussi
+            assertThat(readUntilPrefix(player.client(), "YT2|spg")).matches("YT2\\|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
+                    + "2;55~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
             player.client().send("YT2|twr");
-            assertThat(readUntilPrefix(player.client(), "YT2|twr")).isEqualTo("YT2|twr1" + "0".repeat(41));
+            assertThat(readUntilPrefix(player.client(), "YT2|twr")).matches("YT2\\|twr1[01]{3}0{38}(\\|[A-Za-z]*){4}\\|{38}");
             player.client().send("YT2|sqe1|Glace");
             assertThat(readUntilPrefix(player.client(), "YT2|sqe")).isEqualTo("YT2|sqeK1|Glace");
             player.client().send("YT2|sql1");
@@ -373,24 +374,43 @@ class SeveralGameServersTest {
         }
     }
 
-    /** EMU129-340 : la clé cachée de l'étage 2, une énigme ratée puis résolue, une offrande incomplète puis entière. */
+    /** EMU129-384 : une clé remise ouvre l'étage à tout le serveur, une collecte se remplit, une énigme se résout. */
     @Test
-    void aClimberFindsKeysAnswersRiddlesAndBringsWhatTheMasterWants() throws Exception {
+    void aClimberOpensFloorsForEveryoneFillsTheMattressAndAnswersRiddles() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         try (TestPlayer player = play(heroic, account("enigmes"), "Enigmes")) {
             talk(player, goTo(player, 1907, 255), 20702, 206002);
             leave(player, 206002, 205102);
-
-            player.client().send("BAITEM 20531", "BAITEM 20533", "BAITEM 20534", "BAITEM 384 10", "BAITEM 301 10", "BD");
-            player.readThrough("BD");
-            talk(player, goTo(player, 20500, 389), 20502, 205021);
-            talk(player, follow(player, 205021, 205201), 20601, 205401);
-            fightFrom(player, 205401, 205601, true);
+            finish(player, 20531);
             talk(player, goTo(player, 1907, 255), 20702, 206202);
             leave(player, 206202, 206302);
             assertThat(carriedOn(heroic, player, 20532)).as("the key of the second floor").isEqualTo(1);
+            int parchotons = carriedOn(heroic, player, 20504);
+            talk(player, goTo(player, 20500, 389), 20502, 205021);
+            talk(player, follow(player, 205021, 205202), 20602, 205402);
+            assertThat(carriedOn(heroic, player, 20532)).as("Kirdor keeps the key").isZero();
+            assertThat(carriedOn(heroic, player, 20504)).as("the first to find it").isEqualTo(parchotons + 100);
+            talk(player, goTo(player, 1907, 255), 20702, 206702);
 
+            finish(player, 20532);
+            player.client().send("BAITEM 20533", "BAITEM 384 500", "BD");
+            player.readThrough("BD");
+            talk(player, goTo(player, 20500, 389), 20502, 205021);
+            talk(player, follow(player, 205021, 205203), 20603, 205403);
+            answer(player, 205403, 206402, 206450);
+            assertThat(carriedOn(heroic, player, 384)).as("nothing is taken").isEqualTo(500);
+            talk(player, follow(player, 206450, 205165), 20502, 205021);
+            talk(player, follow(player, 205021, 205303), 20603, 205403);
+            for (int gift = 0; gift < 5; gift++) {
+                answer(player, 205403, 206401, 205403);
+            }
+            answer(player, 205403, 205603, 205503);
+            assertThat(isFinished(player, 20533)).as("the mattress is full").isTrue();
+            assertThat(carriedOn(heroic, player, 384)).isZero();
+
+            player.client().send("BAITEM 20534", "BD");
+            player.readThrough("BD");
             talk(player, goTo(player, 20500, 389), 20502, 205021);
             talk(player, follow(player, 205021, 205204), 20604, 205404);
             answer(player, 205404, 205604, 207400);
@@ -403,21 +423,14 @@ class SeveralGameServersTest {
             answer(player, 207410, 207411, 207420);
             answer(player, 207420, 207422, 205504);
             assertThat(isFinished(player, 20534)).as("three right answers").isTrue();
-
-            talk(player, follow(player, 205504, 205165), 20502, 205021);
-            List<String> bedroom = follow(player, 205021, 205203);
-            talk(player, bedroom, 20603, 205403);
-            answer(player, 205403, 205603, 206103);
-            follow(player, 206103, 205165);
-            assertThat(carriedOn(heroic, player, 384)).as("nothing is taken").isEqualTo(10);
-            player.client().send("BAITEM 303 5", "BD");
-            player.readThrough("BD");
-            talk(player, goTo(player, 20500, 389), 20502, 205021);
-            talk(player, follow(player, 205021, 205303), 20603, 205403);
-            answer(player, 205403, 205603, 205503);
-            assertThat(isFinished(player, 20533)).as("the bed is made").isTrue();
-            assertThat(carriedOn(heroic, player, 384)).isZero();
         }
+    }
+
+    /** Un étage gagné, sans le combattre. */
+    private static void finish(TestPlayer player, int floor) throws Exception {
+        player.command("QUEST " + floor);
+        player.command("QUESTNEXT " + floor);
+        assertThat(isFinished(player, floor)).as("floor " + floor).isTrue();
     }
 
     private static void answer(TestPlayer player, int question, int answer, int next) throws Exception {

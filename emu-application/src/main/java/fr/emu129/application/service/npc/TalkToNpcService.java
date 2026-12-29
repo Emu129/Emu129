@@ -488,6 +488,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                             .notify(new PartyNotification.CompassPointed(map.coordinates()))));
             case AnswerAction.HandOverSouls souls ->
                     quests.ifPresent(known -> known.handOverSouls(characterId, souls.npcTemplateId()));
+            case AnswerAction.Custom custom -> custom.effect().accept(characterId);
             case AnswerAction.CompleteObjective done ->
                     quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
         }

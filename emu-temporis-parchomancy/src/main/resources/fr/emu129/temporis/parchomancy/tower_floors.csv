@@ -2,13 +2,15 @@
 # Chaque étage a sa carte, 20500 + son numéro. Un combat (fight) a des monsters, monstre:grade, un par
 # combattant. Une énigme (puzzle) a une offering à apporter, objet:quantité (0 : des kamas), ou des
 # questions dans tower_riddles.csv ; avec des monsters en plus, on les combat après la dernière.
+# Une collecte (collection) attend un offering que tous les joueurs du serveur réunissent ; le réglage collection-<étage> en
+# change le compte. Celle de l'étage 3 vient de la vidéo, où elle demande 250 000 laines pour un serveur entier.
 # reward, objet:quantité : les Parchotons du premier étage et ceux des deux derniers, avec leurs Tempotons, sont vus dans les
 # vidéos ; entre les deux, ils montent de 3 par étage. Le reste est inventé : phrases, épreuves, et monstres, sauf ceux que
 # tower_bosses.csv dit retrouvés.
 floor;name;kind;monsters;offering;reward;says
 1;Chafernal;fight;396:1,396:1,396:1,396:1;;20505:30,20504:30;Vaincs mes champions, et l'étage est à toi.
 2;Sons of Lycanthropy;fight;1001:5,1001:5,159:5;;20505:33,20504:33,20500:2;Mes petits hurlent à la lune, même en plein jour. Fais-les taire, et l'étage est à toi.
-3;Un bon lit pour le maître;puzzle;;384:10,301:10,303:5;20505:36,20504:36,20500:2;Chut, le maître bâille ! Son lit est à refaire. Pour le matelas, dix fois ce qui tient chaud au bouftou. Pour l'oreiller, dix fois ce que le tofu perd en battant des ailes. Pour le cadre, cinq morceaux du premier arbre que coupe un bûcheron.
+3;Un bon lit pour le maître;collection;;384:500;20505:36,20504:36,20500:2;Ouiiiiiiii ? Alors comme ça, on veut descendre dans la tour en pensant que ça sera facile peut-être ? J'accepte de vous laisser accéder à l'étage suivant, si on me ramène #1 laines de bouftous. Actuellement, j'en ai déjà collecté #2 ! C'est que Mord veut un matelas VRAIMENT rembourrrré pour son âge vous savez ?
 4;Trou pics;puzzle;;;20505:39,20504:39,20500:2;Mon sol est plein de trous, et presque tous les trous sont pleins de pics. Lis bien les pancartes avant de sauter : trois sauts, et l'étage est à toi.
 5;Colérique dans les prés;fight;20450:1,971:5,971:5;;20505:42,20504:42,20501:1;Il est tout doux, il est tout rond, il est furieux. Calme Bouftoutou, et l'étage est à toi.
 6;Enfile ta Boufmouth;fight;20458:1,844:3,844:3;;20505:45,20504:45,20501:1;Qu'est-ce qui a des cornes, de la laine et froid aux oreilles ? Tu vas vite le savoir. Vaincs-les, et l'étage est à toi.

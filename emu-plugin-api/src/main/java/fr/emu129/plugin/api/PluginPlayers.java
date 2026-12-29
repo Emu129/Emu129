@@ -15,4 +15,10 @@ public interface PluginPlayers {
 
     /** Combien d'objets de ce modèle il a sur lui. */
     int carried(CharacterId character, int itemTemplateId);
+
+    /** Le nom d'un personnage en jeu. */
+    String nameOf(CharacterId character);
+
+    /** Montre ce texte dans le tchat de tous les joueurs en jeu. */
+    void announce(String text);
 }

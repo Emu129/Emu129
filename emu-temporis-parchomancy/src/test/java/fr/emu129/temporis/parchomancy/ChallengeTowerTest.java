@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -54,6 +55,7 @@ import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
+import fr.emu129.plugin.api.PluginStorage;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonProgress;
 
@@ -72,13 +74,21 @@ class ChallengeTowerTest {
     private static final int PARCHOTON = 20504;
     private static final int MERCHANT_GREETING = 205081;
 
-    private static final PluginPlayers NOBODY = player(Set.of(), Set.of(), 0);
+    private static final List<String> NEWS = new ArrayList<>();
+    private static final PluginPlayers NOBODY = player(Set.of(), 0);
 
     private final ChallengeTower tower = ChallengeTower.read();
 
+    private final InMemoryStorage storage = new InMemoryStorage();
+    private final TowerDoors doors = doors(PluginSettings.EMPTY);
+
+    private TowerDoors doors(PluginSettings settings) {
+        return new TowerDoors(storage, NOBODY, settings);
+    }
+
     @BeforeEach
     void open() {
-        tower.install(world, PluginSettings.EMPTY, NOBODY);
+        tower.install(world, PluginSettings.EMPTY, NOBODY, doors);
     }
 
     @Test
@@ -99,7 +109,7 @@ class ChallengeTowerTest {
     void everyDialogLeadsSomewhere() {
         assertThat(world.npcs.values()).allSatisfy(npc -> assertThat(world.questions)
                 .containsKey(npc.greetingQuestionId()));
-        assertThat(world.questions.values()).allSatisfy(question -> {
+        assertThat(world.questions.values()).extracting(Supplier::get).allSatisfy(question -> {
             assertThat(world.answers).containsKeys(question.answers().toArray(Integer[]::new));
             assertThat(question.redirects()).allSatisfy(redirect ->
                     assertThat(world.questions).containsKey(redirect.questionId()));
@@ -115,11 +125,12 @@ class ChallengeTowerTest {
 
     @Test
     void aFloorIsKnownByItsKeyThenFinishedByItsQuest() {
-        PluginPlayers players = player(Set.of(LazarusQuest.ID, 20531, 20532, 20533), Set.of(20531, 20533), 20534);
+        PluginPlayers players = player(Set.of(20531, 20533), 20534);
+        doors.open(TowerFloor.readAll().get(1), new CharacterId(1));
 
-        TowerProgress progress = tower.progress(players, new CharacterId(1));
+        TowerProgress progress = tower.progress(players, doors, new CharacterId(1));
 
-        assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4));
+        assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4) + "||Trouveuse" + "|".repeat(LAST_FLOOR - 2));
         assertThat(progress.gauges()).containsExactly(new SeasonProgress.Gauge("TR2_PROGRESS_KEYS", 4, LAST_FLOOR),
                 new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 29),
                 new SeasonProgress.Gauge("TR2_PROGRESS_FLOORS", 2, LAST_FLOOR));
@@ -163,10 +174,14 @@ class ChallengeTowerTest {
         ExitGuard first = world.guards.get(TowerRoom.HALL.waysDown().getFirst());
         assertThat(first.refusal(new CharacterId(1))).hasValueSatisfying(reason -> assertThat(reason).contains("Kirdor"));
 
-        RecordedWorld opened = new RecordedWorld();
-        tower.install(opened, PluginSettings.EMPTY, player(Set.of(20531), Set.of(), 0));
-        assertThat(opened.guards.get(TowerRoom.HALL.waysDown().getFirst()).refusal(new CharacterId(1))).isEmpty();
-        assertThat(opened.guards.get(TowerRoom.ofFloor(1).waysDown().getFirst()).refusal(new CharacterId(1))).isPresent();
+        List<TowerFloor> floors = TowerFloor.readAll();
+        doors.open(floors.get(0), new CharacterId(1));
+        doors.open(floors.get(1), new CharacterId(1));
+        assertThat(first.refusal(new CharacterId(1))).as("opened for everyone").isEmpty();
+        assertThat(world.guards.get(TowerRoom.ofFloor(1).waysDown().getFirst()).refusal(new CharacterId(1)))
+                .hasValueSatisfying(reason -> assertThat(reason).contains("Réussissez d'abord"));
+        assertThat(floors.get(1).refusal(Set.of(20531), doors)).isEmpty();
+        assertThat(floors.get(2).refusal(Set.of(20532), doors)).isPresent();
     }
 
     @Test
@@ -189,11 +204,11 @@ class ChallengeTowerTest {
         assertThat(movement).as("movement at " + place).isEqualTo(4);
     }
 
-    private static PluginPlayers player(Set<Integer> started, Set<Integer> finished, int carriedItem) {
+    private static PluginPlayers player(Set<Integer> finished, int carriedItem) {
         return new PluginPlayers() {
             @Override
             public Set<Integer> startedQuests(CharacterId character) {
-                return started;
+                throw new UnsupportedOperationException();
             }
 
             @Override
@@ -205,17 +220,66 @@ class ChallengeTowerTest {
             public int carried(CharacterId character, int itemTemplateId) {
                 return itemTemplateId == carriedItem ? 1 : 0;
             }
+
+            @Override
+            public String nameOf(CharacterId character) {
+                return "Trouveuse";
+            }
+
+            @Override
+            public void announce(String text) {
+                NEWS.add(text);
+            }
         };
+    }
+
+    @Test
+    void aKeyOpensItsFloorForEveryoneAndForGood() {
+        TowerFloor second = TowerFloor.readAll().get(1);
+        NEWS.clear();
+        AnswerAction.Custom opening = (AnswerAction.Custom) world.answers.get(205202).actions().get(1);
+
+        opening.effect().accept(new CharacterId(1));
+        opening.effect().accept(new CharacterId(2));
+
+        assertThat(NEWS).singleElement().satisfies(news -> assertThat(news).startsWith("Trouveuse ").contains("étage 2")
+                .contains(second.name()));
+        assertThat(new TowerDoors(storage, NOBODY, PluginSettings.EMPTY).finderOf(2)).as("kept").contains("Trouveuse");
+        NpcQuestion kirdor = world.questions.get(KIRDOR_QUESTION).get();
+        assertThat(kirdor.answers()).contains(205201, 205302).doesNotContain(205202);
+        assertThat(kirdor.conditionsOf(205302).expression()).isEqualTo("Qf=20531&Qf!20532");
+        NpcQuestion chest = world.questions.get(206002).get();
+        assertThat(chest.redirects()).containsExactly(new NpcQuestion.Redirect(ItemConditions.NONE, 206702));
+        assertThat(world.questions.get(206702).get().values()).containsExactly("Trouveuse");
+        assertThat(world.answers.get(205202).actions()).contains(new AnswerAction.GiveItem(PARCHOTON, 100));
+        assertThat(world.answers.get(205201).actions()).as("the first key is given")
+                .noneMatch(AnswerAction.GiveItem.class::isInstance);
+    }
+
+    @Test
+    void everyoneBringsTheWoolOfTheThirdFloor() {
+        TowerDoors few = doors(new PluginSettings(Map.of("collection-3", "20")));
+        RecordedWorld small = new RecordedWorld();
+        tower.install(small, PluginSettings.EMPTY, NOBODY, few);
+        assertThat(small.questions.get(205403).get().answers()).containsExactly(206400, 206401, 206402, 205165);
+        assertThat(small.answers.get(206400).actions()).element(1).isInstanceOfSatisfying(AnswerAction.Pay.class, wool ->
+                assertThat(wool.items()).containsExactly(new DialogPassage.RequiredItem(384, 10, true)));
+
+        AnswerAction.Custom gift = (AnswerAction.Custom) small.answers.get(206400).actions().get(2);
+        gift.effect().accept(new CharacterId(1));
+        assertThat(small.questions.get(205403).get().values()).containsExactly("20", "10");
+        gift.effect().accept(new CharacterId(2));
+
+        assertThat(small.questions.get(205403).get().answers()).containsExactly(205603, 205165);
     }
 
     @Test
     void theFirstKeyOpensTheFirstFloorOnce() {
         int key = 20531;
 
-        NpcQuestion kirdor = world.questions.get(KIRDOR_QUESTION);
-        assertThat(kirdor.answers()).startsWith(205201, 205301);
-        assertThat(kirdor.conditionsOf(205201).expression()).isEqualTo("PO=20531&Qa!20531&Qf!20531");
-        assertThat(kirdor.conditionsOf(205301).expression()).isEqualTo("Qa=20531");
+        NpcQuestion kirdor = world.questions.get(KIRDOR_QUESTION).get();
+        assertThat(kirdor.answers()).startsWith(205201).doesNotContain(205301);
+        assertThat(kirdor.conditionsOf(205201).expression()).isEqualTo("PO=20531");
         assertThat(world.answers.get(205201).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
                 price -> assertThat(price.items()).singleElement().satisfies(item -> {
                     assertThat(item.templateId()).isEqualTo(key);
@@ -225,7 +289,7 @@ class ChallengeTowerTest {
 
     @Test
     void theFloorAsksForEveryChampionOfItsFight() {
-        AnswerAction.StartFight fight = (AnswerAction.StartFight) world.answers.get(205601).actions().getFirst();
+        AnswerAction.StartFight fight = (AnswerAction.StartFight) world.answers.get(205601).actions().getLast();
         assertThat(world.quests.get(20531).firstStep().objectives()).singleElement().satisfies(objective -> {
             assertThat(objective.monsterId()).isEqualTo(fight.monsters().getFirst().monsterId());
             assertThat(objective.quantity()).isEqualTo(fight.monsters().size()).isEqualTo(4);
@@ -255,11 +319,11 @@ class ChallengeTowerTest {
     @Test
     void aHiddenKeyWaitsForWhoeverDefeatedTheFloorBefore() {
         for (int floor = 2; floor <= LAST_FLOOR; floor++) {
-            NpcQuestion chest = world.questions.get(206000 + floor);
-            ItemConditions deserved = ItemConditions.parse("Qf=%d&PO!%2$d&Qa!%2$d&Qf!%2$d"
+            NpcQuestion chest = world.questions.get(206000 + floor).get();
+            ItemConditions deserved = ItemConditions.parse("Qf=%d&PO!%d"
                     .formatted(20529 + floor, 20530 + floor));
             assertThat(chest.redirects()).containsExactly(new NpcQuestion.Redirect(deserved, 206200 + floor));
-            assertThat(world.questions.get(206200 + floor).conditionsOf(206300 + floor)).isEqualTo(deserved);
+            assertThat(world.questions.get(206200 + floor).get().conditionsOf(206300 + floor)).isEqualTo(deserved);
             assertThat(world.answers.get(206300 + floor).actions())
                     .contains(new AnswerAction.GiveItem(20530 + floor, 1));
         }
@@ -269,7 +333,7 @@ class ChallengeTowerTest {
     @Test
     void onlyTheRightAnswersCrossTheHoles() {
         AnswerAction hall = new AnswerAction.Teleport(ChallengeTower.ENTRANCE);
-        assertThat(world.answers.get(205604).actions()).containsExactly(new AnswerAction.AskQuestion(207400));
+        assertThat(world.answers.get(205604).actions()).endsWith(new AnswerAction.AskQuestion(207400));
         assertThat(world.answers.get(207401).actions()).containsExactly(hall);
         assertThat(world.answers.get(207402).actions()).containsExactly(new AnswerAction.AskQuestion(207410));
         assertThat(world.answers.get(207411).actions()).containsExactly(new AnswerAction.AskQuestion(207420));
@@ -279,7 +343,7 @@ class ChallengeTowerTest {
 
     @Test
     void theLastFloorAsksThenFights() {
-        assertThat(world.answers.get(205642).actions()).containsExactly(new AnswerAction.AskQuestion(211200));
+        assertThat(world.answers.get(205642).actions()).endsWith(new AnswerAction.AskQuestion(211200));
         AnswerAction.StartFight last = (AnswerAction.StartFight) world.answers.get(211221).actions().getFirst();
         assertThat(world.quests.get(20572).firstStep().objectives()).singleElement().satisfies(objective -> {
             assertThat(objective.type()).isEqualTo(ObjectiveType.DEFEAT_IN_ONE_FIGHT);
@@ -290,21 +354,10 @@ class ChallengeTowerTest {
 
     @Test
     void mordTakesKamas() {
-        assertThat(world.answers.get(205622).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
+        assertThat(world.answers.get(205622).actions().get(1)).isInstanceOfSatisfying(AnswerAction.Pay.class,
                 debt -> {
                     assertThat(debt.kamas()).isEqualTo(20_000);
                     assertThat(debt.items()).isEmpty();
-                });
-    }
-
-    @Test
-    void theMasterTakesHisBedOnlyWhenNothingIsMissing() {
-        assertThat(world.answers.get(205603).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
-                bed -> {
-                    assertThat(bed.items()).extracting(DialogPassage.RequiredItem::templateId)
-                            .containsExactly(384, 301, 303);
-                    assertThat(bed.items()).allMatch(DialogPassage.RequiredItem::consumed);
-                    assertThat(bed.refusedQuestion()).hasValue(206103);
                 });
     }
 
@@ -374,23 +427,25 @@ class ChallengeTowerTest {
     void theServerChoosesWhatAParchotonIsWorth() {
         RecordedWorld cheap = new RecordedWorld();
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
-                "price-emerald", "12")), NOBODY);
+                "price-emerald", "12")), NOBODY, doors);
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
-        assertThat(cheap.questions.values()).filteredOn(question -> question.values().contains("12")).singleElement()
+        assertThat(cheap.questions.values()).extracting(Supplier::get)
+                .filteredOn(question -> question.values().contains("12")).singleElement()
                 .satisfies(question -> assertThat(cheap.answers.get(question.answers().getFirst()).actions())
                         .contains(new AnswerAction.GiveItem(737, 1)));
     }
 
     @Test
     void theDofusWaitForTheirFloor() {
-        NpcQuestion greeting = world.questions.get(MERCHANT_GREETING);
+        NpcQuestion greeting = world.questions.get(MERCHANT_GREETING).get();
 
         assertThat(greeting.answers()).hasSize(7);
         assertThat(greeting.conditions().values()).contains(ItemConditions.parse("Qf=20550"),
                 ItemConditions.parse("Qf=20560"));
-        assertThat(world.questions.values()).flatExtracting(NpcQuestion::values)
+        assertThat(world.questions.values()).extracting(Supplier::get).filteredOn(question -> question.id() / 100 != 2054
+                        && question.id() / 100 != 2067).flatExtracting(NpcQuestion::values)
                 .containsExactlyInAnyOrder("5", "15", "40", "300", "400", "500", "15", "15", "15", "15", "15", "40");
     }
 
@@ -444,7 +499,7 @@ class ChallengeTowerTest {
         });
         assertThat(rewardsOf(world.quests.get(Parchouette.QUEST)))
                 .containsExactly(new QuestReward.Item(Parchouette.ITEM, 1));
-        assertThat(world.questions.get(205091).redirects()).as("only one is offered").singleElement()
+        assertThat(world.questions.get(205091).get().redirects()).as("only one is offered").singleElement()
                 .satisfies(redirect -> assertThat(redirect.questionId()).isEqualTo(205092));
     }
 
@@ -495,6 +550,37 @@ class ChallengeTowerTest {
                 .filter(type::isInstance).map(type::cast);
     }
 
+    /** Seulement ce que la saison partage entre tous. */
+    private static final class InMemoryStorage implements PluginStorage {
+
+        private final Map<String, String> shared = new HashMap<>();
+
+        @Override
+        public Map<String, String> of(CharacterId character) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void put(CharacterId character, String name, String value) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void remove(CharacterId character, String name) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Map<String, String> shared() {
+            return Map.copyOf(shared);
+        }
+
+        @Override
+        public void share(String name, String value) {
+            shared.put(name, value);
+        }
+    }
+
     /** Le monde vu d'un plugin : retient ce qu'il y ajoute. */
     private static final class RecordedWorld implements PluginWorld {
 
@@ -504,7 +590,7 @@ class ChallengeTowerTest {
         private final Map<Integer, NpcTemplate> npcs = new HashMap<>();
         private final List<NpcSpawn> spawns = new ArrayList<>();
         private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
-        private final Map<Integer, NpcQuestion> questions = new HashMap<>();
+        private final Map<Integer, Supplier<NpcQuestion>> questions = new HashMap<>();
         private final Map<Integer, NpcAnswer> answers = new HashMap<>();
         private final Map<Integer, Quest> quests = new HashMap<>();
         private final List<Teleporter> exits = new ArrayList<>();
@@ -539,7 +625,12 @@ class ChallengeTowerTest {
 
         @Override
         public void addQuestion(NpcQuestion question) {
-            assertThat(questions.put(question.id(), question)).isNull();
+            addQuestion(question.id(), () -> question);
+        }
+
+        @Override
+        public void addQuestion(int id, Supplier<NpcQuestion> question) {
+            assertThat(questions.put(id, question)).isNull();
         }
 
         @Override

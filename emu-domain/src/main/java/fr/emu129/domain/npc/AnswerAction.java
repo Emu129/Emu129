@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 
 import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.MapPosition;
@@ -326,6 +328,13 @@ public sealed interface AnswerAction {
 
     /** Le PNJ prend le fragment de Dofus plein d'âmes (ou le bouclier) et remplit ses objectifs ; le dialogue continue. */
     record HandOverSoulVessel() implements Gift {
+    }
+
+    /** Ce qu'un module de gameplay fait quand le joueur choisit cette réponse ; le dialogue continue. */
+    record Custom(Consumer<CharacterId> effect) implements Gift {
+        public Custom {
+            Objects.requireNonNull(effect, "effect");
+        }
     }
 
     /** Cet objectif de quête est rempli, si le joueur en est là ; le dialogue continue. */

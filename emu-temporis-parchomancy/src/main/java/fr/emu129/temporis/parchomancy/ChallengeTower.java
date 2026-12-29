@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
@@ -44,7 +43,6 @@ final class ChallengeTower {
     /** Toutes les pâtées d'Ellie Nyage. */
     private static final String EVERY_FOOD = "{foods}";
     private static final String EVERY_FLOOR = "{floors}";
-    private static final String LOCKED = "Cet étage est fermé : il faut d'abord remettre sa clé à Kirdor, dans le hall.";
 
     private final List<TowerFloor> floors;
     private final SeasonItems items;
@@ -67,7 +65,7 @@ final class ChallengeTower {
         items.drop(monsters, settings);
     }
 
-    void install(PluginWorld world, PluginSettings settings, PluginPlayers players) {
+    void install(PluginWorld world, PluginSettings settings, PluginPlayers players, TowerDoors doors) {
         TowerMaps.install(world);
         items.install(world);
         pages.explain(world);
@@ -82,7 +80,7 @@ final class ChallengeTower {
         });
         dialogs.forEach(row -> {
             if (row.get("kind").equals("q")) {
-                world.addQuestion(question(row));
+                world.addQuestion(number(row, "id"), () -> question(row, doors));
             } else {
                 world.addAnswer(new NpcAnswer(number(row, "id"),
                         Arrays.stream(row.get("content").split(",")).flatMap(this::actions).toList()));
@@ -98,16 +96,16 @@ final class ChallengeTower {
             TowerRoom above = floor.number() == 1 ? TowerRoom.HALL : TowerRoom.ofFloor(floor.number() - 1);
             TowerRoom.join(world, above, floor.room());
             above.waysDown().forEach(step -> world.guardExit(step, player ->
-                    players.startedQuests(player).contains(floor.id()) ? Optional.empty() : Optional.of(LOCKED)));
-            floor.install(world);
+                    floor.refusal(players.finishedQuests(player), doors)));
+            floor.install(world, settings, doors);
         });
     }
 
-    private NpcQuestion question(Map<String, String> row) {
+    private NpcQuestion question(Map<String, String> row, TowerDoors doors) {
         Map<Integer, ItemConditions> offered = new LinkedHashMap<>();
         for (String answer : row.get("content").split(",")) {
             if (answer.equals(EVERY_FLOOR)) {
-                floors.forEach(floor -> offered.putAll(floor.offers()));
+                floors.forEach(floor -> offered.putAll(floor.offers(doors.isOpen(floor.number()))));
             } else if (answer.equals(EVERY_TRADE)) {
                 offered.putAll(trades.offers(ParchotonTrades.Seller.DOFUS));
             } else if (answer.equals(EVERY_FOOD)) {
@@ -149,8 +147,8 @@ final class ChallengeTower {
         };
     }
 
-    TowerProgress progress(PluginPlayers players, CharacterId player) {
-        return TowerProgress.of(floors, players, player);
+    TowerProgress progress(PluginPlayers players, TowerDoors doors, CharacterId player) {
+        return TowerProgress.of(floors, players, doors, player);
     }
 
     /** Les textes de la tour, au format de ceux du jeu ; vide si ce fichier n'en a pas. */

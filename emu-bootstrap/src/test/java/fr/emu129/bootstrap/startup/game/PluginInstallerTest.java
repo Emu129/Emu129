@@ -47,7 +47,7 @@ class PluginInstallerTest {
         EmuProperties properties = new Binder(new MapConfigurationPropertySource(settings))
                 .bindOrCreate("emu", EmuProperties.class);
         new PluginInstaller(properties, null, console, packets, new ExtensionSpells(),
-                new ExtensionMonsters(), new ExtensionWorld(), new ExtensionRules(), null, null, null, null)
+                new ExtensionMonsters(), new ExtensionWorld(), new ExtensionRules(), null, null, null, presence, null)
                 .afterSingletonsInstantiated();
     }
 

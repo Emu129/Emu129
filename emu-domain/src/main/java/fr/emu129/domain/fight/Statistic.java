@@ -40,12 +40,14 @@ public enum Statistic {
     /** Réduction fixe des coups neutres et terre (physiques), comptée d'après les effets. */
     PHYSICAL_REDUCTION,
     /** Réduction fixe des coups feu, eau et air (magiques), comptée d'après les effets. */
-    MAGIC_REDUCTION;
+    MAGIC_REDUCTION,
+    /** Pourcentage de dommages ajouté aux pièges posés, compté d'après les effets. */
+    TRAP_DAMAGE_PERCENT;
 
     /** Valeur que le combat compte d'après les effets, sans rien changer sur le combattant. */
     public boolean countedFromBuffs() {
         return this == SUMMONS || this == CRITICAL_FAILURES || this == PHYSICAL_DAMAGE || this == PHYSICAL_REDUCTION
-                || this == MAGIC_REDUCTION;
+                || this == MAGIC_REDUCTION || this == TRAP_DAMAGE_PERCENT;
     }
 
     /** Le combattant avec cette valeur changée de {@code amount} (négatif : retirée). */
@@ -56,7 +58,8 @@ public enum Statistic {
             case ACTION_POINTS -> fighter.withPoints(fighter.actionPoints() + amount, fighter.movementPoints());
             case MOVEMENT_POINTS -> fighter.withPoints(fighter.actionPoints(), fighter.movementPoints() + amount);
             case VITALITY -> fighter.withVitality(amount);
-            case SUMMONS, CRITICAL_FAILURES, PHYSICAL_DAMAGE, PHYSICAL_REDUCTION, MAGIC_REDUCTION -> fighter;
+            case SUMMONS, CRITICAL_FAILURES, PHYSICAL_DAMAGE, PHYSICAL_REDUCTION, MAGIC_REDUCTION,
+                 TRAP_DAMAGE_PERCENT -> fighter;
             case NEUTRAL_RESISTANCE_PERCENT, EARTH_RESISTANCE_PERCENT, FIRE_RESISTANCE_PERCENT,
                  WATER_RESISTANCE_PERCENT, AIR_RESISTANCE_PERCENT, ACTION_POINT_DODGE, MOVEMENT_POINT_DODGE ->
                     fighter.withResistances(resistances(r, amount));

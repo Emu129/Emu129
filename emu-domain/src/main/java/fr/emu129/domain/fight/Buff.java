@@ -125,8 +125,20 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record DamageMultiplier(int factor) implements Effect {
         }
 
-        /** Proie : les coups que reçoit le porteur font {@code percent} % de dommages en plus. */
-        record Prey(int percent) implements Effect {
+        /**
+         * Proie : les coups que reçoit le porteur font {@code percent} % de dommages en plus.
+         *
+         * @param onlyOne son lanceur ne peut pas en marquer une autre tant que le porteur est debout
+         */
+        record Prey(int percent, boolean onlyOne) implements Effect {
+        }
+
+        /** L'arme du porteur coûte ces PA de moins. */
+        record CheaperWeapon(int actionPoints) implements Effect {
+        }
+
+        /** Personne ne tacle le porteur. */
+        record Untackleable() implements Effect {
         }
 
         /** Le sort {@code spellId} du porteur fait {@code amount} dommages de plus. */
@@ -135,6 +147,9 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
 
         /** Maîtrise : les coups d'arme de ce type font {@code percent} % de dégâts en plus (voir {@link Weapon}). */
         record WeaponMastery(int weaponTypeId, int percent) implements Effect {
+
+            /** Toutes les armes, sans se cumuler avec la maîtrise de l'une d'elles. */
+            public static final int EVERY_WEAPON = 0;
         }
 
         /** Esquive {@code percent} % des coups au contact, en reculant de {@code cells} cases. */

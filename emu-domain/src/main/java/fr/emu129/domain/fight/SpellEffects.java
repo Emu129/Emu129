@@ -172,6 +172,7 @@ final class SpellEffects {
             case EffectKind.HealOnAttack _, EffectKind.TriggeredSpell _, EffectKind.Modify _, EffectKind.Armor _,
                  EffectKind.Reflect _, EffectKind.Tame _, EffectKind.CaptureSouls _, EffectKind.Invisibility _,
                  EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _, EffectKind.MarkPrey _,
+                 EffectKind.CheaperWeapon _, EffectKind.Untackleable _,
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
                  EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
                     lasting.place(caster, target, spellId, effect, kind, roll);
@@ -245,6 +246,8 @@ final class SpellEffects {
                 Fighter source = asGiven ? caster : fight.fighter(caster.id()).orElse(caster);
                 switch (kind.get()) {
                     case EffectKind.Push _ -> displacements.push(source.at(originCell), target.get(), targetCell,
+                            scene.roll(effect));
+                    case EffectKind.Pull _ -> displacements.pull(source.at(originCell), target.get(),
                             scene.roll(effect));
                     default -> applyTo(source, target.get(), spellId, effect, kind.get());
                 }

@@ -59,7 +59,8 @@ class StatisticTest {
 
     @ParameterizedTest
     @EnumSource(value = Statistic.class, mode = EnumSource.Mode.EXCLUDE,
-            names = {"SUMMONS", "CRITICAL_FAILURES", "PHYSICAL_DAMAGE", "PHYSICAL_REDUCTION", "MAGIC_REDUCTION"})
+            names = {"SUMMONS", "CRITICAL_FAILURES", "PHYSICAL_DAMAGE", "PHYSICAL_REDUCTION", "MAGIC_REDUCTION",
+                    "TRAP_DAMAGE_PERCENT"})
     void aBonusChangesItsOwnValueAndNoOther(Statistic statistic) {
         Fighter boosted = statistic.apply(FIGHTER, 7);
 
@@ -70,7 +71,8 @@ class StatisticTest {
 
     @ParameterizedTest
     @EnumSource(value = Statistic.class, mode = EnumSource.Mode.EXCLUDE,
-            names = {"SUMMONS", "CRITICAL_FAILURES", "PHYSICAL_DAMAGE", "PHYSICAL_REDUCTION", "MAGIC_REDUCTION"})
+            names = {"SUMMONS", "CRITICAL_FAILURES", "PHYSICAL_DAMAGE", "PHYSICAL_REDUCTION", "MAGIC_REDUCTION",
+                    "TRAP_DAMAGE_PERCENT"})
     void aPenaltyTakesTheValueBack(Statistic statistic) {
         Fighter weakened = statistic.apply(FIGHTER, -3);
 
@@ -81,7 +83,8 @@ class StatisticTest {
 
     @ParameterizedTest
     @EnumSource(value = Statistic.class,
-            names = {"SUMMONS", "CRITICAL_FAILURES", "PHYSICAL_DAMAGE", "PHYSICAL_REDUCTION", "MAGIC_REDUCTION"})
+            names = {"SUMMONS", "CRITICAL_FAILURES", "PHYSICAL_DAMAGE", "PHYSICAL_REDUCTION", "MAGIC_REDUCTION",
+                    "TRAP_DAMAGE_PERCENT"})
     void aValueCountedFromTheEffectsLeavesTheFighterUntouched(Statistic statistic) {
         assertThat(statistic.countedFromBuffs()).isTrue();
         assertThat(statistic.apply(FIGHTER, 7)).isEqualTo(FIGHTER);

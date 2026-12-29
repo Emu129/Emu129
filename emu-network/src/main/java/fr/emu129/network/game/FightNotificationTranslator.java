@@ -292,6 +292,10 @@ final class FightNotificationTranslator {
             case Buff.Effect.Taming taming -> param1 = String.valueOf(taming.percent());
             case Buff.Effect.SoulCapture capture -> param1 = String.valueOf(capture.percent());
             case Buff.Effect.Prey prey -> param1 = String.valueOf(prey.percent());
+            case Buff.Effect.CheaperWeapon cheaper -> param1 = String.valueOf(cheaper.actionPoints());
+            case Buff.Effect.Untackleable untackleable -> {
+                // rien à préciser
+            }
             case Buff.Effect.Erosion erosion -> param1 = String.valueOf(erosion.percent());
             case Buff.Effect.SpellBoost boost -> param1 = String.valueOf(boost.spellId());
             case Buff.Effect.Dodge dodge -> param1 = String.valueOf(dodge.percent());

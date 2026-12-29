@@ -61,10 +61,12 @@ final class Displacements {
         }
     }
 
-    /** Attirance : la cible avance de {@code cells} cases vers le lanceur, jusqu'au premier obstacle. */
+    /** Attirance : la cible avance de {@code cells} cases vers le lanceur, ou vers le centre d'un piège, sans le dépasser. */
     void pull(Fighter caster, Fighter target, int cells) {
         if (caster.id() != target.id() && caster.cellId() != target.cellId() && !fight.isRooted(target.id())) {
-            slide(target, step(target.cellId(), caster.cellId()), cells);
+            int steps = Math.max(Math.abs(grid.x(caster.cellId()) - grid.x(target.cellId())),
+                    Math.abs(grid.y(caster.cellId()) - grid.y(target.cellId())));
+            slide(target, step(target.cellId(), caster.cellId()), Math.min(cells, steps));
         }
     }
 

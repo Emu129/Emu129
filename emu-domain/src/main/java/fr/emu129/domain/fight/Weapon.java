@@ -106,6 +106,11 @@ public record Weapon(int templateId, int typeId, WeaponStats stats, List<ItemEff
      * @param abilityPercent habileté totale (classe et maîtrises), en pourcentage des dégâts de l'arme
      */
     public SpellLevel asSpellLevel(int abilityPercent) {
+        return asSpellLevel(abilityPercent, 0);
+    }
+
+    /** @param discount PA que le coup coûte en moins ; il en coûte toujours au moins un */
+    SpellLevel asSpellLevel(int abilityPercent, int discount) {
         int ability = Math.max(0, abilityPercent);
         List<SpellEffect> normal = new ArrayList<>();
         List<SpellEffect> critical = new ArrayList<>();
@@ -115,7 +120,8 @@ public record Weapon(int templateId, int typeId, WeaponStats stats, List<ItemEff
                 critical.add(effect(effect, ability, stats.criticalHitBonus()));
             }
         }
-        return new SpellLevel(SPELL_ID, 1, 0, stats.actionPoints(),
+        return new SpellLevel(SPELL_ID, 1, 0,
+                Math.max(Math.min(1, stats.actionPoints()), stats.actionPoints() - discount),
                 new SpellLevel.CastRange(stats.minRange(), stats.maxRange(), false, stats.lineOnly(),
                         stats.lineOfSight(), false),
                 stats.criticalHitRate(), stats.criticalFailureRate(), true, SpellLevel.CastLimits.NONE, normal,

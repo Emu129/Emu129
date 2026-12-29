@@ -29,6 +29,7 @@ import fr.emu129.infrastructure.persistence.JdbcCustomCommandRepository;
 import fr.emu129.infrastructure.persistence.JdbcDocumentRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEmoteRepository;
+import fr.emu129.infrastructure.persistence.JdbcCommunitySource;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcEventRepository;
@@ -342,6 +343,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcIntroductionRepository introductionRepository(JdbcClient jdbc) {
         return new JdbcIntroductionRepository(jdbc);
+    }
+
+    @Bean
+    JdbcCommunitySource communitySource(JdbcClient jdbc) {
+        return new JdbcCommunitySource(jdbc);
     }
 
     @Bean

@@ -1,47 +1,49 @@
 # Étages de la Tour des défis : noms (Parchomancia.fr) et types (Gamosaurus) retrouvés.
 # Un étage sans carte n'est pas encore ouvert (EMU129-302). map : carte de l'étage ; arrival : cellule où l'on arrive ;
-# guardian : cellule de son gardien, de dessin gfx ; monsters : monstre:grade, un par combattant ; reward : objet:quantité.
-# Sa clé est l'objet 20530 + étage. Cartes, gardiens, monstres et récompenses sont inventés.
-floor;name;kind;map;arrival;guardian;gfx;monsters;reward
-1;Chafernal;fight;6887;369;225;1014;996:1,996:1,996:2;20505:1,20504:5
-2;Sons of Lycanthropy;fight;;;;;;
-3;Un bon lit pour le maître;puzzle;;;;;;
-4;Trou pics;puzzle;;;;;;
-5;Colérique dans les prés;fight;;;;;;
-6;Enfile ta Boufmouth;fight;;;;;;
-7;Pièges en folie;puzzle;;;;;;
-8;Dopeulsgangers;fight;;;;;;
-9;Des bonbons pour le maître;puzzle;;;;;;
-10;Pain au chocolat ou chocolatine;fight;;;;;;
-11;Gang of Roublards;fight;;;;;;
-12;Une salade pour le maître;puzzle;;;;;;
-13;La Chevauchée Fantastique;fight;;;;;;
-14;La roulette Amaknéenne;fight;;;;;;
-15;La plus belle récompense...;fight;;;;;;
-16;Troolé coulé;fight;;;;;;
-17;Un remède au poil;puzzle;;;;;;
-18;GhostBusters;fight;;;;;;
-19;Trou pics de mémoire;puzzle;;;;;;
-20;Esprits de la Forêt;fight;;;;;;
-21;Plage de bandelettes;fight;;;;;;
-22;Mord Kamas;puzzle;;;;;;
-23;Crocodaille Dundee;fight;;;;;;
-24;Défi du printemps;fight;;;;;;
-25;Le retour de la Momie;fight;;;;;;
-26;Sur une île mystérieuse...;fight;;;;;;
-27;42;puzzle;;;;;;
-28;Les 4 élémentalistes;fight;;;;;;
-29;Défi de l'été;fight;;;;;;
-30;Ouaf ouaf aouuuuuh;fight;;;;;;
-31;Tout sauf une randonnée;fight;;;;;;
-32;La Porte de Mord;fight;;;;;;
-33;Défi de l'automne;fight;;;;;;
-34;Un Jardin pour le maître;puzzle;;;;;;
-35;Le Poids de la Couronne;puzzle;;;;;;
-36;Entre lumière et obscurité;fight;;;;;;
-37;Le Balai Magique du maître;puzzle;;;;;;
-38;Défi de l'hiver;fight;;;;;;
-39;Nowel avant l'heure;fight;;;;;;
-40;Anges & Démons;fight;;;;;;
-41;La face sombre de la Tour;fight;;;;;;
-42;La Faim des Temps;puzzle;;;;;;
+# guardian : cellule de son gardien, de dessin gfx, qui dit says. Un combat (fight) a des monsters, monstre:grade, un par
+# combattant. Une énigme (puzzle) a une offering à apporter, objet:quantité, ou des questions dans tower_riddles.csv.
+# reward : objet:quantité. Sa clé est l'objet 20530 + étage : elle est cachée (tower_keys.csv).
+# Cartes, gardiens, monstres, épreuves et récompenses sont inventés.
+floor;name;kind;map;arrival;guardian;gfx;monsters;offering;reward;says
+1;Chafernal;fight;6887;369;225;1014;996:1,996:1,996:2;;20505:1,20504:5;Vaincs mes champions, et l'étage est à toi.
+2;Sons of Lycanthropy;fight;12093;241;238;1107;159:1,159:1;;20500:2,20504:6;Mes petits hurlent à la lune, même en plein jour. Fais-les taire, et l'étage est à toi.
+3;Un bon lit pour le maître;puzzle;10939;242;239;9047;;384:10,301:10,303:5;20500:2,20504:6;Chut, le maître bâille ! Son lit est à refaire. Pour le matelas, dix fois ce qui tient chaud au bouftou. Pour l'oreiller, dix fois ce que le tofu perd en battant des ailes. Pour le cadre, cinq morceaux du premier arbre que coupe un bûcheron.
+4;Trou pics;puzzle;6892;265;239;1076;;;20500:2,20504:6;Mon sol est plein de trous, et presque tous les trous sont pleins de pics. Lis bien les pancartes avant de sauter : trois sauts, et l'étage est à toi.
+5;Colérique dans les prés;fight;9197;265;239;9045;20450:1,971:5,971:5;;20501:1,20504:10;Il est tout doux, il est tout rond, il est furieux. Calme Bouftoutou, et l'étage est à toi.
+6;Enfile ta Boufmouth;fight;11994;329;226;9049;844:3,844:3,844:3;;20501:1,20504:8;Qu'est-ce qui a des cornes, de la laine et froid aux oreilles ? Tu vas vite le savoir. Vaincs-les, et l'étage est à toi.
+7;Pièges en folie;puzzle;6880;293;238;1076;;;20501:1,20504:8;J'ai piégé cette salle, puis j'ai oublié où. Il me reste trois énigmes pour m'en souvenir. Aide-moi, et l'étage est à toi.
+8;Dopeulsgangers;fight;12240;265;239;9040;167:1,168:1,166:1;;20501:1,20504:8;Ils se battent comme toi, et ils sont trois. Vaincs ma bande, et l'étage est à toi.
+9;Des bonbons pour le maître;puzzle;10963;329;244;9047;;992:3,1734:10,381:3;20501:1,20504:8;Le maître a une petite faim, et une grosse dent sucrée. Trois friandises à la cerise pour commencer, dix cerises pour continuer, et trois fraises pour finir. Ne me demande pas s'il partage.
+10;Pain au chocolat ou chocolatine;fight;12255;241;238;9079;20451:1,153:5,153:5;;20502:1,20504:15;Au four, on ne dispute pas le nom des pains : c'est Bull Angry qui décide. Fais-le changer d'avis, et l'étage est à toi.
+11;Gang of Roublards;fight;;;;;;;;
+12;Une salade pour le maître;puzzle;;;;;;;;
+13;La Chevauchée Fantastique;fight;;;;;;;;
+14;La roulette Amaknéenne;fight;;;;;;;;
+15;La plus belle récompense...;fight;;;;;;;;
+16;Troolé coulé;fight;;;;;;;;
+17;Un remède au poil;puzzle;;;;;;;;
+18;GhostBusters;fight;;;;;;;;
+19;Trou pics de mémoire;puzzle;;;;;;;;
+20;Esprits de la Forêt;fight;;;;;;;;
+21;Plage de bandelettes;fight;;;;;;;;
+22;Mord Kamas;puzzle;;;;;;;;
+23;Crocodaille Dundee;fight;;;;;;;;
+24;Défi du printemps;fight;;;;;;;;
+25;Le retour de la Momie;fight;;;;;;;;
+26;Sur une île mystérieuse...;fight;;;;;;;;
+27;42;puzzle;;;;;;;;
+28;Les 4 élémentalistes;fight;;;;;;;;
+29;Défi de l'été;fight;;;;;;;;
+30;Ouaf ouaf aouuuuuh;fight;;;;;;;;
+31;Tout sauf une randonnée;fight;;;;;;;;
+32;La Porte de Mord;fight;;;;;;;;
+33;Défi de l'automne;fight;;;;;;;;
+34;Un Jardin pour le maître;puzzle;;;;;;;;
+35;Le Poids de la Couronne;puzzle;;;;;;;;
+36;Entre lumière et obscurité;fight;;;;;;;;
+37;Le Balai Magique du maître;puzzle;;;;;;;;
+38;Défi de l'hiver;fight;;;;;;;;
+39;Nowel avant l'heure;fight;;;;;;;;
+40;Anges & Démons;fight;;;;;;;;
+41;La face sombre de la Tour;fight;;;;;;;;
+42;La Faim des Temps;puzzle;;;;;;;;

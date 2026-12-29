@@ -4,49 +4,50 @@
 # questions dans tower_riddles.csv ; avec des monsters en plus, on les combat après la dernière.
 # Une collecte (collection) attend un offering que tous les joueurs du serveur réunissent ; le réglage collection-<étage> en
 # change le compte. Celle de l'étage 3 vient de la vidéo, où elle demande 250 000 laines pour un serveur entier.
-# reward, objet:quantité : les Parchotons du premier étage et ceux des deux derniers, avec leurs Tempotons, sont vus dans les
-# vidéos ; entre les deux, ils montent de 3 par étage. Le reste est inventé : phrases, épreuves, et monstres, sauf ceux que
-# tower_bosses.csv dit retrouvés.
+# Une traversée (crossing) a sa salle dans tower_grids.csv.
+# reward, objet:quantité : Parchotons et Tempotons vont ensemble ; 30 aux premiers étages, 40 aux étages 5 à 7, et ceux des deux
+# derniers sont vus dans les vidéos ; entre les deux, ils sont déduits. Monstres des étages 2 et 5 : vidéos. Le reste est
+# inventé : phrases, épreuves, et monstres, sauf ceux que tower_bosses.csv dit retrouvés.
 floor;name;kind;monsters;offering;reward;says
 1;Chafernal;fight;396:1,396:1,396:1,396:1;;20505:30,20504:30;Vaincs mes champions, et l'étage est à toi.
-2;Sons of Lycanthropy;fight;1001:5,1001:5,159:5;;20505:33,20504:33,20500:2;Mes petits hurlent à la lune, même en plein jour. Fais-les taire, et l'étage est à toi.
-3;Un bon lit pour le maître;collection;;384:500;20505:36,20504:36,20500:2;Ouiiiiiiii ? Alors comme ça, on veut descendre dans la tour en pensant que ça sera facile peut-être ? J'accepte de vous laisser accéder à l'étage suivant, si on me ramène #1 laines de bouftous. Actuellement, j'en ai déjà collecté #2 ! C'est que Mord veut un matelas VRAIMENT rembourrrré pour son âge vous savez ?
-4;Trou pics;puzzle;;;20505:39,20504:39,20500:2;Mon sol est plein de trous, et presque tous les trous sont pleins de pics. Lis bien les pancartes avant de sauter : trois sauts, et l'étage est à toi.
-5;Colérique dans les prés;fight;20450:1,971:5,971:5;;20505:42,20504:42,20501:1;Il est tout doux, il est tout rond, il est furieux. Calme Bouftoutou, et l'étage est à toi.
-6;Enfile ta Boufmouth;fight;20458:1,844:3,844:3;;20505:45,20504:45,20501:1;Qu'est-ce qui a des cornes, de la laine et froid aux oreilles ? Tu vas vite le savoir. Vaincs-les, et l'étage est à toi.
-7;Pièges en folie;puzzle;;;20505:48,20504:48,20501:1;J'ai piégé cette salle, puis j'ai oublié où. Il me reste trois énigmes pour m'en souvenir. Aide-moi, et l'étage est à toi.
-8;Dopeulsgangers;fight;167:1,168:1,166:1;;20505:51,20504:51,20501:1;Ils se battent comme toi, et ils sont trois. Vaincs ma bande, et l'étage est à toi.
-9;Des bonbons pour le maître;puzzle;;992:3,1734:10,381:3;20505:54,20504:54,20501:1;Le maître a une petite faim, et une grosse dent sucrée. Trois friandises à la cerise pour commencer, dix cerises pour continuer, et trois fraises pour finir. Ne me demande pas s'il partage.
-10;Pain au chocolat ou chocolatine;fight;20451:1,153:5,153:5;;20505:57,20504:57,20502:1;Au four, on ne dispute pas le nom des pains : c'est Bull Angry qui décide. Fais-le changer d'avis, et l'étage est à toi.
-11;Gang of Roublards;fight;1121:1,1119:5,1119:5;;20505:60,20504:60,20501:1;La bande est au complet : un chef qui parle peu, et deux bras qui tapent fort. Vaincs-les, et l'étage est à toi.
-12;Une salade pour le maître;puzzle;;1974:10,1975:3,395:3,1973:1;20505:63,20504:63,20501:1;Le maître se met au vert. Dix feuilles que les Blops laissent derrière eux, trois bulbes qui font pleurer, trois porte-bonheur que le bouftou garde dans sa laine, et de quoi faire briller le tout. Il n'aime pas manger sec.
-13;La Chevauchée Fantastique;fight;343:5,343:5,200:5,200:5;;20505:66,20504:66,20501:1;Tu entends ce galop ? Ceux qui montent, et celles qu'on n'a jamais su monter. Vaincs-les, et l'étage est à toi.
-14;La roulette Amaknéenne;fight;165:2,165:2;;20505:69,20504:69,20501:1;Rouge ou noir, pile ou face, griffe ou croc ? Mes deux joueurs ont déjà misé sur toi. Fais sauter la banque, et l'étage est à toi.
-15;La plus belle récompense...;fight;20452:1,20453:1;;20505:72,20504:72,20502:1;Deux beaux coffres, rien que pour toi. Vas-y, ouvre ! Comment ça, ils ont des dents ? Vaincs Intimimicro et Intimimicrok, et l'étage est à toi.
-16;Troolé coulé;fight;20454:1;;20505:75,20504:75,20501:2;Il était trop lourd pour le bateau, et bien trop fier pour nager. Il en veut à tout le monde. Vaincs-le, et l'étage est à toi.
-17;Un remède au poil;puzzle;;388:5,2301:5,594:3;20505:78,20504:78,20501:2;Le maître perd ses cheveux, et le remède est au poil. Cinq touffes d'une bête qui fouille la terre du groin, cinq moustaches d'un rat furieux, et trois fleurs blanches qui poussent là où l'air est rare.
-18;GhostBusters;fight;378:3,379:3,380:3;;20505:81,20504:81,20501:2;Il y a quelque chose de bizarre dans le quartier. Trois quelque chose, même, et aucun ne touche le sol. Vaincs-les, et l'étage est à toi.
-19;Trou pics de mémoire;puzzle;;;20505:84,20504:84,20501:2;Les pics, encore. Mais cette fois, je ne montre le chemin qu'une fois. Ouvre bien les yeux, et l'étage est à toi.
-20;Esprits de la Forêt;fight;253:1,254:5,254:5;;20505:87,20504:87,20502:2;La forêt n'aime pas qu'on monte dans ses branches. Ses esprits ont pris racine ici. Vaincs-les, et l'étage est à toi. Un marchand t'attendra en bas.
-21;Plage de bandelettes;fight;760:1,760:1;;20505:90,20504:90,20501:2;Serviette, sable chaud, bandelettes : mes baigneurs sont là depuis mille ans, et ils ne bronzent toujours pas. Vaincs-les, et l'étage est à toi.
-22;Mord Kamas;puzzle;;0:20000;20505:93,20504:93,20501:2;Mord a des dettes, et la tour aussi. Vingt mille kamas, et je n'ai rien vu : l'étage est à toi. C'est une énigme, oui : devine où ils vont.
-23;Crocodaille Dundee;fight;525:5,263:5,263:5;;20505:96,20504:96,20501:2;Un grand chapeau, un grand couteau, et deux très grandes mâchoires. Vaincs-les, et l'étage est à toi.
-24;Défi du printemps;fight;20464:1,20465:1,20466:1;;20505:99,20504:99,20501:2;C'est le printemps ! Martalo tonne, Aperirel bourgeonne, Maisial pique : leurs trois gardiens montent la garde. Vaincs-les, et l'étage est à toi.
-25;Le retour de la Momie;fight;20455:1,760:1;;20505:102,20504:102,20502:2;Tu croyais en avoir fini avec les bandelettes ? Momie Nova revient, et elle brille. Vaincs-la, et l'étage est à toi.
-26;Sur une île mystérieuse...;fight;1054:1,1055:1,1055:1;;20505:105,20504:105,20502:1;Une île que personne n'a mise sur une carte, et des habitants qui ne veulent pas y figurer. Vaincs-les, et l'étage est à toi.
-27;XLII;puzzle;;;20505:108,20504:108,20502:1;La réponse à la grande question, tout le monde croit la connaître. Mais sais-tu compter jusque-là ? Trois calculs, et l'étage est à toi.
-28;Les 4 élémentalistes;fight;20460:1,20461:1,20462:1,20463:1;;20505:111,20504:111,20502:1;La terre, le feu, l'air et l'eau se disputent cet étage, et quatre parchomanciens tiennent les paris. Mets-les d'accord. Vaincs-les, et l'étage est à toi.
-29;Défi de l'été;fight;20467:1,20468:1,20469:1;;20505:114,20504:114,20502:1;C'est l'été ! Juinssidor chauffe, Joullier trompe, Fraouctor écrase : leurs trois gardiens ne prennent pas de vacances. Vaincs-les, et l'étage est à toi.
-30;Ouaf ouaf aouuuuuh;fight;102:5,102:5,1006:5,823:3;;20505:117,20504:117,20502:2;Tu entends ? Ouaf, ouaf, et puis aouuuuuh. N'attends pas le troisième. Vaincs-les, et l'étage est à toi.
-31;Tout sauf une randonnée;fight;295:1,293:5,293:5;;20505:120,20504:120,20502:1;On t'a promis une promenade ? La montagne vient à toi, et elle est de mauvaise humeur. Vaincs-les, et l'étage est à toi.
-32;La Porte de Mord;fight;1209:1,1210:1;;20505:123,20504:123,20502:1;Derrière cette porte, Mord range ce qui refuse de rester mort. Il a perdu la clé, et la serrure. Vaincs-les, et l'étage est à toi.
-33;Défi de l'automne;fight;20470:1,20471:1,20472:1;;20505:126,20504:126,20502:1;C'est l'automne ! Septange gronde, Octolliard pèse, Novamaire saigne : leurs trois gardiens ramassent tout ce qui tombe. Vaincs-les, et l'étage est à toi.
-34;Un Jardin pour le Maître;puzzle;;2663:3,288:5,311:5,2630:1;20505:129,20504:129,20502:1;Le maître veut un jardin. De quoi nourrir la terre, trois fois. Cinq graines d'une fleur sauvage qui suit le soleil. Cinq fois ce qui tombe du ciel. Et un pot, pris à une plante qui mange plus que toi.
-35;Le Poids de la Couronne;puzzle;;;20505:132,20504:132,20502:1;Une couronne ne pèse pas que sur la tête. Trois pesées, et l'étage est à toi.
-36;Entre lumière et obscurité;fight;940:1,939:1;;20505:135,20504:135,20502:2;L'un ne sort que le jour, l'autre que la nuit. Ici, ils se partagent les murs, et ils se détestent moins qu'ils ne te détestent. Vaincs-les, et l'étage est à toi.
-37;Le Balai Magique du maître;puzzle;;2618:10,1894:10,420:1,6476:1;20505:138,20504:138,20502:2;Le maître veut voler sans payer le zaap. Pour la brosse, dix poignées de paille de noix de coco. Pour les soies, dix poils du sanglier des plaines. Pour lier le tout, une ficelle de lin. Et pour la magie, la bougie d'un mineur qui n'a jamais besoin d'allumette.
-38;Défi de l'hiver;fight;20473:1,20474:1,20475:1;;20505:141,20504:141,20502:2;C'est l'hiver ! Descendre patauge, Javian médite, Flovor gèle : leurs trois gardiens t'attendent au coin du froid. Vaincs-les, et l'étage est à toi.
-39;Nowel avant l'heure;fight;20456:1,874:1;;20505:144,20504:144,20502:2;Des cornes, un bonnet rouge et un sac trop lourd : Minotoboule a pris de l'avance sur Nowel. Vaincs-le, et l'étage est à toi.
-40;Anges & Démons;fight;1213:1,1220:1,1218:5;;20505:147,20504:147,20502:3;Un sur chaque épaule, et les deux te donnent de mauvais conseils. Vaincs-les, et l'étage est à toi.
+2;Sons of Lycanthropy;fight;2333:5,159:5,159:5,159:5;;20505:30,20504:30,20500:2;Mes petits hurlent à la lune, même en plein jour. Fais-les taire, et l'étage est à toi.
+3;Un bon lit pour le maître;collection;;384:500;20505:30,20504:30,20500:2;Ouiiiiiiii ? Alors comme ça, on veut descendre dans la tour en pensant que ça sera facile peut-être ? J'accepte de vous laisser accéder à l'étage suivant, si on me ramène #1 laines de bouftous. Actuellement, j'en ai déjà collecté #2 ! C'est que Mord veut un matelas VRAIMENT rembourrrré pour son âge vous savez ?
+4;Trou pics;crossing;;;20505:30,20504:30,20500:2;Traversez, si vous l'osez. Un seul chemin évite tous les pics. Un faux pas coûte la moitié d'une vie, et personne n'en a trois moitiés.
+5;Colérique dans les prés;fight;20450:1,467:5,482:5,799:5;;20505:40,20504:40,20501:1;Un bouftou furieux, et des fleurs qui ne valent pas mieux. Calmez-les, et l'étage est à vous.
+6;Enfile ta Boufmouth;fight;20458:1,844:3,844:3;;20505:40,20504:40,20501:1;Qu'est-ce qui a des cornes, de la laine et froid aux oreilles ? Tu vas vite le savoir. Vaincs-les, et l'étage est à toi.
+7;Pièges en folie;fight;20476:1;;20505:40,20504:40,20501:1;Symmetron vous renvoie toujours de l'autre côté de lui. Finissez chaque tour à l'opposé d'une dalle verte, et tenez dix tours.
+8;Dopeulsgangers;fight;167:1,168:1,166:1;;20505:40,20504:40,20501:1;Ils se battent comme toi, et ils sont trois. Vaincs ma bande, et l'étage est à toi.
+9;Des bonbons pour le maître;puzzle;;992:3,1734:10,381:3;20505:40,20504:40,20501:1;Le maître a une petite faim, et une grosse dent sucrée. Trois friandises à la cerise pour commencer, dix cerises pour continuer, et trois fraises pour finir. Ne me demande pas s'il partage.
+10;Pain au chocolat ou chocolatine;fight;20451:1,153:5,153:5;;20505:50,20504:50,20502:1;Au four, on ne dispute pas le nom des pains : c'est Bull Angry qui décide. Fais-le changer d'avis, et l'étage est à toi.
+11;Gang of Roublards;fight;1121:1,1119:5,1119:5;;20505:50,20504:50,20501:1;La bande est au complet : un chef qui parle peu, et deux bras qui tapent fort. Vaincs-les, et l'étage est à toi.
+12;Une salade pour le maître;puzzle;;1974:10,1975:3,395:3,1973:1;20505:50,20504:50,20501:1;Le maître se met au vert. Dix feuilles que les Blops laissent derrière eux, trois bulbes qui font pleurer, trois porte-bonheur que le bouftou garde dans sa laine, et de quoi faire briller le tout. Il n'aime pas manger sec.
+13;La Chevauchée Fantastique;fight;343:5,343:5,200:5,200:5;;20505:50,20504:50,20501:1;Tu entends ce galop ? Ceux qui montent, et celles qu'on n'a jamais su monter. Vaincs-les, et l'étage est à toi.
+14;La roulette Amaknéenne;fight;165:2,165:2;;20505:50,20504:50,20501:1;Rouge ou noir, pile ou face, griffe ou croc ? Mes deux joueurs ont déjà misé sur toi. Fais sauter la banque, et l'étage est à toi.
+15;La plus belle récompense...;fight;20452:1,20453:1;;20505:60,20504:60,20502:1;Deux beaux coffres, rien que pour toi. Vas-y, ouvre ! Comment ça, ils ont des dents ? Vaincs Intimimicro et Intimimicrok, et l'étage est à toi.
+16;Troolé coulé;fight;20454:1;;20505:60,20504:60,20501:2;Il était trop lourd pour le bateau, et bien trop fier pour nager. Il en veut à tout le monde. Vaincs-le, et l'étage est à toi.
+17;Un remède au poil;puzzle;;388:5,2301:5,594:3;20505:60,20504:60,20501:2;Le maître perd ses cheveux, et le remède est au poil. Cinq touffes d'une bête qui fouille la terre du groin, cinq moustaches d'un rat furieux, et trois fleurs blanches qui poussent là où l'air est rare.
+18;GhostBusters;fight;378:3,379:3,380:3;;20505:60,20504:60,20501:2;Il y a quelque chose de bizarre dans le quartier. Trois quelque chose, même, et aucun ne touche le sol. Vaincs-les, et l'étage est à toi.
+19;Trou pics de mémoire;crossing;;;20505:60,20504:60,20501:2;Vous avez déjà traversé cette salle, plus haut. Les pics n'ont pas bougé : ils se cachent, voilà tout.
+20;Esprits de la Forêt;fight;253:1,254:5,254:5;;20505:70,20504:70,20502:2;La forêt n'aime pas qu'on monte dans ses branches. Ses esprits ont pris racine ici. Vaincs-les, et l'étage est à toi. Un marchand t'attendra en bas.
+21;Plage de bandelettes;fight;760:1,760:1;;20505:70,20504:70,20501:2;Serviette, sable chaud, bandelettes : mes baigneurs sont là depuis mille ans, et ils ne bronzent toujours pas. Vaincs-les, et l'étage est à toi.
+22;Mord Kamas;puzzle;;0:20000;20505:70,20504:70,20501:2;Mord a des dettes, et la tour aussi. Vingt mille kamas, et je n'ai rien vu : l'étage est à toi. C'est une énigme, oui : devine où ils vont.
+23;Crocodaille Dundee;fight;525:5,263:5,263:5;;20505:70,20504:70,20501:2;Un grand chapeau, un grand couteau, et deux très grandes mâchoires. Vaincs-les, et l'étage est à toi.
+24;Défi du printemps;fight;20464:1,20465:1,20466:1;;20505:70,20504:70,20501:2;C'est le printemps ! Martalo tonne, Aperirel bourgeonne, Maisial pique : leurs trois gardiens montent la garde. Vaincs-les, et l'étage est à toi.
+25;Le retour de la Momie;fight;20455:1,760:1;;20505:90,20504:90,20502:2;Tu croyais en avoir fini avec les bandelettes ? Momie Nova revient, et elle brille. Vaincs-la, et l'étage est à toi.
+26;Sur une île mystérieuse...;fight;1054:1,1055:1,1055:1;;20505:90,20504:90,20502:1;Une île que personne n'a mise sur une carte, et des habitants qui ne veulent pas y figurer. Vaincs-les, et l'étage est à toi.
+27;XLII;crossing;;;20505:90,20504:90,20502:1;Entrez dans la grille, marchez sur les chiffres, ressortez par la gauche. Je veux le compte exact : la réponse est écrite au mur.
+28;Les 4 élémentalistes;fight;20460:1,20461:1,20462:1,20463:1;;20505:90,20504:90,20502:1;La terre, le feu, l'air et l'eau se disputent cet étage, et quatre parchomanciens tiennent les paris. Mets-les d'accord. Vaincs-les, et l'étage est à toi.
+29;Défi de l'été;fight;20467:1,20468:1,20469:1;;20505:90,20504:90,20502:1;C'est l'été ! Juinssidor chauffe, Joullier trompe, Fraouctor écrase : leurs trois gardiens ne prennent pas de vacances. Vaincs-les, et l'étage est à toi.
+30;Ouaf ouaf aouuuuuh;fight;102:5,102:5,1006:5,823:3;;20505:110,20504:110,20502:2;Tu entends ? Ouaf, ouaf, et puis aouuuuuh. N'attends pas le troisième. Vaincs-les, et l'étage est à toi.
+31;Tout sauf une randonnée;fight;295:1,293:5,293:5;;20505:110,20504:110,20502:1;On t'a promis une promenade ? La montagne vient à toi, et elle est de mauvaise humeur. Vaincs-les, et l'étage est à toi.
+32;La Porte de Mord;fight;1209:1,1210:1;;20505:110,20504:110,20502:1;Derrière cette porte, Mord range ce qui refuse de rester mort. Il a perdu la clé, et la serrure. Vaincs-les, et l'étage est à toi.
+33;Défi de l'automne;fight;20470:1,20471:1,20472:1;;20505:110,20504:110,20502:1;C'est l'automne ! Septange gronde, Octolliard pèse, Novamaire saigne : leurs trois gardiens ramassent tout ce qui tombe. Vaincs-les, et l'étage est à toi.
+34;Un Jardin pour le Maître;puzzle;;2663:3,288:5,311:5,2630:1;20505:110,20504:110,20502:1;Le maître veut un jardin. De quoi nourrir la terre, trois fois. Cinq graines d'une fleur sauvage qui suit le soleil. Cinq fois ce qui tombe du ciel. Et un pot, pris à une plante qui mange plus que toi.
+35;Le Poids de la Couronne;puzzle;;;20505:130,20504:130,20502:1;Une couronne ne pèse pas que sur la tête. Trois pesées, et l'étage est à toi.
+36;Entre lumière et obscurité;fight;940:1,939:1;;20505:130,20504:130,20502:2;L'un ne sort que le jour, l'autre que la nuit. Ici, ils se partagent les murs, et ils se détestent moins qu'ils ne te détestent. Vaincs-les, et l'étage est à toi.
+37;Le Balai Magique du maître;puzzle;;2618:10,1894:10,420:1,6476:1;20505:130,20504:130,20502:2;Le maître veut voler sans payer le zaap. Pour la brosse, dix poignées de paille de noix de coco. Pour les soies, dix poils du sanglier des plaines. Pour lier le tout, une ficelle de lin. Et pour la magie, la bougie d'un mineur qui n'a jamais besoin d'allumette.
+38;Défi de l'hiver;fight;20473:1,20474:1,20475:1;;20505:130,20504:130,20502:2;C'est l'hiver ! Descendre patauge, Javian médite, Flovor gèle : leurs trois gardiens t'attendent au coin du froid. Vaincs-les, et l'étage est à toi.
+39;Nowel avant l'heure;fight;20456:1,874:1;;20505:130,20504:130,20502:2;Des cornes, un bonnet rouge et un sac trop lourd : Minotoboule a pris de l'avance sur Nowel. Vaincs-le, et l'étage est à toi.
+40;Anges & Démons;fight;1213:1,1220:1,1218:5;;20505:150,20504:150,20502:3;Un sur chaque épaule, et les deux te donnent de mauvais conseils. Vaincs-les, et l'étage est à toi.
 41;La face sombre de la Tour;fight;107:5,422:5;;20505:150,20504:150,20502:3;Toute tour a son ombre. Celle-ci en a deux, et elles portent le même nom. Vaincs-les, et l'étage est à toi.
 42;La Faim des Temps;puzzle;20457:1;;20505:200,20504:200,20503:1;Tu es tout en bas. Ici, la Faim des Temps dévore les heures, et son œil ne se ferme jamais. Elle ne se bat que contre ceux qui savent lire l'heure.

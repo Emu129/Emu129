@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -52,6 +54,7 @@ import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
@@ -77,6 +80,7 @@ class ChallengeTowerTest {
     private static final int MERCHANT = 20508;
 
     private static final List<String> NEWS = new ArrayList<>();
+    private static final List<String> TOLD = new ArrayList<>();
     private static final PluginPlayers NOBODY = player(Set.of(), 0);
 
     private final ChallengeTower tower = ChallengeTower.read();
@@ -86,6 +90,12 @@ class ChallengeTowerTest {
 
     private TowerDoors doors(PluginSettings settings) {
         return new TowerDoors(storage, NOBODY, settings);
+    }
+
+    private static TowerDoors opened(int... floors) {
+        InMemoryStorage kept = new InMemoryStorage();
+        IntStream.of(floors).forEach(floor -> kept.share("finder." + floor, "Trouveuse"));
+        return new TowerDoors(kept, NOBODY, PluginSettings.EMPTY);
     }
 
     @BeforeEach
@@ -134,7 +144,7 @@ class ChallengeTowerTest {
 
         assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4) + "||Trouveuse" + "|".repeat(LAST_FLOOR - 2));
         assertThat(progress.gauges()).containsExactly(new SeasonProgress.Gauge("TR2_PROGRESS_KEYS", 4, LAST_FLOOR),
-                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 29),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 30),
                 new SeasonProgress.Gauge("TR2_PROGRESS_FLOORS", 2, LAST_FLOOR));
     }
 
@@ -142,7 +152,7 @@ class ChallengeTowerTest {
     void theSeasonWindowKnowsEveryFloor() {
         assertThat(tower.texts("lang").lines()).hasSize(LAST_FLOOR).allSatisfy(line ->
                 assertThat(line).matches("TR2_FLOOR_\\d+ = \"[^|\"]+\\|\\d+\\|\\d+\\|[^|\"]+\";"))
-                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|1001|9090|Celle de l'étage 2 a suivi des marins assoiffés "
+                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|2333|9090|Celle de l'étage 2 a suivi des marins assoiffés "
                         + "jusqu'à la taverne de Sufokia.\";");
     }
 
@@ -188,7 +198,8 @@ class ChallengeTowerTest {
 
     @Test
     void everyRoomHasItsMapAndItsStairsAreWithinReach() {
-        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 4).contains(3573, 20500, 20501, 20542, 20550, 20551);
+        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 5).contains(3573, 20500, 20501, 20542, 20550,
+                20551, 20552);
         world.exits.stream().flatMap(exit -> Stream.of(exit.location(), exit.destination()))
                 .filter(place -> world.maps.containsKey(place.mapId()) || !isAZaap(place)).forEach(this::assertReachable);
         world.spawns.stream().map(NpcSpawn::position).forEach(place -> {
@@ -233,6 +244,26 @@ class ChallengeTowerTest {
             @Override
             public String nameOf(CharacterId character) {
                 return "Trouveuse";
+            }
+
+            @Override
+            public void startQuest(CharacterId character, int questId) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void completeObjective(CharacterId character, int objectiveId) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean hurt(CharacterId character, int percent) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void tell(CharacterId character, String text) {
+                TOLD.add(text);
             }
 
             @Override
@@ -310,6 +341,10 @@ class ChallengeTowerTest {
         for (int floor = 1; floor <= LAST_FLOOR; floor++) {
             int quest = 20530 + floor;
             assertThat(world.quests).containsKey(quest);
+            if (world.watchers.containsKey(20500 + floor)) {
+                assertThat(world.questions.get(205400 + floor).get().answers()).containsExactly(205165);
+                continue;
+            }
             NpcAnswer accepted = world.answers.get(205600 + floor);
             assertThat(accepted.actions()).as("floor " + floor).isNotEmpty();
             if (world.quests.get(quest).firstStep().objectives().getFirst().type() == ObjectiveType.FREE_TEXT) {
@@ -340,14 +375,34 @@ class ChallengeTowerTest {
     }
 
     @Test
-    void onlyTheRightAnswersCrossTheHoles() {
+    void onlyTheRightAnswersWeighTheCrowns() {
         AnswerAction hall = new AnswerAction.Teleport(ChallengeTower.ENTRANCE);
-        assertThat(world.answers.get(205604).actions()).endsWith(new AnswerAction.AskQuestion(207400));
-        assertThat(world.answers.get(207401).actions()).containsExactly(hall);
-        assertThat(world.answers.get(207402).actions()).containsExactly(new AnswerAction.AskQuestion(207410));
-        assertThat(world.answers.get(207411).actions()).containsExactly(new AnswerAction.AskQuestion(207420));
-        assertThat(world.answers.get(207425).actions()).containsExactly(hall);
-        assertThat(tower.texts("dialog")).contains("D.a[207411] = \"Le rouge.\";");
+        assertThat(world.answers.get(205635).actions()).endsWith(new AnswerAction.AskQuestion(210500));
+        assertThat(world.answers.get(210501).actions()).containsExactly(hall);
+        assertThat(world.answers.get(210502).actions()).containsExactly(new AnswerAction.AskQuestion(210510));
+        assertThat(world.answers.get(210512).actions()).containsExactly(new AnswerAction.AskQuestion(210520));
+        assertThat(tower.texts("dialog")).contains("D.a[210512] = \"Deux kilos.\";");
+    }
+
+    @Test
+    void annabethShowsTheFightOfHerFloor() {
+        assertThat(world.answers.get(205812).actions()).isEqualTo(world.answers.get(205606).actions());
+    }
+
+    @Test
+    void theHallAndTheRoofLeadToTheCurrentChallenge() {
+        CharacterId climber = new CharacterId(1);
+        MapPosition second = TowerRoom.ofFloor(2).entrance();
+        TOLD.clear();
+        CurrentChallenge current = new CurrentChallenge(TowerFloor.readAll(), player(Set.of(20531), 0), opened(1, 2));
+
+        assertThat(current.from(TowerRoom.HALL.waysDown()).walked(climber, List.of(351, 336))).contains(second);
+        assertThat(current.from(List.of(TowerRoom.HATCH)).walked(climber, List.of(205))).contains(second);
+        assertThat(TOLD).hasSize(2).allMatch(text -> text.contains("ton défi actuel"));
+        assertThat(current.from(List.of(TowerRoom.HATCH)).walked(climber, List.of(205, 192))).as("walked past").isEmpty();
+        assertThat(new CurrentChallenge(TowerFloor.readAll(), player(Set.of(20531), 0), opened(1)).of(climber))
+                .as("the second is still locked").map(TowerFloor::number).contains(1);
+        assertThat(new CurrentChallenge(TowerFloor.readAll(), player(Set.of(), 0), opened()).of(climber)).isEmpty();
     }
 
     @Test
@@ -372,12 +427,18 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(25).allSatisfy((boss, grades) -> {
+        assertThat(TowerBosses.read()).hasSize(30);
+        TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
+                assertThat(barrier.gfxId()).isBetween(9340, 9343));
+        assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {
+            if (boss.name().equals("Barrière") || boss.id() == Symmetron.MONSTER) {
+                return;
+            }
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
             assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
         });
-        assertThat(TowerBosses.texts()).contains("n: \"Bouftoutou\"").contains("n: \"Bull Angry\"")
+        assertThat(TowerBosses.texts()).contains("n: \"Bouftoufou\"").contains("n: \"Bull Angry\"")
                 .contains("n: \"Intimimicro\"").contains("n: \"Intimimicrok\"");
     }
 
@@ -388,7 +449,7 @@ class ChallengeTowerTest {
 
         assertThat(resistances).containsEntry("Parchomancien Ignis", new Resistances(20, 20, 90, -10, 20, 245, 225))
                 .containsEntry("Jiva la Sage", new Resistances(23, 23, 23, 33, 23, 150, 150))
-                .containsEntry("Bouftoutou", Resistances.NONE);
+                .containsEntry("Bouftoufou", Resistances.NONE);
         assertThat(TowerBosses.read().keySet()).filteredOn(boss -> boss.name().startsWith("Parchomancien"))
                 .extracting(MonsterTemplate::colors).hasSize(4).doesNotHaveDuplicates();
     }
@@ -462,6 +523,11 @@ class ChallengeTowerTest {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
                 throw new AssertionError("unexpected " + monster);
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
+                throw new UnsupportedOperationException();
             }
 
             @Override
@@ -602,6 +668,7 @@ class ChallengeTowerTest {
         private final List<Teleporter> exits = new ArrayList<>();
         private final Map<MapPosition, ExitGuard> guards = new HashMap<>();
         private final Map<Integer, AddedMap> maps = new HashMap<>();
+        private final Map<Integer, StepWatcher> watchers = new HashMap<>();
 
         @Override
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
@@ -662,6 +729,11 @@ class ChallengeTowerTest {
         @Override
         public void guardExit(MapPosition location, ExitGuard guard) {
             assertThat(guards.put(location, guard)).isNull();
+        }
+
+        @Override
+        public void watchSteps(int mapId, StepWatcher watcher) {
+            assertThat(watchers.put(mapId, watcher)).isNull();
         }
 
         @Override

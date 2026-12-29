@@ -38,8 +38,6 @@ final class ChallengeTower {
     /** Le hall et les salles du dessus : les pages s'y lisent. */
     static final Set<Integer> ROOMS = Set.of(TowerRoom.HALL.mapId(), TowerRoom.STUDY.mapId(), TowerRoom.PORTALS.mapId());
 
-    /** Tout ce que vend Cléo Melette. */
-    /** Toutes les pâtées d'Ellie Nyage. */
     private static final String EVERY_FLOOR = "{floors}";
 
     private final List<TowerFloor> floors;
@@ -90,12 +88,16 @@ final class ChallengeTower {
         world.addQuest(LazarusQuest.quest(floors));
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
+        CurrentChallenge current = new CurrentChallenge(floors, players, doors);
+        world.watchSteps(TowerRoom.HALL.mapId(), current.from(TowerRoom.HALL.waysDown()));
+        TowerRoom.reachRoof(world);
+        world.watchSteps(TowerRoom.HATCH.mapId(), current.from(List.of(TowerRoom.HATCH)));
         floors.forEach(floor -> {
             TowerRoom above = floor.number() == 1 ? TowerRoom.HALL : TowerRoom.ofFloor(floor.number() - 1);
             TowerRoom.join(world, above, floor.room());
             above.waysDown().forEach(step -> world.guardExit(step, player ->
                     floor.refusal(players.finishedQuests(player), doors)));
-            floor.install(world, settings, doors);
+            floor.install(world, settings, doors, players);
         });
     }
 
@@ -121,6 +123,8 @@ final class ChallengeTower {
         String[] parts = text.split(":");
         return switch (parts[0]) {
             case "identify" -> pages.identify(parts[1]).stream();
+            case "challenge" -> floors.get(Integer.parseInt(parts[1]) - 1).trial() instanceof FloorTrial.Fight fight
+                    ? fight.begin(TowerFloor.idOf(Integer.parseInt(parts[1]))).stream() : Stream.empty();
             case "adopt" -> Parchouette.adopt().stream();
             default -> Stream.of(action(text, parts));
         };

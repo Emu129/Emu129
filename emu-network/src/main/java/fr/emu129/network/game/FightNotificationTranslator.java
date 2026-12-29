@@ -210,6 +210,8 @@ final class FightNotificationTranslator {
                     sink.send(new FightResponse.LifeChanged(source, life.fighterId(), life.delta(),
                             life.element().map(InGameMapper::toElement)));
             case SpellCasting.Event.Died died -> sink.send(new FightResponse.FighterDied(source, died.fighterId()));
+            case SpellCasting.Event.Withdrawn withdrawn ->
+                    sink.send(new MapResponse.ActorRemoved(withdrawn.fighterId()));
             case SpellCasting.Event.BuffAdded added -> showBuff(added.fighterId(), added.buff(), true);
             case SpellCasting.Event.PointsDodged dodged -> sink.send(new FightResponse.PointsDodged(
                     dodged.actionPoints(), source, dodged.fighterId(), dodged.amount()));

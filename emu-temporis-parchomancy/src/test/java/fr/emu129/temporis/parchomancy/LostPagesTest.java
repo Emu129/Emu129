@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -30,6 +31,11 @@ class LostPagesTest {
         pages.install(new PluginMonsters() {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
                 throw new UnsupportedOperationException();
             }
 

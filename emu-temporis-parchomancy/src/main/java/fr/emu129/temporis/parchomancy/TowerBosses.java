@@ -51,10 +51,11 @@ final class TowerBosses {
     private static MonsterGradeStats grade(Map<String, String> row) {
         int points = number(row, "characteristic");
         List<MonsterGradeStats.MonsterSpell> spells = Arrays.stream(row.get("spells").split(","))
+                .filter(spell -> !spell.isEmpty())
                 .map(spell -> spell.split(":")).map(parts -> new MonsterGradeStats.MonsterSpell(
                         Integer.parseInt(parts[0]), Integer.parseInt(parts[1]))).toList();
         return new MonsterGradeStats(number(row, "id"), ONLY_GRADE, number(row, "level"), number(row, "life"),
-                number(row, "ap"), number(row, "mp"), 0, number(row, "experience"),
+                number(row, "ap"), number(row, "mp"), number(row, "initiative"), number(row, "experience"),
                 new MonsterGradeStats.MonsterCharacteristics(points, 0, points, points, points),
                 resistances(row.get("resistances")), spells);
     }

@@ -1,6 +1,8 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
@@ -18,15 +20,22 @@ record TowerRoom(int mapId) {
     /** La salle des portails, tout en haut. */
     static final TowerRoom PORTALS = new TowerRoom(20551);
 
+    /** La trappe du toit, au-dessus de la salle des portails. */
+    static final MapPosition HATCH = new MapPosition(20552, 205);
+    private static final int BESIDE_THE_HATCH = 192;
+
     /** Le palier, devant la porte de l'escalier qui monte. */
     private static final List<Integer> LANDING = List.of(317, 332);
     private static final int FOOT_OF_THE_STAIRS = 374;
     /** Les premières marches de l'escalier qui descend. */
     private static final List<Integer> FIRST_STEPS = List.of(336, 350);
+    private static final Set<Integer> FAR_SIDE = Set.of(336, 350, 351, 365);
     private static final int TOP_OF_THE_PIT = 352;
     private static final int KIRDOR = 225;
-    /** À l'étage des artisans, un coffre occupe sa place. */
-    private static final MapPosition KIRDOR_OF_THE_CRAFTSMEN = new MapPosition(20503, 239);
+    /** Sa place dans les salles où un coffre, des pics ou des dalles occupent l'habituelle. */
+    private static final Map<Integer, Integer> KIRDOR_ELSEWHERE = Map.of(20503, 239, 20504, 238, 20519, 238, 20527, 343);
+    /** À l'étage 27, la rambarde ferme le pied de l'escalier : comme dans la vidéo, on arrive au fond, près du levier. */
+    private static final Map<Integer, Integer> ENTRANCE_ELSEWHERE = Map.of(20527, 162);
 
     static TowerRoom ofFloor(int floor) {
         return new TowerRoom(HALL.mapId + floor);
@@ -39,6 +48,17 @@ record TowerRoom(int mapId) {
                 new MapPosition(above.mapId, TOP_OF_THE_PIT))));
     }
 
+    /** La porte de la salle des portails donne sur le toit. */
+    static void reachRoof(PluginWorld world) {
+        LANDING.forEach(cell -> world.addExit(new Teleporter(new MapPosition(PORTALS.mapId, cell),
+                new MapPosition(HATCH.mapId(), BESIDE_THE_HATCH))));
+    }
+
+    /** Le bas de la salle, au pied de l'escalier qui descend : qui y arrive a traversé. */
+    boolean isAcross(int cell) {
+        return FAR_SIDE.contains(cell);
+    }
+
     /** Les cellules de l'escalier qui descend. */
     List<MapPosition> waysDown() {
         return FIRST_STEPS.stream().map(cell -> new MapPosition(mapId, cell)).toList();
@@ -46,11 +66,11 @@ record TowerRoom(int mapId) {
 
     /** Où arrive celui qui descend. */
     MapPosition entrance() {
-        return new MapPosition(mapId, FOOT_OF_THE_STAIRS);
+        return new MapPosition(mapId, ENTRANCE_ELSEWHERE.getOrDefault(mapId, FOOT_OF_THE_STAIRS));
     }
 
     /** Où Kirdor surveille les visiteurs. */
     MapPosition kirdor() {
-        return mapId == KIRDOR_OF_THE_CRAFTSMEN.mapId() ? KIRDOR_OF_THE_CRAFTSMEN : new MapPosition(mapId, KIRDOR);
+        return new MapPosition(mapId, KIRDOR_ELSEWHERE.getOrDefault(mapId, KIRDOR));
     }
 }

@@ -97,6 +97,7 @@ class WorldConfiguration {
         move.onDeparture(maze::leftThrough);
         move.onArrival(gates::steppedOn);
         move.guardPassagesWith(new GuardedExits(extensions, presence));
+        move.watchStepsWith(extensions::watcherOf);
         return move;
     }
 

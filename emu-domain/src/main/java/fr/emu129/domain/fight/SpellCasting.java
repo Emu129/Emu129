@@ -291,6 +291,10 @@ public final class SpellCasting {
         record Died(long fighterId) implements Event {
         }
 
+        /** Une invocation quitte le combat d'un coup, sans mourir : son départ ne retarde pas la suite. */
+        record Withdrawn(long fighterId) implements Event {
+        }
+
         /** Un effet qui dure est posé : bonus, malus, poison, armure, renvoi ou état. */
         record BuffAdded(long fighterId, Buff buff) implements Event {
             public BuffAdded {

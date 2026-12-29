@@ -22,7 +22,8 @@ import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
 /** L'épreuve d'un étage de la Tour des défis : ce qu'il faut réussir pour qu'il soit vaincu. */
-sealed interface FloorTrial {
+sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, FloorTrial.Collection, FloorTrial.Riddles,
+        FloorCrossing {
 
     /** Première des dix places d'objectif de l'étage, que sa quête demande de remplir. */
     List<QuestObjective> objectives(int firstObjective);
@@ -81,12 +82,15 @@ sealed interface FloorTrial {
             return new AnswerAction.StartQuest(quest);
         }
 
-        private List<AnswerAction> success() {
+        List<AnswerAction> success() {
             return List.of(new AnswerAction.CompleteObjective(objective), new AnswerAction.AskQuestion(defeated));
         }
     }
 
     static FloorTrial of(Map<String, String> row) {
+        if (row.get("kind").equals("crossing")) {
+            return FloorCrossing.of(row.get("floor"));
+        }
         if (row.get("kind").equals("collection")) {
             int[] wanted = TowerFloor.pairs(row.get("offering")).findFirst().orElseThrow();
             return new Collection(wanted[0], wanted[1]);
@@ -130,7 +134,11 @@ sealed interface FloorTrial {
 
         @Override
         public void install(PluginWorld world, Steps steps, TowerDoors doors) {
-            world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(), new AnswerAction.StartFight(monsters))));
+            world.addAnswer(new NpcAnswer(steps.accept(), begin(steps.quest())));
+        }
+
+        List<AnswerAction> begin(int quest) {
+            return List.of(new AnswerAction.StartQuest(quest), new AnswerAction.StartFight(monsters));
         }
 
         @Override
@@ -365,7 +373,7 @@ sealed interface FloorTrial {
         }
     }
 
-    private static QuestObjective freeText(int id) {
+    static QuestObjective freeText(int id) {
         return new QuestObjective(id, ObjectiveType.FREE_TEXT, 0, 0, 0, 1);
     }
 }

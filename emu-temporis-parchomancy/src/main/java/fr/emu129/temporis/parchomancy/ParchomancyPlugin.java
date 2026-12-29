@@ -55,6 +55,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         new LostPages(scrolls).install(context.monsters(), context.settings());
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
         TowerBosses.read().forEach(context.monsters()::add);
+        context.monsters().script(Symmetron.MONSTER, new Symmetron());
         TowerBosses.drop(context.monsters(), context.settings());
         ChallengeTower tower = ChallengeTower.read();
         TowerDoors doors = new TowerDoors(context.storage(), context.players(), context.settings());

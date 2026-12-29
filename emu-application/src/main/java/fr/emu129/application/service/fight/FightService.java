@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.random.RandomGenerator;
 
@@ -38,6 +39,7 @@ import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.SummonedMonster;
@@ -143,6 +145,11 @@ public final class FightService implements FightUseCase {
         actions = new FighterActions(fights, turns, referee, casts, combatData, random);
         departures = new Departures(presence, fights, spectators, turns, ending, losses, mapReturn, spoils, honour,
                 prismSieges);
+    }
+
+    /** @param byMonster ce que fait un monstre de ce modèle à son tour, s'il ne joue pas comme les autres */
+    public void scriptMonstersWith(IntFunction<Optional<MonsterScript>> byMonster) {
+        turns.scriptMonstersWith(byMonster);
     }
 
     /** @param bodies monstre dont un joueur incarné prend la vie et les forces ; vide pour les autres */

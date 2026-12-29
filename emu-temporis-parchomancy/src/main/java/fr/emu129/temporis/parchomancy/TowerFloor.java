@@ -21,6 +21,7 @@ import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
@@ -101,7 +102,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
         return offers;
     }
 
-    void install(PluginWorld world, PluginSettings settings, TowerDoors doors) {
+    void install(PluginWorld world, PluginSettings settings, TowerDoors doors, PluginPlayers players) {
         AnswerAction.Teleport arrive = new AnswerAction.Teleport(room().entrance());
         world.addAnswer(new NpcAnswer(OPEN + number, opening(settings, doors)));
         world.addAnswer(new NpcAnswer(RETURN + number, List.of(arrive)));
@@ -115,6 +116,9 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
                 trial.counted(number, doors)));
         world.addQuestion(new NpcQuestion(DEFEATED + number, List.of(), List.of(BACK_TO_THE_HALL)));
         trial.install(world, steps, doors);
+        if (trial instanceof FloorCrossing crossing) {
+            world.watchSteps(room().mapId(), crossing.watch(steps, room(), players));
+        }
         key.ifPresent(hidden -> hidden.install(world, doors));
         world.addQuest(new Quest(id(), List.of(new QuestStep(step(), trial.objectives(firstObjective()),
                 new QuestReward(0, 0, reward, List.of())))));
@@ -175,11 +179,15 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
                 visiter cette pièce car vous en avez obtenu la clé, mais je vous ai à l'oeil. %s";
                 D.a[%d] = "Remettre la clé de l'étage %d.";
                 D.a[%d] = "Retourner à l'étage %d.";
-                D.a[%d] = "%s";
                 """.formatted(CHALLENGE + number, greeting(), DEFEATED + number,
                 clue, OPEN + number, number, RETURN + number,
-                number, ACCEPT + number, trial.acceptance())
-                + trial.dialogTexts(number) + key.map(HiddenKey::dialogTexts).orElse("");
+                number)
+                + acceptance() + trial.dialogTexts(number) + key.map(HiddenKey::dialogTexts).orElse("");
+    }
+
+    /** Une épreuve sans rien à accepter n'a pas de réponse. */
+    private String acceptance() {
+        return trial.acceptance().isEmpty() ? "" : "D.a[%d] = \"%s\";%n".formatted(ACCEPT + number, trial.acceptance());
     }
 
     private String greeting() {

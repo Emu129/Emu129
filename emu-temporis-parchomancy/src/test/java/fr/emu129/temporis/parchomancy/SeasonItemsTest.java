@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
@@ -31,6 +32,7 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
@@ -88,6 +90,11 @@ class SeasonItemsTest {
         items.drop(new PluginMonsters() {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
                 throw new UnsupportedOperationException();
             }
 
@@ -169,6 +176,11 @@ class SeasonItemsTest {
 
         @Override
         public void guardExit(MapPosition location, ExitGuard guard) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void watchSteps(int mapId, StepWatcher watcher) {
             throw new UnsupportedOperationException();
         }
 

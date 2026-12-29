@@ -1,9 +1,11 @@
 package fr.emu129.domain.fight;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.fight.SpellCasting.Event;
@@ -138,6 +140,34 @@ final class Displacements {
                 events.add(new Event.Teleported(other.id(), left));
             });
         });
+    }
+
+    /**
+     * Chacun passe de l'autre côté du centre, à la même distance, si cette case existe. Deux combattants face à face
+     * échangent leurs places.
+     */
+    void mirror(List<Fighter> targets, int centre) {
+        Set<Long> moved = new HashSet<>();
+        for (Fighter target : targets) {
+            int from = target.cellId();
+            Optional<Integer> to = grid.cellAt(2 * grid.x(centre) - grid.x(from), 2 * grid.y(centre) - grid.y(from))
+                    .filter(grid::walkable);
+            if (from == centre || to.isEmpty() || moved.contains(target.id()) || fight.isRooted(target.id())) {
+                continue;
+            }
+            Optional<Fighter> facing = fight.fighterAt(to.get());
+            if (facing.map(other -> fight.isRooted(other.id())).orElse(false)) {
+                continue;
+            }
+            fight.relocate(target.id(), to.get());
+            events.add(new Event.Teleported(target.id(), to.get()));
+            moved.add(target.id());
+            facing.ifPresent(other -> {
+                fight.relocate(other.id(), from);
+                events.add(new Event.Teleported(other.id(), from));
+                moved.add(other.id());
+            });
+        }
     }
 
     /** Le lanceur jette celui qu'il porte sur la case visée, si elle est libre. */

@@ -62,6 +62,14 @@ class ExtensionEffectsTest {
     private static final int STRONG_FISTS = 3013;
     private static final int CHARGE_SPELL = 3014;
     private static final int RAGE = 3015;
+    private static final int DELAYED_SPELL = 3016;
+    private static final int GIFT_TO_HEALED = 3017;
+    private static final int GIFT_TO_HEALER = 3018;
+    private static final int SHELTER = 3019;
+    private static final int RETURN_AT_TURN_END = 3020;
+    private static final int MIRROR = 3021;
+    private static final int TELEPORT = 4;
+    private static final int FIXED_HEAL = 143;
     private static final int RANGE = 117;
     private static final int DISPEL = 132;
 
@@ -334,5 +342,116 @@ class ExtensionEffectsTest {
         cast(fight, 2, PLAYER_CELL + WIDTH);
         assertThat(fighter(fight, MONSTER).life()).as("10, 10 then 15").isEqualTo(65);
         assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(10);
+    }
+
+    @Test
+    void aDelayedSpellGoesOffAtTheEndOfTheTurnThenDisappears() {
+        spell(1, new SpellEffect(DELAYED_SPELL, 60, 1, 3, 0, 0, "", new AreaOfEffect('C', 1)));
+        Fight fight = withSpell(started(FighterStats.NONE, Resistances.NONE), 60,
+                level(60, new SpellEffect(HIT, 5, 0, 0, 0, 0, "", new AreaOfEffect('C', 1))));
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 1, MONSTER_CELL)).events()).hasSize(2)
+                .first().isInstanceOf(SpellCasting.Event.MarkPlaced.class);
+
+        assertThat(SpellCasting.endTurn(fight, GRID, PLAYER, new SplittableRandom(1)))
+                .containsExactly(new SpellCasting.Event.LifeChanged(MONSTER, -5, Optional.of(Element.NEUTRAL)));
+        fight.beginNextTurn();
+        assertThat(fight.takeExpiredMarks()).hasSize(1);
+        assertThat(fight.buffs(PLAYER)).isEmpty();
+    }
+
+    @Test
+    void aDelayedSpellThatDoesNotExistLeavesNothingBehind() {
+        spell(1, effect(DELAYED_SPELL, 60, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 1, MONSTER_CELL)).events()).isEmpty();
+        assertThat(fight.buffs(PLAYER)).isEmpty();
+    }
+
+    @Test
+    void healingGivesDamageToTheHealedOrToTheHealerWhenItHeals() {
+        spell(1, effect(GIFT_TO_HEALED, 10, -1));
+        spell(2, effect(GIFT_TO_HEALER, 20, -1));
+        spell(3, effect(FIXED_HEAL, 5, 0));
+        Fight toHealed = started(FighterStats.NONE, Resistances.NONE);
+        cast(toHealed, 1, PLAYER_CELL);
+        cast(toHealed, 3, MONSTER_CELL);
+        assertThat(toHealed.bonus(MONSTER, Statistic.DAMAGE_PERCENT)).as("already in full health").isZero();
+        toHealed.damage(MONSTER, 20);
+        cast(toHealed, 3, MONSTER_CELL);
+        assertThat(toHealed.bonus(MONSTER, Statistic.DAMAGE_PERCENT)).isEqualTo(10);
+        assertThat(toHealed.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isZero();
+
+        Fight toHealer = started(FighterStats.NONE, Resistances.NONE);
+        cast(toHealer, 2, PLAYER_CELL);
+        toHealer.damage(MONSTER, 20);
+        cast(toHealer, 3, MONSTER_CELL);
+        assertThat(toHealer.bonus(MONSTER, Statistic.DAMAGE_PERCENT)).isZero();
+        assertThat(toHealer.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isEqualTo(20);
+    }
+
+    @Test
+    void aShelterStopsTheNextDamageOnce() {
+        spell(1, effect(SHELTER, 1, 2));
+        spell(2, effect(HIT, 10, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 2, MONSTER_CELL)).events())
+                .containsExactly(new SpellCasting.Event.DamageReduced(MONSTER, 10));
+        assertThat(fight.buffs(MONSTER)).isEmpty();
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
+    }
+
+    @Test
+    void theCasterComesBackAtTheEndOfHisTurnIfTheCellIsFree() {
+        spell(1, new SpellEffect(RETURN_AT_TURN_END, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL,
+                new EffectTargets(EffectTargets.ONLY_CASTER)), effect(TELEPORT, 1, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, PLAYER_CELL + WIDTH);
+        assertThat(SpellCasting.endTurn(fight, GRID, PLAYER, new SplittableRandom(1)))
+                .containsExactly(new SpellCasting.Event.Teleported(PLAYER, PLAYER_CELL));
+
+        Fight taken = started(FighterStats.NONE, Resistances.NONE);
+        cast(taken, 1, PLAYER_CELL + WIDTH);
+        taken.relocate(MONSTER, PLAYER_CELL);
+        assertThat(SpellCasting.endTurn(taken, GRID, PLAYER, new SplittableRandom(1))).isEmpty();
+        assertThat(fighter(taken, PLAYER).cellId()).isEqualTo(PLAYER_CELL + WIDTH);
+    }
+
+    @Test
+    void everyoneGoesToTheOtherSideOfTheCentre() {
+        spell(1, new SpellEffect(MIRROR, 1, 0, 0, 0, 0, "", new AreaOfEffect('C', 2)));
+        Fight facing = started(FighterStats.NONE, Resistances.NONE);
+        cast(facing, 1, PLAYER_CELL + WIDTH);
+        assertThat(fighter(facing, PLAYER).cellId()).isEqualTo(MONSTER_CELL);
+        assertThat(fighter(facing, MONSTER).cellId()).isEqualTo(PLAYER_CELL);
+        assertThat(fighter(facing, OTHER).cellId()).as("out of the area").isEqualTo(OTHER_CELL);
+
+        Fight alone = started(FighterStats.NONE, Resistances.NONE);
+        alone.relocate(OTHER, OTHER_CELL + 4 * WIDTH);
+        cast(alone, 1, MONSTER_CELL + WIDTH);
+        assertThat(fighter(alone, MONSTER).cellId()).isEqualTo(OTHER_CELL);
+
+        Fight rooted = started(FighterStats.NONE, Resistances.NONE);
+        rooted.addBuff(MONSTER, new Buff(PLAYER, 0, effect(950, 0, -1), Buff.FOREVER, new Buff.Effect.State(6)));
+        cast(rooted, 1, PLAYER_CELL + WIDTH);
+        assertThat(fighter(rooted, PLAYER).cellId()).isEqualTo(PLAYER_CELL);
+        assertThat(fighter(rooted, MONSTER).cellId()).isEqualTo(MONSTER_CELL);
+    }
+
+    @Test
+    void anEffectOfOddRoundsWaitsForThem() {
+        spell(1, new SpellEffect(HIT, 10, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL,
+                new EffectTargets(EffectTargets.ODD_ROUNDS)));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        do {
+            fight.beginNextTurn();
+        } while (!fight.isTurnOf(PLAYER));
+        assertThat(fight.round()).isEqualTo(2);
+        assertThat(DamageForecast.of(fight, GRID, fighter(fight, PLAYER), spells.get(1), MONSTER_CELL)).isEmpty();
+        cast(fight, 1, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
     }
 }

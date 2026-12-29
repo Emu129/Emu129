@@ -39,3 +39,15 @@ spell;like;sprite;sprite_infos;description
 20372;687;1208;11,1,1;Téléporte sur la case visée et occasionne des dommages en croix autour d'elle.
 20373;690;1201;11,2,1;Lancé sur soi, charge le sort. Lancé devant soi, occasionne des dommages sur toute une ligne.
 20374;687;1208;11,1,1;Occasionne des dommages au contact et immobilise l'ennemi pendant un tour.
+20320;;-1;0,0,0;Passif : soigner donne des dommages à la cible (Bonta) ou au soigneur (Brâkmar). Sans cité, des résistances.
+20321;135;709;51,1,1;Fait pousser une fleur qui éclate à la fin du tour : elle blesse les ennemis, soigne les alliés et les renforce.
+20322;132;705;10,1,1;Annule les prochains dommages que reçoit la cible, une seule fois.
+20323;130;703;11,1,1;Fait avancer la cible de deux cases vers le lanceur.
+20324;121;702;11,1,1;Occasionne des dommages à un ennemi dans le meilleur élément, ou soigne un allié.
+20325;139;710;51,1,1;Blesse les ennemis de la zone, soigne les alliés et augmente leurs dommages.
+20410;;-1;0,0,0;Passif : aux tours pairs, le Xélor fait plus de dommages. Aux tours impairs, ses sorts de classe volent un PA.
+20411;96;507;11,1,1;Occasionne des dommages en zone et retire des PM aux ennemis. Les alliés touchés gagnent un PM.
+20412;88;505;51,1,1;Téléporte sur la case visée, et ramène au point de départ à la fin du tour.
+20413;98;507;11,1,1;Occasionne des dommages dans le meilleur élément à tous ceux qui sont autour de la case visée.
+20414;99;515;51,1,1;Envoie tous ceux de la zone de l'autre côté de son centre.
+20415;88;505;51,1,1;Augmente les dommages du Xélor et de ses sorts de classe.

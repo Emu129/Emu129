@@ -5,6 +5,7 @@
 # chance : en %, vide pour toujours ; dans un sort, un seul des effets qui ont une chance part.
 # area : forme et taille, vide pour la case visée. targets : anyone, enemies, allies, friends (alliés sans le lanceur),
 # others (tous sauf le lanceur), caster, aimed_self (le lanceur s'il se vise), aimed_elsewhere (sauf s'il se vise).
+# Une condition s'ajoute après un + : odd_rounds et even_rounds (tours impairs, pairs), bontarian, brakmarian, no_city.
 spell;effect;min;max;param3;duration;chance;area;targets
 # Crâ
 20300;117;1/2/3;;;-1;;;caster
@@ -81,3 +82,33 @@ spell;effect;min;max;param3;duration;chance;area;targets
 20373;3000;11/20/33;15/27/42;;0;;L30;aimed_elsewhere
 20374;3000;7/13/20;10/17/26;;0;;;others
 20374;169;100;;;1;;;enemies
+# Eniripsa
+20320;3017;10/15/20;;;-1;;;caster+bontarian
+20320;3018;10/15/20;;;-1;;;caster+brakmarian
+20320;214;5/8/10;;;-1;;;caster+no_city
+20320;210;5/8/10;;;-1;;;caster+no_city
+20320;213;5/8/10;;;-1;;;caster+no_city
+20320;211;5/8/10;;;-1;;;caster+no_city
+20320;212;5/8/10;;;-1;;;caster+no_city
+20321;3016;20325;1/2/3;4;0;;C2;anyone
+20322;3019;1;;;2;;;allies
+20323;6;2;;;0;;;others
+20324;3000;7/13/20;10/17/26;;0;;;enemies
+20324;108;8/14/22;11/18/28;;0;;;allies
+20325;3000;7/13/20;10/17/26;;0;;C2;enemies
+20325;108;8/14/22;11/18/28;;0;;C2;allies
+20325;138;5/10/15;;;1;;C2;allies
+# Xélor : 20415 est ce que donne la pendule au début de chaque tour ; le vol de PA est dans les sorts eux-mêmes
+20410;3009;20415;1/2/3;;-1;;;caster
+20411;3000;8/15/25;11/20/32;;0;;C1;enemies
+20411;127;1/1/2;;;1;;C1;enemies
+20411;128;1;;;1;;C1;allies
+20411;84;1;;;1;;C1;enemies+odd_rounds
+20412;3020;1;;;0;;;caster
+20412;4;1;;;0;;;caster
+20413;3000;8/15/25;11/20/32;;0;;O1;others
+20413;84;1;;;1;;O1;enemies+odd_rounds
+20414;3021;1;;;0;;C2;anyone
+20415;138;10/20/30;;;0;;;caster+even_rounds
+20415;293;20411;;4/7/10;0;;;caster+even_rounds
+20415;293;20413;;4/7/10;0;;;caster+even_rounds

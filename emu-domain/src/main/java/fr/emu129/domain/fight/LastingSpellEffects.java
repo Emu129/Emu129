@@ -61,6 +61,9 @@ final class LastingSpellEffects {
             case EffectKind.StrongFists _ -> new Buff.Effect.StrongFists(roll);
             case EffectKind.ChargeSpell _ -> new Buff.Effect.SpellCharge(roll);
             case EffectKind.Rage _ -> new Buff.Effect.Rage(roll);
+            case EffectKind.HealingGift gift -> new Buff.Effect.HealingGift(roll, gift.toHealed());
+            case EffectKind.Shelter _ -> new Buff.Effect.Shelter();
+            case EffectKind.ReturnAtTurnEnd _ -> new Buff.Effect.ReturnAtTurnEnd(target.cellId());
             case EffectKind.CheaperWeapon _ -> new Buff.Effect.CheaperWeapon(roll);
             case EffectKind.Untackleable _ -> new Buff.Effect.Untackleable();
             case EffectKind.MultiplyDamage _ -> new Buff.Effect.DamageMultiplier(Math.max(1, roll));

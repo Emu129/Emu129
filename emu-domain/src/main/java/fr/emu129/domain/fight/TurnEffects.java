@@ -20,6 +20,7 @@ final class TurnEffects {
     private final List<Event> events;
     private final LifeChanges life;
     private final SpellEffects effects;
+    private final Displacements displacements;
 
     TurnEffects(EffectScene scene) {
         this.scene = Objects.requireNonNull(scene, "scene");
@@ -28,6 +29,7 @@ final class TurnEffects {
         this.events = scene.events();
         this.life = new LifeChanges(fight, events);
         this.effects = new SpellEffects(scene);
+        this.displacements = new Displacements(scene, life);
     }
 
     /**
@@ -88,11 +90,32 @@ final class TurnEffects {
             if (!(buff.effect() instanceof Buff.Effect.EveryTurnSpell cast) || cast.atStart() != atStart) {
                 continue;
             }
-            List<SpellEffect> spell = fight.catalog().spellLevel(cast.spellId(), cast.grade())
-                    .map(SpellLevel::effects).orElse(List.of());
-            for (SpellEffect effect : SpellCasting.drawn(spell, random)) {
-                fight.fighter(fighterId).filter(Fighter::alive).ifPresent(caster ->
-                        effects.apply(caster, cast.spellId(), effect, caster.cellId()));
+            fight.fighter(fighterId).filter(Fighter::alive).ifPresent(caster ->
+                    castAt(fighterId, cast.spellId(), cast.grade(), caster.cellId()));
+        }
+    }
+
+    /** Ce combattant lance ce sort sur cette case, tant qu'il est debout. */
+    private void castAt(long fighterId, int spellId, int grade, int cellId) {
+        List<SpellEffect> spell = fight.catalog().spellLevel(spellId, grade).map(SpellLevel::effects)
+                .orElse(List.of());
+        for (SpellEffect effect : SpellCasting.drawn(spell, random)) {
+            fight.fighter(fighterId).filter(Fighter::alive).ifPresent(caster ->
+                    effects.apply(caster, spellId, effect, cellId));
+        }
+    }
+
+    /** Fin de tour : les sorts qui attendaient partent, puis le combattant revient d'où il a sauté. */
+    private void finishDelayed(long fighterId) {
+        for (Buff buff : fight.buffs(fighterId)) {
+            if (buff.effect() instanceof Buff.Effect.DelayedSpell delayed) {
+                castAt(fighterId, delayed.spellId(), delayed.grade(), delayed.cellId());
+            }
+        }
+        for (Buff buff : fight.buffs(fighterId)) {
+            if (buff.effect() instanceof Buff.Effect.ReturnAtTurnEnd back) {
+                fight.fighter(fighterId).filter(Fighter::alive).ifPresent(fighter ->
+                        displacements.teleport(fighter, back.cellId()));
             }
         }
     }
@@ -152,14 +175,15 @@ final class TurnEffects {
     }
 
     /**
-     * Fin du tour de ce combattant, avant que ses effets perdent un tour : il lance ses sorts de fin de tour, puis
-     * chaque poison de PA lui fait perdre de
-     * la vie pour les PA dépensés pendant le tour, moins son armure et sa réduction physique.
+     * Fin du tour de ce combattant, avant que ses effets perdent un tour : il lance ses sorts de fin de tour et ceux
+     * qui attendaient, puis chaque poison de PA lui fait perdre de la vie pour les PA dépensés pendant le tour,
+     * moins son armure et sa réduction physique.
      *
      * @return ce qui s'est passé, dans l'ordre
      */
     List<Event> endTurn(long fighterId) {
         castEveryTurn(fighterId, false);
+        finishDelayed(fighterId);
         int used = fight.actionPointsUsed();
         for (Buff buff : fight.buffs(fighterId)) {
             Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);

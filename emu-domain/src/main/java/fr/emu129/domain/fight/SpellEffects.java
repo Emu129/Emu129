@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.fight.SpellCasting.Event;
+import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
@@ -14,6 +15,7 @@ import fr.emu129.domain.spell.SpellLevel;
 final class SpellEffects {
 
     private static final int PERCENT = 100;
+    private static final int DAMAGE_PERCENT_GAINED = 138;
 
     private final EffectScene scene;
     private final Fight fight;
@@ -44,7 +46,7 @@ final class SpellEffects {
     /** Applique un effet lancé sur cette case : aux combattants de sa zone, ou une seule fois s'il ne vise personne. */
     void apply(Fighter caster, int spellId, SpellEffect effect, int targetCell) {
         Optional<EffectKind> found = EffectKind.of(effect.effectId()).map(known -> known.castBy(caster.stats()));
-        if (found.isEmpty()) {
+        if (found.isEmpty() || !happens(fight, caster, effect.targets())) {
             return;
         }
         EffectKind kind = found.get();
@@ -55,6 +57,10 @@ final class SpellEffects {
             marks.revealTraps(caster, effect, targetCell);
         }
         List<Fighter> targets = targets(fight, grid, caster, effect, targetCell);
+        if (kind instanceof EffectKind.Mirror) {
+            displacements.mirror(targets, targetCell);
+            return;
+        }
         for (Fighter target : targets) {
             Fighter current = fight.fighter(target.id()).orElse(target);
             Fighter source = fight.fighter(caster.id()).orElse(caster);
@@ -88,6 +94,12 @@ final class SpellEffects {
             case EffectKind.Summon summon -> summoning.summon(caster, effect, targetCell, summon.playing());
             case EffectKind.Trap _ -> marks.mark(caster, effect, targetCell, true);
             case EffectKind.Glyph _ -> marks.mark(caster, effect, targetCell, false);
+            case EffectKind.DelayedSpell _ -> {
+                if (marks.mark(caster, effect, targetCell, false)) {
+                    lasting.addBuff(caster, new Buff(caster.id(), spellId, effect, lasting.turns(caster, effect),
+                            new Buff.Effect.DelayedSpell(effect.param1(), Math.max(1, effect.param2()), targetCell)));
+                }
+            }
             case EffectKind.Double _ -> summoning.summonDouble(caster, targetCell);
             case EffectKind.Throw _ -> displacements.throwCarried(caster, targetCell);
             case EffectKind.Resurrect _ -> summoning.resurrect(caster, effect, targetCell);
@@ -146,8 +158,8 @@ final class SpellEffects {
             case EffectKind.LifeSteal steal -> blows.hurt(caster, target, steal.element(), roll, true);
             case EffectKind.LeechDamage leech -> life.heal(caster,
                     blows.hurt(caster, target, leech.element(), roll, false) * effect.param3() / PERCENT);
-            case EffectKind.Heal _ -> life.heal(target, FightFormulas.heal(roll, caster.stats()));
-            case EffectKind.FixedHeal _ -> life.heal(target, roll);
+            case EffectKind.Heal _ -> heal(caster, target, FightFormulas.heal(roll, caster.stats()));
+            case EffectKind.FixedHeal _ -> heal(caster, target, roll);
             case EffectKind.FixedSteal _ -> life.heal(caster, life.loseLife(target, roll));
             case EffectKind.MissingLifeDamage damage -> lose(target,
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, damage.element());
@@ -186,6 +198,7 @@ final class SpellEffects {
                  EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _, EffectKind.MarkPrey _,
                  EffectKind.CheaperWeapon _, EffectKind.Untackleable _, EffectKind.EveryTurnSpell _,
                  EffectKind.StrongFists _, EffectKind.ChargeSpell _, EffectKind.Rage _,
+                 EffectKind.HealingGift _, EffectKind.Shelter _, EffectKind.ReturnAtTurnEnd _,
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
                  EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
                     lasting.place(caster, target, spellId, effect, kind, roll);
@@ -218,15 +231,32 @@ final class SpellEffects {
             }
             case EffectKind.Carry _ -> displacements.carry(caster, target);
             case EffectKind.BestElementDamage _ -> throw new IllegalStateException("An element was chosen: castBy");
-            case EffectKind.Push _, EffectKind.Pull _, EffectKind.PullToCentre _, EffectKind.Swap _ -> {
+            case EffectKind.Push _, EffectKind.Pull _, EffectKind.PullToCentre _, EffectKind.Swap _,
+                 EffectKind.Mirror _ -> {
                 // déplacements : avant applyTo
             }
             case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,
                  EffectKind.Double _, EffectKind.Throw _, EffectKind.Resurrect _, EffectKind.BackToStart _,
                  EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.Advance _,
                  EffectKind.BoostSpell _, EffectKind.StepBack _, EffectKind.Exertion _,
-                 EffectKind.NoEffect _ -> {
+                 EffectKind.DelayedSpell _, EffectKind.NoEffect _ -> {
                 // une seule fois, avant la boucle des cibles : voir appliedOnce
+            }
+        }
+    }
+
+    /** Un soin, et le bonus de dommages qu'il apporte si celui qui le donne en a le don. */
+    private void heal(Fighter caster, Fighter target, int amount) {
+        if (life.heal(target, amount) <= 0) {
+            return;
+        }
+        for (Buff buff : fight.buffs(caster.id())) {
+            if (buff.effect() instanceof Buff.Effect.HealingGift gift) {
+                Fighter gifted = gift.toHealed() ? target : caster;
+                SpellEffect bonus = new SpellEffect(DAMAGE_PERCENT_GAINED, gift.percent(), 0, 0, 1, 0, "",
+                        AreaOfEffect.SINGLE_CELL);
+                lasting.addBuff(gifted, new Buff(caster.id(), buff.spellId(), bonus, lasting.turns(gifted, bonus),
+                        new Buff.Effect.Modifier(Statistic.DAMAGE_PERCENT, gift.percent())));
             }
         }
     }
@@ -289,12 +319,20 @@ final class SpellEffects {
                 .findFirst().orElse(target);
     }
 
+    /** Vrai si l'effet peut partir à ce tour de table, d'un lanceur de ce camp. */
+    private static boolean happens(Fight fight, Fighter caster, EffectTargets allowed) {
+        return allowed.acceptsRound(fight.round()) && allowed.acceptsCasterOf(fight.alignment(caster.id()));
+    }
+
     /**
      * Les combattants que l'effet touche : ceux de sa zone que ses drapeaux de cible acceptent (Guide de Bravoure
      * ne touche que le camp du lanceur), ou le lanceur seul, même hors zone, pour un effet qui ne vise que lui.
      */
     static List<Fighter> targets(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell) {
         EffectTargets allowed = effect.targets();
+        if (!happens(fight, caster, allowed)) {
+            return List.of();
+        }
         if (allowed.onlyCaster()) {
             return List.of(caster);
         }

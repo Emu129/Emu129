@@ -64,6 +64,26 @@ public sealed interface EffectKind {
     record Rage() implements EffectKind {
     }
 
+    /** Le sort param1 au rang param2 attend sur la zone, couleur param3, et part à la fin du tour du lanceur. */
+    record DelayedSpell() implements EffectKind {
+    }
+
+    /** Chaque soin que donne le porteur ajoute param1 % de dommages, à qui il soigne ou à lui-même. */
+    record HealingGift(boolean toHealed) implements EffectKind {
+    }
+
+    /** Les prochains dommages que reçoit la cible ne lui font rien, une fois. */
+    record Shelter() implements EffectKind {
+    }
+
+    /** À la fin de son tour, le porteur revient sur la case où il se tient maintenant. */
+    record ReturnAtTurnEnd() implements EffectKind {
+    }
+
+    /** Chacun passe de l'autre côté de la case visée, à la même distance. */
+    record Mirror() implements EffectKind {
+    }
+
     /** Personne ne tacle le porteur. */
     record Untackleable() implements EffectKind {
     }
@@ -401,6 +421,12 @@ public sealed interface EffectKind {
             case 3013 -> new StrongFists();
             case 3014 -> new ChargeSpell();
             case 3015 -> new Rage();
+            case 3016 -> new DelayedSpell();
+            case 3017 -> new HealingGift(true);
+            case 3018 -> new HealingGift(false);
+            case 3019 -> new Shelter();
+            case 3020 -> new ReturnAtTurnEnd();
+            case 3021 -> new Mirror();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

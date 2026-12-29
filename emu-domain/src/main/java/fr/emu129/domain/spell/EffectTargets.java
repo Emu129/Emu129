@@ -1,5 +1,7 @@
 package fr.emu129.domain.spell;
 
+import fr.emu129.domain.alignment.Alignment;
+
 /**
  * Qui un effet de sort peut toucher dans sa zone. Le client 1.29 ne le dit pas : par défaut un effet touche
  * tous les combattants de sa zone, alliés et lanceur compris. Les sorts qui ne visent qu'un camp (Guide de
@@ -27,6 +29,16 @@ public record EffectTargets(int mask) {
     public static final int AIMED_AT_SELF = 64;
     /** Ne touche personne si le lanceur se vise lui-même. */
     public static final int AIMED_ELSEWHERE = 128;
+    /** N'agit que pendant les tours de table impairs. */
+    public static final int ODD_ROUNDS = 256;
+    /** N'agit que pendant les tours de table pairs. */
+    public static final int EVEN_ROUNDS = 512;
+    /** N'agit que si le lanceur est de Bonta. */
+    public static final int BONTARIAN = 1024;
+    /** N'agit que si le lanceur est de Brâkmar. */
+    public static final int BRAKMARIAN = 2048;
+    /** N'agit que si le lanceur n'est d'aucune des deux cités. */
+    public static final int OF_NO_CITY = 4096;
 
     public static final EffectTargets ANYONE = new EffectTargets(0);
 
@@ -38,6 +50,24 @@ public record EffectTargets(int mask) {
 
     public boolean onlyCaster() {
         return has(ONLY_CASTER);
+    }
+
+    /** Ces cibles, avec aussi les limites de celles-là. */
+    public EffectTargets and(EffectTargets other) {
+        return new EffectTargets(mask | other.mask);
+    }
+
+    /** @param round tour de table en cours, 1 au premier */
+    public boolean acceptsRound(int round) {
+        boolean odd = round % 2 != 0;
+        return !(has(ODD_ROUNDS) && !odd) && !(has(EVEN_ROUNDS) && odd);
+    }
+
+    /** @param alignment celui du lanceur */
+    public boolean acceptsCasterOf(Alignment alignment) {
+        return !(has(BONTARIAN) && alignment != Alignment.BONTA)
+                && !(has(BRAKMARIAN) && alignment != Alignment.BRAKMAR)
+                && !(has(OF_NO_CITY) && alignment.isCity());
     }
 
     /** @param atSelf le lanceur vise sa propre case */

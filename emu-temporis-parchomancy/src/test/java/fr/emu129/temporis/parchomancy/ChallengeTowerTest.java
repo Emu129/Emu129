@@ -100,7 +100,7 @@ class ChallengeTowerTest {
 
     @BeforeEach
     void open() {
-        tower.install(world, PluginSettings.EMPTY, NOBODY, doors);
+        tower.install(world, PluginSettings.EMPTY, NOBODY, doors, player -> 0);
     }
 
     @Test
@@ -300,7 +300,7 @@ class ChallengeTowerTest {
     void everyoneBringsTheWoolOfTheThirdFloor() {
         TowerDoors few = doors(new PluginSettings(Map.of("collection-3", "20")));
         RecordedWorld small = new RecordedWorld();
-        tower.install(small, PluginSettings.EMPTY, NOBODY, few);
+        tower.install(small, PluginSettings.EMPTY, NOBODY, few, player -> 0);
         assertThat(small.questions.get(205403).get().answers()).containsExactly(206400, 206401, 206402, 205165);
         assertThat(small.answers.get(206400).actions()).element(1).isInstanceOfSatisfying(AnswerAction.Pay.class, wool ->
                 assertThat(wool.items()).containsExactly(new DialogPassage.RequiredItem(384, 10, true)));
@@ -497,7 +497,7 @@ class ChallengeTowerTest {
     void theServerChoosesWhatAParchotonIsWorth() {
         RecordedWorld cheap = new RecordedWorld();
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
-                "price-emerald", "12")), NOBODY, doors);
+                "price-emerald", "12")), NOBODY, doors, player -> 0);
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -44,6 +45,7 @@ final class ChallengeTower {
     private final SeasonItems items;
     private final LostPages pages = new LostPages(SpellScrolls.read());
     private final ParchotonTrades trades = new ParchotonTrades(SpellScrolls.read());
+    private final SpellMastery mastery = SpellMastery.read();
     private final List<Map<String, String>> npcs = SeasonTable.read(ChallengeTower.class, "tower_npcs.csv");
     private final List<Map<String, String>> dialogs = SeasonTable.read(ChallengeTower.class, "tower_dialogs.csv");
 
@@ -59,9 +61,11 @@ final class ChallengeTower {
     /** Les objets de la saison que les monstres laissent, en plus des pages. */
     void drop(PluginMonsters monsters, PluginSettings settings) {
         items.drop(monsters, settings);
+        RelicTrade.drop(monsters, settings);
     }
 
-    void install(PluginWorld world, PluginSettings settings, PluginPlayers players, TowerDoors doors) {
+    void install(PluginWorld world, PluginSettings settings, PluginPlayers players, TowerDoors doors,
+                 ToIntFunction<CharacterId> knownSpells) {
         TowerMaps.install(world);
         items.install(world);
         pages.explain(world);
@@ -79,13 +83,16 @@ final class ChallengeTower {
                 world.addQuestion(number(row, "id"), () -> question(row, doors));
             } else {
                 world.addAnswer(new NpcAnswer(number(row, "id"),
-                        Arrays.stream(row.get("content").split(",")).flatMap(this::actions).toList()));
+                        Arrays.stream(row.get("content").split(",")).flatMap(action -> action.equals(SpellMastery.EVALUATE)
+                                ? Stream.of(mastery.evaluate(players, knownSpells)) : actions(action)).toList()));
             }
         });
         SeasonTable.read(ChallengeTower.class, "tower_exits.csv").forEach(row -> world.addExit(new Teleporter(
                 new MapPosition(number(row, "map"), number(row, "cell")),
                 new MapPosition(number(row, "to_map"), number(row, "to_cell")))));
         world.addQuest(LazarusQuest.quest(floors));
+        world.addQuest(RelicTrade.quest());
+        mastery.install(world);
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
         CurrentChallenge current = new CurrentChallenge(floors, players, doors);
@@ -133,7 +140,9 @@ final class ChallengeTower {
     private static AnswerAction action(String text, String[] parts) {
         return switch (parts[0]) {
             case "quest" -> new AnswerAction.StartQuest(Integer.parseInt(parts[1]));
-            case "item" -> new AnswerAction.GiveItem(Integer.parseInt(parts[1]), 1);
+            case "item" -> new AnswerAction.GiveItem(Integer.parseInt(parts[1]),
+                    parts.length > 2 ? Integer.parseInt(parts[2]) : 1);
+            case "done" -> new AnswerAction.CompleteObjective(Integer.parseInt(parts[1]));
             case "pay" -> new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(Integer.parseInt(parts[1]),
                     Integer.parseInt(parts[2]), true)), OptionalInt.empty(), OptionalInt.of(Integer.parseInt(parts[3])));
             case "ask" -> new AnswerAction.AskQuestion(Integer.parseInt(parts[1]));
@@ -157,11 +166,12 @@ final class ChallengeTower {
             case "npc" -> npcs.stream().filter(row -> !row.get("gfx").isEmpty())
                     .map(row -> "N.d[%s] = {n: \"%s\", a: [%s]};%n".formatted(row.get("id"), row.get("name"),
                             row.get("actions")))
-                    .collect(Collectors.joining()) + each(TowerFloor::npcTexts);
+                    .collect(Collectors.joining()) + mastery.npcTexts() + each(TowerFloor::npcTexts);
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
-                    .collect(Collectors.joining()) + each(TowerFloor::dialogTexts);
-            case "quests" -> LazarusQuest.texts(floors) + Parchouette.questTexts() + each(TowerFloor::questTexts);
+                    .collect(Collectors.joining()) + mastery.dialogTexts() + each(TowerFloor::dialogTexts);
+            case "quests" -> LazarusQuest.texts(floors) + mastery.questTexts() + RelicTrade.questTexts()
+                    + Parchouette.questTexts() + each(TowerFloor::questTexts);
             default -> "";
         };
     }

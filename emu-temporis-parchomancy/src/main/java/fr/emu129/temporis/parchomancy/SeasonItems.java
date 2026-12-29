@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
@@ -102,10 +103,18 @@ final class SeasonItems {
 
         /** Une friandise n'a que des effets : le jeu sait déjà la manger. */
         private boolean usable() {
-            return type != DOFUS_TYPE && (!uses.isEmpty() || !effects.isEmpty());
+            return type != DOFUS_TYPE && !living() && (!uses.isEmpty() || !effects.isEmpty());
+        }
+
+        /** Un vestige : il s'associe à un équipement et s'en nourrit. */
+        private boolean living() {
+            return type == LivingItem.LIVING_ITEM_TYPE;
         }
 
         private ItemSuperType superType() {
+            if (living()) {
+                return ItemSuperType.LIVING_ITEM;
+            }
             return type == DOFUS_TYPE ? ItemSuperType.DOFUS : usable() ? ItemSuperType.CONSUMABLE : ItemSuperType.RESOURCE;
         }
     }

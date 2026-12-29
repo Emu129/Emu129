@@ -188,7 +188,8 @@ abstract class EndToEndTest {
             assertThat(login.read()).isEqualTo("Af1|1|0|1|1");
 
             login.send("Ax");
-            assertThat(login.read()).as("a game master is VIP without limit").isEqualTo(admin ? "Av-1" : "Av0");
+            assertThat(login.read()).as("a game master is VIP without limit")
+                    .isEqualTo(username.equals("voisin") ? "Av0" : "Av-1");
             assertThat(login.read()).startsWith("AxK31536000000");
 
             login.send("AX4007");

@@ -78,6 +78,7 @@ class EventInhabitantsTest {
             .wander(WorldEvent.HALLOWEEN, JACK, List.of(HAUNTED))
             .welcome(WorldEvent.HALLOWEEN, new NpcSpawn(VISITOR, new MapPosition(HAUNTED, 200), Orientation.DEFAULT));
     private final EventWanderers wanderers;
+    private final EggHunts hunts;
     private final RecordingConnection witness = new RecordingConnection();
 
     EventInhabitantsTest() {
@@ -98,6 +99,7 @@ class EventInhabitantsTest {
         wanderers = new EventWanderers(events, repository, populations, maps, presence, scheduler,
                 new SplittableRandom(2));
         events.onChange(wanderers::changed);
+        hunts = new EggHunts(events, repository, populations, maps, presence, scheduler, new SplittableRandom(3));
         wanderers.release();
         presence.place(new OnlinePlayer(new CharacterDraft(new AccountId(1), new CharacterName("Temoin"), Breed.IOP,
                 Gender.MALE, new Level(30), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
@@ -186,7 +188,7 @@ class EventInhabitantsTest {
 
     @Test
     void gameMastersSeeAndSwitchTheEvents() {
-        EventCommands commands = new EventCommands(events, wanderers);
+        EventCommands commands = new EventCommands(events, wanderers, hunts);
 
         assertThat(answer(commands, "LIST")).isEqualTo("Halouine (HALLOWEEN) : arrêté, coupé à la main ou par les réglages.");
         assertThat(answer(commands, "halouine", "on")).isEqualTo(

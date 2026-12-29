@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import fr.emu129.application.port.out.EventRepository;
+import fr.emu129.domain.calendar.EggHunt;
 import fr.emu129.domain.calendar.GiftMission;
 import fr.emu129.domain.calendar.LuckyMask;
 import fr.emu129.domain.calendar.MonsterReplacement;
@@ -21,6 +23,17 @@ public final class InMemoryEvents implements EventRepository {
     private final Map<WorldEvent, List<NpcSpawn>> npcs = new HashMap<>();
     private final List<GiftMission> missions = new ArrayList<>();
     private final Map<WorldEvent, Map<Integer, List<Integer>>> wanderers = new HashMap<>();
+    private final Map<WorldEvent, EggHunt> hunts = new HashMap<>();
+
+    public InMemoryEvents hide(WorldEvent event, EggHunt hunt) {
+        hunts.put(event, hunt);
+        return this;
+    }
+
+    @Override
+    public Optional<EggHunt> findEggHunt(WorldEvent event) {
+        return Optional.ofNullable(hunts.get(event));
+    }
 
     public InMemoryEvents welcome(WorldEvent event, NpcSpawn spawn) {
         npcs.computeIfAbsent(event, key -> new ArrayList<>()).add(spawn);

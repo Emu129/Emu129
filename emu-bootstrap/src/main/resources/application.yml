@@ -80,6 +80,10 @@ emu:
       mode: auto
       from: "12-01"
       to: "01-06"                  # la saison passe le nouvel an
+    grozilla:                      # Krokilles de la presqu'île des Dragoeufs, puis Grozilla et Grasmera
+      mode: auto
+      from: "08-01"
+      to: "08-31"
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

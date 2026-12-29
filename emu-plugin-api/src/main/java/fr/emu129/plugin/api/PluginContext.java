@@ -11,6 +11,9 @@ public interface PluginContext {
     /** Messages échangés avec le client. */
     PluginPackets packets();
 
+    /** Sorts ajoutés à ceux du jeu. */
+    PluginSpells spells();
+
     /**
      * Ajoute une commande à la console des maîtres du jeu.
      *

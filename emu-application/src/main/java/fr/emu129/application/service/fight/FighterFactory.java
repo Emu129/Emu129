@@ -40,6 +40,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellLevel;
 
 /**
@@ -118,6 +119,16 @@ final class FighterFactory implements CombatCatalog {
                 .map(stats -> embodied(own, stats)).orElse(own);
     }
 
+    /** Les sorts passifs que connaît ce combattant, au niveau où il les a ; vide pour un monstre. */
+    List<SpellLevel> passivesOf(Fighter fighter) {
+        if (!(fighter.combatant() instanceof Combatant.Player player)) {
+            return List.of();
+        }
+        return spellbooks.load(player.character().id()).slots().stream()
+                .flatMap(slot -> combatData.findSpell(slot.spellId()).filter(Spell::passive)
+                        .flatMap(spell -> spell.level(slot.level())).stream()).toList();
+    }
+
     private static Fighter embodied(Fighter own, MonsterGradeStats stats) {
         int life = Math.max(1, stats.life());
         return new Fighter(own.id(), own.team(), own.combatant(), own.level(), own.cellId(), life, life,
@@ -142,7 +153,8 @@ final class FighterFactory implements CombatCatalog {
                 .flatMap(item -> item.effects().stream()).toList();
         Map<Integer, SpellLevel> spells = new HashMap<>();
         for (SpellSlot slot : spellbooks.load(player.character().id()).slots()) {
-            combatData.findSpell(slot.spellId()).flatMap(spell -> spell.level(slot.level()))
+            combatData.findSpell(slot.spellId()).filter(spell -> !spell.passive())
+                    .flatMap(spell -> spell.level(slot.level()))
                     .ifPresent(level -> spells.put(slot.spellId(), GearSpellModifiers.apply(level, worn)));
         }
         int maxLife = Math.max(1, stats.maxLife());

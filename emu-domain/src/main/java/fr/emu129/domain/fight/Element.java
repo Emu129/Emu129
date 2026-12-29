@@ -1,5 +1,7 @@
 package fr.emu129.domain.fight;
 
+import java.util.stream.Stream;
+
 import fr.emu129.domain.monster.Resistances;
 
 /** Élément d'un dégât : il dit quelle caractéristique le renforce et quelle résistance le réduit. */
@@ -18,6 +20,12 @@ public enum Element {
             case WATER -> stats.chance();
             case AIR -> stats.agility();
         };
+    }
+
+    /** L'élément que ces caractéristiques renforcent le plus ; la terre en cas d'égalité. */
+    public static Element bestOf(FighterStats stats) {
+        return Stream.of(EARTH, FIRE, WATER, AIR)
+                .reduce((best, next) -> next.boost(stats) > best.boost(stats) ? next : best).orElseThrow();
     }
 
     public int resistancePercent(Resistances resistances) {

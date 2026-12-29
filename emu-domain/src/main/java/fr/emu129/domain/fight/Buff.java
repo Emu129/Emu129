@@ -125,6 +125,10 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record DamageMultiplier(int factor) implements Effect {
         }
 
+        /** Proie : les coups que reçoit le porteur font {@code percent} % de dommages en plus. */
+        record Prey(int percent) implements Effect {
+        }
+
         /** Le sort {@code spellId} du porteur fait {@code amount} dommages de plus. */
         record SpellBoost(int spellId, int amount) implements Effect {
         }

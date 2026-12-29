@@ -6,7 +6,6 @@ import fr.emu129.domain.ai.core.AiTurn;
 import fr.emu129.domain.ai.core.SpellRole;
 import fr.emu129.domain.fight.DamageForecast;
 import fr.emu129.domain.fight.EffectKind;
-import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.spell.SpellLevel;
 
@@ -48,7 +47,7 @@ public final class HinderAction implements AiAction {
     /** Un effet posé par son propre camp : ce qu'un désenvoûtement lui ferait perdre. */
     private static boolean carriesBonus(AiTurn turn, Fighter target) {
         return turn.fight().buffs(target.id()).stream()
-                .filter(buff -> !Fight.isRidingState(buff))
+                .filter(buff -> !turn.fight().survivesDispel(target.id(), buff))
                 .anyMatch(buff -> turn.fight().fighter(buff.casterId())
                         .filter(caster -> caster.team() == target.team()).isPresent());
     }

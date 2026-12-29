@@ -36,6 +36,24 @@ class SpellbookTest {
     }
 
     @Test
+    void automaticRanksFollowTheLevelOfTheCharacter() {
+        SpellTemplate shot = new SpellTemplate(201, "Tir", List.of(1, 50, 100));
+        SpellTemplate quiver = new SpellTemplate(200, "Carquois", List.of(1, 50, 100), true);
+        BreedProgression season = new BreedProgression(List.of(quiver, shot), BoostCosts.DEFAULT, true);
+
+        Spellbook first = Spellbook.EMPTY.learnAvailable(season, new Level(49)).spellbook();
+        assertThat(first.slots()).as("a passive spell takes no cell")
+                .containsExactly(new SpellSlot(200, 1, SpellSlot.NOT_IN_BAR), new SpellSlot(201, 1, 1));
+
+        Spellbook.Learning later = first.learnAvailable(season, new Level(100));
+        assertThat(later.learned()).isEmpty();
+        assertThat(later.spellbook().slots()).containsExactly(new SpellSlot(200, 3, SpellSlot.NOT_IN_BAR),
+                new SpellSlot(201, 3, 1));
+        assertThat(later.spellbook().learnAvailable(season, new Level(50)).spellbook().find(201))
+                .contains(new SpellSlot(201, 2, 1));
+    }
+
+    @Test
     void boostingCostsTheCurrentLevelInPoints() {
         Spellbook book = Spellbook.EMPTY.learnAvailable(IOP, new Level(1)).spellbook();
         Spellbook.SpellBoost boost = book.boost(PRESSION, new Level(10), 1);

@@ -1,0 +1,8 @@
+# Animation d'un sort de la saison, reprise d'un sort du jeu proche (colonne like), et sa description, de notre main.
+# Un sort passif n'a pas d'animation.
+spell;like;sprite;sprite_infos;description
+20300;;-1;0,0,0;Passif : la portée de tous les sorts du Crâ augmente dès le début du combat.
+20301;171;912;51,2,1;Occasionne des dommages fixes dans chaque élément à tous ceux qui se trouvent sur l'anneau.
+20302;170;901;31,2,1;Marque une proie : chaque coup qu'elle reçoit fait plus de dommages. Une seule proie à la fois.
+20303;172;904;10,1,1;Le lanceur ne peut plus bouger, mais gagne de la portée et des dommages jusqu'à la fin de son tour.
+20304;169;903;21,2,1;Occasionne des dommages dans le meilleur élément du lanceur, qui recule d'une case.

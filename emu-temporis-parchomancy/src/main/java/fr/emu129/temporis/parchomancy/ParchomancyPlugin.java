@@ -28,11 +28,13 @@ public final class ParchomancyPlugin implements GamePlugin {
 
     @Override
     public String texts(String file, String language) {
-        return SeasonTexts.read(ParchomancyPlugin.class, file, language);
+        String written = SeasonTexts.read(ParchomancyPlugin.class, file, language);
+        return file.equals("spells") && language.equals("fr") ? written + ClassSpells.read().texts() : written;
     }
 
     @Override
     public void install(PluginContext context) {
         SeasonChannel.open(context, EPISODE, Map.of());
+        ClassSpells.read().byBreed().forEach(context.spells()::replaceSpellsOf);
     }
 }

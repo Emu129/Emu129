@@ -41,16 +41,23 @@ public final class Spellbook {
 
     /**
      * Apprend, au niveau 1, les sorts de la classe accessibles au niveau du personnage qu'il ne connaît pas
-     * encore ; chacun prend la première case libre de la barre.
+     * encore ; chacun prend la première case libre de la barre, sauf les passifs. Si les sorts de la classe montent
+     * seuls, chacun prend le niveau que donne celui du personnage.
      */
     public Learning learnAvailable(BreedProgression progression, Level level) {
         List<SpellSlot> result = new ArrayList<>(slots);
         List<SpellTemplate> learned = new ArrayList<>();
         for (SpellTemplate spell : progression.spells()) {
             if (spell.learnedAt() <= level.value() && find(spell.id()).isEmpty()) {
-                result.add(new SpellSlot(spell.id(), 1, firstFreePosition(result)));
+                result.add(new SpellSlot(spell.id(), 1,
+                        spell.passive() ? SpellSlot.NOT_IN_BAR : firstFreePosition(result)));
                 learned.add(spell);
             }
+        }
+        if (progression.automaticRanks()) {
+            result.replaceAll(slot -> progression.spell(slot.spellId())
+                    .map(spell -> new SpellSlot(slot.spellId(), spell.highestLevelAt(level), slot.position()))
+                    .orElse(slot));
         }
         return new Learning(new Spellbook(result), learned);
     }

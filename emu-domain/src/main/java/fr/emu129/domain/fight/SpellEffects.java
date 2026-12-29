@@ -43,7 +43,7 @@ final class SpellEffects {
 
     /** Applique un effet lancé sur cette case : aux combattants de sa zone, ou une seule fois s'il ne vise personne. */
     void apply(Fighter caster, int spellId, SpellEffect effect, int targetCell) {
-        Optional<EffectKind> found = EffectKind.of(effect.effectId());
+        Optional<EffectKind> found = EffectKind.of(effect.effectId()).map(known -> known.castBy(caster.stats()));
         if (found.isEmpty()) {
             return;
         }
@@ -90,6 +90,7 @@ final class SpellEffects {
             case EffectKind.PushTowardTarget _ -> displacements.pushTowardTarget(caster, targetCell);
             case EffectKind.Teleport _ -> displacements.teleport(caster, targetCell);
             case EffectKind.Advance _ -> displacements.advance(caster, targetCell, scene.roll(effect));
+            case EffectKind.StepBack _ -> displacements.stepBack(caster, targetCell, scene.roll(effect));
             // Colère de Iop : le bonus va à celui qui lance le sort, pas à ceux qu'il frappe
             case EffectKind.BoostSpell _ -> lasting.addBuff(caster, new Buff(caster.id(), spellId, effect,
                     lasting.turns(caster, effect), new Buff.Effect.SpellBoost(effect.param1(), effect.param3())));
@@ -138,6 +139,11 @@ final class SpellEffects {
             case EffectKind.FixedSteal _ -> life.heal(caster, life.loseLife(target, roll));
             case EffectKind.MissingLifeDamage damage -> lose(target,
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, damage.element());
+            case EffectKind.EveryElementDamage _ -> {
+                for (Element element : Element.values()) {
+                    lose(fight.fighter(target.id()).orElse(target), roll, element);
+                }
+            }
             case EffectKind.PunishmentDamage _ -> lose(target,
                     SpellCasting.punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL);
             case EffectKind.CasterLifeDamage damage -> lose(target, caster.life() * roll / PERCENT, damage.element());
@@ -165,7 +171,7 @@ final class SpellEffects {
             }
             case EffectKind.HealOnAttack _, EffectKind.TriggeredSpell _, EffectKind.Modify _, EffectKind.Armor _,
                  EffectKind.Reflect _, EffectKind.Tame _, EffectKind.CaptureSouls _, EffectKind.Invisibility _,
-                 EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _,
+                 EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _, EffectKind.MarkPrey _,
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
                  EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
                     lasting.place(caster, target, spellId, effect, kind, roll);
@@ -177,6 +183,9 @@ final class SpellEffects {
             case EffectKind.Dispel _ -> {
                 if (!fight.removeBuffs(target.id()).isEmpty()) {
                     events.add(new Event.BuffsRemoved(target.id()));
+                    // Le client oublie tout : lui remontrer ce que rien ne retire
+                    fight.buffs(target.id()).stream().filter(buff -> !Fight.isRidingState(buff))
+                            .forEach(buff -> events.add(new Event.BuffAdded(target.id(), buff)));
                 }
             }
             case EffectKind.SkipTurn _ -> {
@@ -194,13 +203,14 @@ final class SpellEffects {
                 summoning.summon(caster, effect, target.cellId(), true);
             }
             case EffectKind.Carry _ -> displacements.carry(caster, target);
+            case EffectKind.BestElementDamage _ -> throw new IllegalStateException("An element was chosen: castBy");
             case EffectKind.Push _, EffectKind.Pull _, EffectKind.Swap _ -> {
                 // déplacements : avant applyTo
             }
             case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,
                  EffectKind.Double _, EffectKind.Throw _, EffectKind.Resurrect _, EffectKind.BackToStart _,
                  EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.Advance _,
-                 EffectKind.BoostSpell _, EffectKind.NoEffect _ -> {
+                 EffectKind.BoostSpell _, EffectKind.StepBack _, EffectKind.NoEffect _ -> {
                 // une seule fois, avant la boucle des cibles : voir appliedOnce
             }
         }
@@ -225,7 +235,7 @@ final class SpellEffects {
 
     /** @param asGiven le lanceur tel quel (poseur de piège renforcé), sans le relire dans le combat */
     void applyFrom(Fighter caster, int originCell, int spellId, SpellEffect effect, int targetCell, boolean asGiven) {
-        Optional<EffectKind> kind = EffectKind.of(effect.effectId());
+        Optional<EffectKind> kind = EffectKind.of(effect.effectId()).map(known -> known.castBy(caster.stats()));
         if (kind.isEmpty()) {
             return;
         }

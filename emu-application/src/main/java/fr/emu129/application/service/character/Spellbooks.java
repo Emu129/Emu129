@@ -39,12 +39,12 @@ public final class Spellbooks {
 
     /** Sorts du personnage ; ceux que sa classe lui donne à son niveau et qu'il n'a pas encore sont appris. */
     public Spellbook of(PlayerCharacter character) {
-        Spellbook.Learning learning = spellbooks.load(character.id())
-                .learnAvailable(progressionOf(character), character.level());
-        if (!learning.learned().isEmpty()) {
-            spellbooks.save(character.id(), learning.spellbook());
+        Spellbook known = spellbooks.load(character.id());
+        Spellbook current = known.learnAvailable(progressionOf(character), character.level()).spellbook();
+        if (!current.equals(known)) {
+            spellbooks.save(character.id(), current);
         }
-        return learning.spellbook();
+        return current;
     }
 
     public BreedProgression progressionOf(PlayerCharacter character) {

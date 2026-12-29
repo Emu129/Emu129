@@ -17,14 +17,18 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.game.ExtensionPackets;
+import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.spell.Spell;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
+import fr.emu129.plugin.api.PluginSpells;
 
 /** Découvre les plugins présents et installe ceux listés dans {@code emu.plugins.enabled}. */
 @Component
@@ -36,13 +40,15 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final EventSubscriptions subscriptions;
     private final ConsoleCommandRegistry console;
     private final PluginPackets packets;
+    private final PluginSpells spells;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
-                    ExtensionPackets extensionPackets) {
+                    ExtensionPackets extensionPackets, ExtensionSpells extensionSpells) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
         this.packets = packetsOf(extensionPackets);
+        this.spells = spellsOf(extensionSpells);
     }
 
     @Override
@@ -73,6 +79,20 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
+    private static PluginSpells spellsOf(ExtensionSpells extensionSpells) {
+        return new PluginSpells() {
+            @Override
+            public void add(Spell spell) {
+                extensionSpells.add(spell);
+            }
+
+            @Override
+            public void replaceSpellsOf(Breed breed, List<Spell> replaced) {
+                extensionSpells.replaceSpellsOf(breed, replaced);
+            }
+        };
+    }
+
     private void install(GamePlugin plugin) {
         Map<String, String> settings = properties.plugins().settings().getOrDefault(plugin.id(), Map.of());
         PluginSettings pluginSettings = new PluginSettings(settings);
@@ -90,6 +110,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginPackets packets() {
                 return packets;
+            }
+
+            @Override
+            public PluginSpells spells() {
+                return spells;
             }
 
             @Override

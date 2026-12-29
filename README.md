@@ -1167,6 +1167,10 @@ dans `AdminConsoleConfiguration`.
 `PluginContext.packets` échange des messages avec le client : le plugin réserve un préfixe que le serveur ne connaît pas
 (`YT2|`) et envoie les siens à un joueur en jeu.
 
+`PluginContext.spells` ajoute des sorts, ou remplace ceux d'une classe. Ils montent alors seuls avec le niveau du personnage.
+Un sort passif ne se lance pas : ses effets sont donnés au début du combat, et rien ne les retire. Les effets 3000 et plus
+(`EffectKind`) sont les nôtres : meilleur élément, tous les éléments, recul du lanceur, proie.
+
 ## Base de données
 
 Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profiles.active=postgres`) :

@@ -1,0 +1,4 @@
+spell;effect;min;max;duration;area;targets
+1;97;10/20;14/27;0;;enemies
+1;117;2;;-1;C2;caster
+2;138;50;;3;;allies

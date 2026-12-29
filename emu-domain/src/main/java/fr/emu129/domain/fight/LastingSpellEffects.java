@@ -55,6 +55,7 @@ final class LastingSpellEffects {
             case EffectKind.CaptureSouls _ -> new Buff.Effect.SoulCapture(roll);
             case EffectKind.AddState _ -> new Buff.Effect.State(effect.param3());
             case EffectKind.Invisibility _ -> new Buff.Effect.Invisible();
+            case EffectKind.MarkPrey _ -> new Buff.Effect.Prey(roll);
             case EffectKind.MultiplyDamage _ -> new Buff.Effect.DamageMultiplier(Math.max(1, roll));
             case EffectKind.WeaponMastery _ -> new Buff.Effect.WeaponMastery(effect.param1(), effect.param2());
             case EffectKind.DodgeHits _ -> new Buff.Effect.Dodge(effect.param1(), effect.param2());

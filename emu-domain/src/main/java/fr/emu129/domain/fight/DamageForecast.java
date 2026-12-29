@@ -1,5 +1,6 @@
 package fr.emu129.domain.fight;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,8 @@ public final class DamageForecast {
             if (effect.duration() != 0) {
                 continue;
             }
-            EffectKind.of(effect.effectId()).filter(EffectKind::hurts).ifPresent(kind ->
+            EffectKind.of(effect.effectId()).map(known -> known.castBy(caster.stats())).filter(EffectKind::hurts)
+                    .ifPresent(kind ->
                     SpellEffects.targets(fight, grid, caster, effect, targetCell).forEach(target ->
                             losses.merge(target.id(), expected(kind, effect, caster, target), Integer::sum)));
         }
@@ -47,6 +49,8 @@ public final class DamageForecast {
                     hit.element(), target);
             case EffectKind.MissingLifeDamage hit -> resisted(
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, hit.element(), target);
+            case EffectKind.EveryElementDamage hit -> Arrays.stream(Element.values())
+                    .mapToInt(element -> resisted(roll, element, target)).sum();
             case EffectKind.PunishmentDamage hit -> resisted(
                     SpellCasting.punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target);
             default -> roll;

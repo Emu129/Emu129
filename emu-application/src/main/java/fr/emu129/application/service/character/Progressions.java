@@ -154,13 +154,14 @@ public final class Progressions {
     /**
      * Fait oublier à ce joueur tous les niveaux d'un sort : il récupère les points de sorts qu'ils lui ont coûtés.
      *
-     * @return faux si le sort lui est inconnu, ou est déjà au niveau 1
+     * @return faux si le sort lui est inconnu, est déjà au niveau 1, ou si les sorts de sa classe montent seuls
      */
     public boolean forgetSpell(CharacterId id, int spellId) {
         Spellbook before = spellbooks.load(id);
         Optional<Spellbook> after = before.forget(spellId);
         Optional<PlayerCharacter> character = find(id);
-        if (after.isEmpty() || character.isEmpty()) {
+        if (after.isEmpty() || character.isEmpty()
+                || spellbooks.progressionOf(character.get()).automaticRanks()) {
             return false;
         }
         int level = before.find(spellId).orElseThrow().level();
@@ -189,12 +190,16 @@ public final class Progressions {
             return found;
         }
         PlayerCharacter after = found.get().withSpellPointsReset(gains);
-        Spellbook spellbook = spellbooks.load(id).resetFor(spellbooks.progressionOf(after), after.level());
+        BreedProgression progression = spellbooks.progressionOf(after);
+        Spellbook spellbook = spellbooks.load(id).resetFor(progression, after.level());
+        if (progression.automaticRanks()) {
+            spellbook = spellbook.learnAvailable(progression, after.level()).spellbook();
+        }
+        Spellbook shown = spellbooks.shown(id, spellbook);
         spellbooks.save(id, spellbook);
         save(after);
         presence.find(id).ifPresent(player -> {
-            player.connection().notify(new CharacterNotification.SpellsChanged(
-                    spellbooks.shown(id, spellbook)));
+            player.connection().notify(new CharacterNotification.SpellsChanged(shown));
             showSheet(player);
         });
         return Optional.of(after);

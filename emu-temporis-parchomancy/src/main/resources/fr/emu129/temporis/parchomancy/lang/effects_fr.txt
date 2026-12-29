@@ -34,3 +34,5 @@ E[3032] = {o: "", c: -1, p: 60, d: "Carte : Pique"};
 E[3033] = {o: "", c: -1, p: 60, d: "Carte : Carreau"};
 E[3034] = {o: "", c: -1, p: 60, d: "Carte : Trèfle"};
 E[3040] = {o: "", c: 0, p: 0, d: "Lié au personnage"};
+E[3041] = {o: "", c: 0, p: 0, d: "Qu'y a-t-il là dedans ?"};
+E[3042] = {o: "", c: 0, p: 0, d: "Apprend le sort : #4"};

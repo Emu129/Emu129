@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,7 @@ import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcBarter;
@@ -57,6 +59,10 @@ class ExtensionWorldTest {
         assertThat(items.findById(468)).contains(WORLD_ITEM);
         assertThat(items.findByIds(List.of(KEY, 468, 1))).isEqualTo(Map.of(KEY, ADDED_ITEM, 468, WORLD_ITEM));
         assertThat(items.findUseActions(KEY)).containsExactly(travel);
+        UseRule rule = new UseRule(Set.of(MAP), "Pas ici.", "");
+        extensions.addUseRule(KEY, rule);
+        assertThat(items.findUseRule(KEY)).contains(rule);
+        assertThat(items.findUseRule(468)).isEmpty();
         assertThat(items.findUseActions(468)).containsExactly(new UseAction.RestoreLife(1, 1));
         assertThat(items.findSoldBy(9)).containsExactly(WORLD_ITEM);
         assertThat(items.isCosmetic(468)).isTrue();

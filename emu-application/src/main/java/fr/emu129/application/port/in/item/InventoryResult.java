@@ -24,6 +24,8 @@ public sealed interface InventoryResult {
         WRONG_SLOT,
         LEVEL_TOO_LOW,
         CONDITIONS_NOT_MET,
+        /** Le joueur sait déjà pourquoi : un message le lui a dit. */
+        EXPLAINED,
         ALREADY_EQUIPPED,
         /** L'objet ne s'utilise pas (ou pas encore), ou pas en combat. */
         NOT_USABLE,

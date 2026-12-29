@@ -208,14 +208,15 @@ class SpellScrollsTest {
     @Test
     void theTextsTellHowToReadEachScroll() {
         assertThat(SpellScrolls.read().texts("spells")).contains("S[20200] = ", "n: \"Tsunami\"")
-                .contains("n: \"Lancer de pièce\", c: 11, i: 51, o: 1, t: 3}",
-                        "n: \"Tumulte de Shariva\", c: 13, i: 106, o: 3, t: 6}");
-        assertThat(ClassSpells.read().texts()).contains("n: \"Carquois magique\", b: 9, c: 10, i: 180, p: true}",
-                "n: \"Ennemi juré\", b: 9, c: 10, i: 170, p: false}");
+                .contains("n: \"Lancer de pièce\", c: 11, o: 1, t: 3}",
+                        "n: \"Tumulte de Shariva\", c: 13, o: 3, t: 6}");
+        assertThat(ClassSpells.read().texts()).contains("n: \"Carquois magique\", b: 9, c: 10, p: true}",
+                "n: \"Ennemi juré\", b: 9, c: 10, p: false}");
         assertThat(SpellScrolls.read().texts("items").lines()).hasSize(55)
-                .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Parchemin de sort : Lancer de pièce\"")
-                        && line.contains("jusqu'au rang 3") && line.contains("l: 3,"))
-                .anyMatch(line -> line.startsWith("I.u[20627] = ") && line.contains("Un seul suffit"));
+                .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Page de Parchomancie : Lancer de pièce\"")
+                        && line.contains("jusqu'au rang 3") && line.contains("g: 20600, l: 3,")
+                        && line.contains("c: \"PL>2&Qf=20501\""))
+                .anyMatch(line -> line.startsWith("I.u[20627] = ") && line.contains("Un seul exemplaire suffit"));
         assertThat(SpellScrolls.read().texts("maps")).isEmpty();
     }
 }

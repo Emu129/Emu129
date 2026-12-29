@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -40,6 +41,7 @@ public final class ExtensionWorld {
 
     private final Map<Integer, ItemTemplate> items = new ConcurrentHashMap<>();
     private final Map<Integer, List<UseAction>> useActions = new ConcurrentHashMap<>();
+    private final Map<Integer, UseRule> useRules = new ConcurrentHashMap<>();
     private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
     private final List<NpcSpawn> spawns = new CopyOnWriteArrayList<>();
     private final Map<Integer, List<NpcBarter>> barters = new ConcurrentHashMap<>();
@@ -51,6 +53,10 @@ public final class ExtensionWorld {
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
         add(items, item.id(), item, "Item");
         useActions.put(item.id(), List.copyOf(itsUseActions));
+    }
+
+    public void addUseRule(int itemId, UseRule rule) {
+        add(useRules, itemId, rule, "Use rule of item");
     }
 
     public void addNpc(NpcTemplate npc) {
@@ -159,6 +165,11 @@ public final class ExtensionWorld {
         public List<UseAction> findUseActions(int templateId) {
             List<UseAction> added = useActions.get(templateId);
             return added == null ? world.findUseActions(templateId) : added;
+        }
+
+        @Override
+        public Optional<UseRule> findUseRule(int templateId) {
+            return Optional.ofNullable(useRules.get(templateId)).or(() -> world.findUseRule(templateId));
         }
 
         /** Un objet que le module redéfinit est ce qu'il en dit, même si le jeu n'en avait que l'apparence. */

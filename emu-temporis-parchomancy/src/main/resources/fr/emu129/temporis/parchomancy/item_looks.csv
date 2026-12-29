@@ -1,18 +1,18 @@
-# Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, qui est inventée.
+# Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, inventée sauf celle des pages (vidéo de 2021).
 # Sans description, l'objet est déjà dans le jeu, qui en garde le nom et le dessin : la saison change ses effets.
-# effects : effet:valeur ou effet:min-max, ceux du jeu (110 : points de vie rendus), et 3040, lié au personnage.
+# effects : effet:valeur ou effet:min-max, ceux du jeu (110 : points de vie rendus), et ceux de la saison (effects_fr.txt).
 # drop : réglage et pourcentage par monstre ; le serveur change le taux avec <réglage>-drop. « one » à la suite : seul celui
 # qui n'en a pas sur lui peut en recevoir.
 item;type;gfx;effects;drop;description
-20500;75;22;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort commun.
-20501;75;23;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort rare.
-20502;75;24;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort épique.
-20503;75;25;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort légendaire.
-20504;15;737;;;Un jeton de parchemin pressé. Il s'échange à la Tour des défis.
-20505;15;268;;;Une pièce qui récompense les vainqueurs de la Tour des défis.
-20506;12;144;;;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.
-20513;42;34;110:50,3040:0;cookie:100:one;Un petit sablé qui rend 50 points de vie. Tant que tu n'en as pas sur toi, les monstres vaincus t'en laissent un.
-20514;94;2;3040:0;horn:1;Souffle dedans pour faire venir sur ta carte les membres de ton groupe qui sont à moins de 50 cartes. Un appel toutes les 5 minutes. Sans effet dans un donjon.
+20500;75;22;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20501;75;23;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20502;75;24;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20503;75;25;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20504;24;860;;;Un jeton de parchemin pressé. Il s'échange à la Tour des défis.
+20505;24;823;;;Une pièce qui récompense les vainqueurs de la Tour des défis.
+20506;12;193;;;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.
+20513;42;45;110:50,3040:0;cookie:100:one;Ce petit sablé rend 50 points de vie. Tant que tu n'en as pas sur toi, les monstres vaincus t'en laissent un.
+20514;132;87;3040:0;;Souffle dedans pour faire venir sur ta carte les membres de ton groupe qui sont à moins de 50 cartes. Un appel toutes les 5 minutes. Sans effet dans un donjon.
 20515;110;40;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de force. Elle te la rendra si tu changes d'avis.
 20516;110;490;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point d'intelligence. Elle te la rendra si tu changes d'avis.
 20517;110;42;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de chance. Elle te la rendra si tu changes d'avis.

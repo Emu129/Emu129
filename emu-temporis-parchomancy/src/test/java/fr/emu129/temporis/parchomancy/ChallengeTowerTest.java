@@ -28,6 +28,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.StatEffect;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
@@ -59,7 +60,7 @@ class ChallengeTowerTest {
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694, Parchouette.ITEM);
     /** Ceux dont la saison change les effets, et dont le jeu garde le nom. */
-    private static final Set<Integer> REDEFINED = Set.of(Parchouette.ITEM, 7043, 7112, 8574);
+    private static final Set<Integer> REDEFINED = Set.of(7043, 7112, 8574);
     private static final int LAST_FLOOR = 42;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
@@ -70,6 +71,20 @@ class ChallengeTowerTest {
     @BeforeEach
     void open() {
         tower.install(world, PluginSettings.EMPTY);
+    }
+
+    @Test
+    void aPageIsReadInTheTowerOnly() {
+        assertThat(world.rules).containsOnlyKeys(20500, 20501, 20502, 20503).allSatisfy((page, rule) -> {
+            assertThat(rule.allows(ChallengeTower.HALL.mapId())).isTrue();
+            assertThat(rule.allows(7411)).isFalse();
+            assertThat(rule.refusal()).contains("Tour des défis");
+        });
+    }
+
+    @Test
+    void theOwletIsAPetLikeAnyOther() {
+        assertThat(tower.texts("items")).contains("I.u[13068] = {n: \"Parchouette\", t: 18").doesNotContain("ce: true");
     }
 
     @Test
@@ -402,7 +417,8 @@ class ChallengeTowerTest {
             named.add(Integer.valueOf(entry.group(1)));
         }
         assertThat(named).as(table).containsExactlyInAnyOrderElementsOf(expected)
-                .allSatisfy(id -> assertThat(classic).doesNotContain("\n" + table + "[" + id + "] ="));
+                .allSatisfy(id -> assertThat(id.equals(Parchouette.ITEM) ? "" : classic)
+                        .doesNotContain("\n" + table + "[" + id + "] ="));
     }
 
     private static List<QuestReward.Item> rewardsOf(Quest quest) {
@@ -419,6 +435,7 @@ class ChallengeTowerTest {
 
         private final Map<Integer, ItemTemplate> items = new HashMap<>();
         private final Map<Integer, List<UseAction>> uses = new HashMap<>();
+        private final Map<Integer, UseRule> rules = new HashMap<>();
         private final Map<Integer, NpcTemplate> npcs = new HashMap<>();
         private final List<NpcSpawn> spawns = new ArrayList<>();
         private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
@@ -431,6 +448,11 @@ class ChallengeTowerTest {
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
             assertThat(items.put(item.id(), item)).isNull();
             uses.put(item.id(), useActions);
+        }
+
+        @Override
+        public void addUseRule(int itemId, UseRule rule) {
+            assertThat(rules.put(itemId, rule)).isNull();
         }
 
         @Override

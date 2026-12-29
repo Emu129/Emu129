@@ -252,7 +252,7 @@ class SeveralGameServersTest {
 
             player.client().send("BAITEM " + spellScroll + " 3", "BD");
             player.readThrough("BD");
-            assertThat(read(player, spellScroll)).as("too soon to read a scroll").contains("Im119")
+            assertThat(read(player, spellScroll)).as("too soon to read a scroll")
                     .noneMatch(message -> message.startsWith("SL"));
             assertThat(carriedOn(heroic, player, spellScroll)).isEqualTo(3);
 

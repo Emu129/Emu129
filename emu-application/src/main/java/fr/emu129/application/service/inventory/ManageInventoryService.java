@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.out.CharacterQuestRepository;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -32,6 +33,7 @@ import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.LivingItems;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.item.Wearer;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
@@ -250,7 +252,12 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (use.isEmpty() || player.get().fighting()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
         }
-        if (!inventory.meetsConditions(template, wearers.of(player.get()))) {
+        Optional<UseRule> rule = templates.findUseRule(template.id());
+        boolean ready = inventory.meetsConditions(template, wearers.of(player.get()));
+        if (rule.isPresent() && !(ready && rule.get().allows(player.get().mapId()))) {
+            return explain(player.get(), rule.get().refusal());
+        }
+        if (!ready) {
             return new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET);
         }
         Optional<OnlinePlayer> beneficiary = beneficiary(player.get(), template, use, targetId);
@@ -265,9 +272,16 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
                 yield new InventoryResult.Done();
             }
             case READ -> new InventoryResult.Read();
-            case USELESS -> new InventoryResult.Refused(InventoryResult.Reason.USELESS);
+            case USELESS -> rule.filter(known -> !known.useless().isEmpty())
+                    .map(known -> explain(player.get(), known.useless()))
+                    .orElse(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };
+    }
+
+    private static InventoryResult explain(OnlinePlayer player, String text) {
+        player.connection().notify(new ChatNotification.Information(text));
+        return new InventoryResult.Refused(InventoryResult.Reason.EXPLAINED);
     }
 
     /**

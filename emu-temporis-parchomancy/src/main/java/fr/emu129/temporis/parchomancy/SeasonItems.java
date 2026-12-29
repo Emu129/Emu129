@@ -40,11 +40,12 @@ final class SeasonItems {
     static SeasonItems read(List<TowerFloor> floors) {
         Map<String, Map<String, String>> known = SeasonTable.read(SeasonItems.class, "season_items.csv").stream()
                 .collect(Collectors.toMap(row -> row.get("id"), row -> row));
+        LostPages pages = new LostPages(SpellScrolls.read());
         Stream<Look> written = SeasonTable.read(SeasonItems.class, "item_looks.csv").stream().map(row -> {
             Map<String, String> item = known.get(row.get("item"));
             return new Look(Integer.parseInt(row.get("item")), item.get("name"), Integer.parseInt(row.get("type")),
                     Integer.parseInt(row.get("gfx")), row.get("description"),
-                    effects(row.get("effects")), uses(item.get("kind")), Drop.parse(row.get("drop")));
+                    effects(row.get("effects")), uses(item, pages), Drop.parse(row.get("drop")));
         });
         Stream<Look> keys = floors.stream().map(floor -> new Look(floor.id(), "Clé de l'étage " + floor.number(), KEY_TYPE,
                 KEY_GFX, "Le Maître des Clés de la Tour des défis l'échange contre l'accès à l'étage « "
@@ -60,8 +61,9 @@ final class SeasonItems {
         }).toList();
     }
 
-    private static List<UseAction> uses(String kind) {
-        return switch (kind) {
+    private static List<UseAction> uses(Map<String, String> item, LostPages pages) {
+        return switch (item.get("kind")) {
+            case "page" -> List.of(pages.read(Integer.parseInt(item.get("id"))));
             case "teleport" -> List.of(new UseAction.Teleport(ChallengeTower.HALL.mapId(), ChallengeTower.HALL.cellId(),
                     true));
             case "rally" -> List.of(new UseAction.RallyParty(RALLY_DISTANCE, RALLY_DELAY));

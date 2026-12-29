@@ -30,6 +30,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -166,6 +167,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void addItem(ItemTemplate item, List<UseAction> useActions) {
                 extensionWorld.addItem(item, useActions);
+            }
+
+            @Override
+            public void addUseRule(int itemId, UseRule rule) {
+                extensionWorld.addUseRule(itemId, rule);
             }
 
             @Override

@@ -219,6 +219,22 @@ public final class MapPopulations {
         });
     }
 
+    /**
+     * Pose sur la carte un groupe fait de ces espèces, dans cet ordre. Vaincu, il ne revient pas ; vainqueur, si.
+     *
+     * @return vide si la carte ne fait pas apparaître de monstres, n'a plus de place ou si une espèce n'existe pas
+     */
+    public Optional<MonsterGroup> addGroupOf(GameMap map, List<Integer> monsterIds, RandomGenerator random) {
+        Map<Integer, MonsterTemplate> templates = monsters.findMonsters(Set.copyOf(monsterIds));
+        if (!templates.keySet().containsAll(monsterIds)) {
+            return Optional.empty();
+        }
+        return addGroupLedBy(map, monsterIds.getFirst(), random).flatMap(group -> takeGroup(map.id(), group.actorId()))
+                .map(group -> addMonsterGroup(map, group.cellId(), group.orientation(), monsterIds.stream()
+                        .map(templates::get).map(monster -> new MonsterGroup.Member(monster,
+                                monster.levels().get(random.nextInt(monster.levels().size())))).toList(), true));
+    }
+
     private Set<Integer> takenCells(GameMap map, MapPopulation population) {
         Set<Integer> taken = new HashSet<>();
         population.npcs().forEach(npc -> taken.add(npc.cellId()));

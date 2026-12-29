@@ -44,6 +44,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.conquest.ConquestService;
+import fr.emu129.application.service.event.EggHunts;
 import fr.emu129.application.service.event.EventWanderers;
 import fr.emu129.application.service.event.WorldEvents;
 import fr.emu129.application.service.exchange.MerchantService;
@@ -101,7 +102,7 @@ class AdminConsoleConfiguration {
                                                   MerchantService merchants, MerchantRepository stands,
                                                   SoulArena souls, ConquestService conquest, HuntService hunts,
                                                   KnownEmotes emotes, WorldEvents events,
-                                                  EventWanderers wanderers, Clock clock) {
+                                                  EventWanderers wanderers, EggHunts eggs, Clock clock) {
         MapCommands mapCommands = new MapCommands(presence, maps, populations, npcs, monsters,
                 randoms.forUser(MapCommands.class));
         return new ConsoleCommandRegistry(List.of(
@@ -125,7 +126,7 @@ class AdminConsoleConfiguration {
                 new AchievementCommands(achievements, progressions),
                 new ConquestCommands(conquest),
                 new HuntCommands(hunts, progressions),
-                new EventCommands(events, wanderers),
+                new EventCommands(events, wanderers, eggs),
                 new SoulStoneCommands(mapCommands, souls),
                 new MerchantCommands(merchants, stands, progressions)));
     }

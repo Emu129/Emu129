@@ -30,6 +30,7 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
@@ -157,6 +158,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
                 extensionMonsters.add(monster, grades);
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
+                extensionMonsters.script(monsterId, script);
             }
 
             @Override

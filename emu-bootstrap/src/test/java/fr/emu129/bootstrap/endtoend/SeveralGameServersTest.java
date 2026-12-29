@@ -55,6 +55,7 @@ import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.infrastructure.lang.LangSource;
@@ -341,7 +342,7 @@ class SeveralGameServersTest {
             player.client().send("BAITEM 20531", "YT2|spg");
             // Les étages ouverts par les joueurs des autres tests comptent aussi
             assertThat(readUntilPrefix(player.client(), "YT2|spg")).matches("YT2\\|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
-                    + "2;55~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
+                    + "2;55~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;30~TR2_PROGRESS_FLOORS;0;42");
             player.client().send("YT2|twr");
             assertThat(readUntilPrefix(player.client(), "YT2|twr")).matches("YT2\\|twr1[01]{3}0{38}(\\|[A-Za-z]*){4}\\|{38}");
             player.client().send("YT2|sqe1|Glace");
@@ -413,16 +414,31 @@ class SeveralGameServersTest {
             player.readThrough("BD");
             talk(player, goTo(player, 20500, 389), 20502, 205021);
             talk(player, follow(player, 205021, 205204), 20604, 205404);
-            answer(player, 205404, 205604, 207400);
-            List<String> hall = follow(player, 207400, 207401);
-            assertThat(isFinished(player, 20534)).as("a wrong answer").isFalse();
+            goTo(player, 20504, 164);
+            assertThat(QuestPlaythroughTest.walk(player, 164, 149)).isTrue();
+            player.client().send("GKK0");
+            assertThat(readUntilPrefix(player.client(), "cs")).as("a spike").contains("la moitié de votre vie");
+            goTo(player, 20504, 351);
+            assertThat(QuestPlaythroughTest.walk(player, 351, 336)).isTrue();
+            player.client().send("GKK0", "BD");
+            player.readThrough("BD");
+            assertThat(isFinished(player, 20534)).as("across the spikes").isTrue();
+
+            finish(player, 20564);
+            player.client().send("BAITEM 20565", "BD");
+            player.readThrough("BD");
+            talk(player, goTo(player, 20500, 389), 20502, 205021);
+            talk(player, follow(player, 205021, 205235), 20635, 205435);
+            answer(player, 205435, 205635, 210500);
+            List<String> hall = follow(player, 210500, 210501);
+            assertThat(isFinished(player, 20565)).as("a wrong answer").isFalse();
             talk(player, hall, 20502, 205021);
-            talk(player, follow(player, 205021, 205304), 20604, 205404);
-            answer(player, 205404, 205604, 207400);
-            answer(player, 207400, 207402, 207410);
-            answer(player, 207410, 207411, 207420);
-            answer(player, 207420, 207422, 205504);
-            assertThat(isFinished(player, 20534)).as("three right answers").isTrue();
+            talk(player, follow(player, 205021, 205335), 20635, 205435);
+            answer(player, 205435, 205635, 210500);
+            answer(player, 210500, 210502, 210510);
+            answer(player, 210510, 210512, 210520);
+            answer(player, 210520, 210524, 205535);
+            assertThat(isFinished(player, 20565)).as("three right answers").isTrue();
         }
     }
 
@@ -546,10 +562,10 @@ class SeveralGameServersTest {
         for (int map : TOWER_FLOORS) {
             int floor = npcs.findSpawnsOn(map).stream().mapToInt(NpcSpawn::templateId)
                     .filter(npc -> npc > guardians).findFirst().orElseThrow() - guardians;
-            for (AnswerAction action : npcs.findAnswer(trials + floor).orElseThrow().actions()) {
+            for (AnswerAction action : npcs.findAnswer(trials + floor).map(NpcAnswer::actions).orElse(List.of())) {
                 if (action instanceof AnswerAction.StartFight fight) {
                     fights++;
-                    int smallestGroup = 4;
+                    int smallestGroup = floor == 7 ? 1 : 4;
                     assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
                             assertThat(places.fits(smallestGroup, fight.monsters().size())).as("floor " + floor).isTrue());
                     List<Integer> champions = fight.monsters().stream().map(champion -> champion.monsterId())
@@ -558,7 +574,7 @@ class SeveralGameServersTest {
                 }
             }
         }
-        assertThat(fights).isEqualTo(29);
+        assertThat(fights).isEqualTo(30);
     }
 
     private static MapLayout layoutOf(int map) {

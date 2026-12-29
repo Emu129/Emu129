@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.FightNotification;
@@ -12,11 +13,13 @@ import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.domain.ai.MonsterAi;
 import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.spell.SpellLevel;
 
@@ -40,6 +43,7 @@ final class FightTurns {
     /** Sorts passifs d'un combattant. */
     private final Function<Fighter, List<SpellLevel>> passives;
     private final MonsterAi monsterAi = new MonsterAi();
+    private IntFunction<Optional<MonsterScript>> scripts = monsterId -> Optional.empty();
 
     FightTurns(RunningFights fights, FightFlags flags, ChallengeReferee referee, SpellShows casts,
                FightEnding ending, FightScheduler scheduler, RandomGenerator random,
@@ -52,6 +56,11 @@ final class FightTurns {
         this.ending = Objects.requireNonNull(ending, "ending");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** @param byMonster ce que fait un monstre de ce modèle, s'il ne joue pas comme les autres */
+    void scriptMonstersWith(IntFunction<Optional<MonsterScript>> byMonster) {
+        scripts = Objects.requireNonNull(byMonster, "byMonster");
     }
 
     void changePlace(CharacterId characterId, int cellId) {
@@ -188,6 +197,14 @@ final class FightTurns {
     private Duration playMonster(RunningFight running, Fighter monster) {
         Fight fight = running.fight();
         Duration wait = FightService.MONSTER_TURN_TIME;
+        Optional<MonsterScript> script = monster.combatant() instanceof Combatant.Monster own
+                ? scripts.apply(own.monster().id()) : Optional.empty();
+        if (script.isPresent()) {
+            List<SpellCasting.Event> played = script.get().play(fight, running.grid(), monster.id(), random);
+            fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(monster.id(), played));
+            afterAction(running, monster.id(), false);
+            return wait.plus(MONSTER_CAST_TIME);
+        }
         for (AiStep action : monsterAi.play(fight, running.grid(), monster.id(), random)) {
             switch (action) {
                 case AiStep.Move move -> {

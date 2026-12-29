@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.item.WeaponStats;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.FixedMonsterGroup;
@@ -31,6 +32,7 @@ public final class ExtensionMonsters {
 
     private final Map<Integer, MonsterTemplate> added = new ConcurrentHashMap<>();
     private final Map<Integer, List<MonsterGradeStats>> grades = new ConcurrentHashMap<>();
+    private final Map<Integer, MonsterScript> scripts = new ConcurrentHashMap<>();
     private final List<MonsterLoot.Drop> drops = new CopyOnWriteArrayList<>();
     private final Map<Integer, List<MonsterLoot.Drop>> ownDrops = new ConcurrentHashMap<>();
     private final Set<Integer> removedDrops = ConcurrentHashMap.newKeySet();
@@ -41,6 +43,17 @@ public final class ExtensionMonsters {
             throw new IllegalArgumentException("Monster " + monster.id() + " is already added");
         }
         grades.put(monster.id(), List.copyOf(itsGrades));
+    }
+
+    /** Ce monstre d'un module joue ses tours ainsi. */
+    public void script(int monsterId, MonsterScript script) {
+        if (scripts.putIfAbsent(monsterId, Objects.requireNonNull(script, "script")) != null) {
+            throw new IllegalArgumentException("Monster " + monsterId + " already has a script");
+        }
+    }
+
+    public Optional<MonsterScript> scriptOf(int monsterId) {
+        return Optional.ofNullable(scripts.get(monsterId));
     }
 
     /** Ce monstre peut laisser cet objet, en plus de son butin. */

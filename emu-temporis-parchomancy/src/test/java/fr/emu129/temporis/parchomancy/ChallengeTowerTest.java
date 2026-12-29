@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -143,7 +144,7 @@ class ChallengeTowerTest {
 
         assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4) + "||Trouveuse" + "|".repeat(LAST_FLOOR - 2));
         assertThat(progress.gauges()).containsExactly(new SeasonProgress.Gauge("TR2_PROGRESS_KEYS", 4, LAST_FLOOR),
-                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 29),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 30),
                 new SeasonProgress.Gauge("TR2_PROGRESS_FLOORS", 2, LAST_FLOOR));
     }
 
@@ -426,7 +427,13 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(25).allSatisfy((boss, grades) -> {
+        assertThat(TowerBosses.read()).hasSize(30);
+        TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
+                assertThat(barrier.gfxId()).isBetween(9340, 9343));
+        assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {
+            if (boss.name().equals("Barrière") || boss.id() == Symmetron.MONSTER) {
+                return;
+            }
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
             assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
@@ -516,6 +523,11 @@ class ChallengeTowerTest {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
                 throw new AssertionError("unexpected " + monster);
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
+                throw new UnsupportedOperationException();
             }
 
             @Override

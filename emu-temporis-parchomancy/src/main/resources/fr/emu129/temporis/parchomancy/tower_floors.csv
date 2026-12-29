@@ -15,7 +15,7 @@ floor;name;kind;monsters;offering;reward;says
 4;Trou pics;crossing;;;20505:30,20504:30,20500:2;Traversez, si vous l'osez. Un seul chemin évite tous les pics. Un faux pas coûte la moitié d'une vie, et personne n'en a trois moitiés.
 5;Colérique dans les prés;fight;20450:1,467:5,482:5,799:5;;20505:40,20504:40,20501:1;Un bouftou furieux, et des fleurs qui ne valent pas mieux. Calmez-les, et l'étage est à vous.
 6;Enfile ta Boufmouth;fight;20458:1,844:3,844:3;;20505:40,20504:40,20501:1;Qu'est-ce qui a des cornes, de la laine et froid aux oreilles ? Tu vas vite le savoir. Vaincs-les, et l'étage est à toi.
-7;Pièges en folie;puzzle;;;20505:40,20504:40,20501:1;J'ai piégé cette salle, puis j'ai oublié où. Il me reste trois énigmes pour m'en souvenir. Aide-moi, et l'étage est à toi.
+7;Pièges en folie;fight;20476:1;;20505:40,20504:40,20501:1;Symmetron vous renvoie toujours de l'autre côté de lui. Finissez chaque tour à l'opposé d'une dalle verte, et tenez dix tours.
 8;Dopeulsgangers;fight;167:1,168:1,166:1;;20505:40,20504:40,20501:1;Ils se battent comme toi, et ils sont trois. Vaincs ma bande, et l'étage est à toi.
 9;Des bonbons pour le maître;puzzle;;992:3,1734:10,381:3;20505:40,20504:40,20501:1;Le maître a une petite faim, et une grosse dent sucrée. Trois friandises à la cerise pour commencer, dix cerises pour continuer, et trois fraises pour finir. Ne me demande pas s'il partage.
 10;Pain au chocolat ou chocolatine;fight;20451:1,153:5,153:5;;20505:50,20504:50,20502:1;Au four, on ne dispute pas le nom des pains : c'est Bull Angry qui décide. Fais-le changer d'avis, et l'étage est à toi.

@@ -3,6 +3,7 @@ package fr.emu129.plugin.api;
 import java.util.Collection;
 import java.util.List;
 
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -20,6 +21,9 @@ public interface PluginMonsters {
      * @throws IllegalArgumentException si un autre plugin a déjà pris son numéro
      */
     void add(MonsterTemplate monster, List<MonsterGradeStats> grades);
+
+    /** Ce monstre joue ses tours ainsi, au lieu de se battre comme les autres. */
+    void script(int monsterId, MonsterScript script);
 
     /** Ce monstre du jeu ou d'un plugin peut laisser cet objet, en plus de son butin et aux mêmes règles. */
     void addDrop(int monsterId, MonsterLoot.Drop drop);

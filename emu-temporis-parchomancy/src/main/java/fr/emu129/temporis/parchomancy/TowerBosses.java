@@ -4,18 +4,24 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
+import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.temporis.common.MonsterText;
+import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.temporis.common.SeasonTable;
 
 /** Les chefs de la Tour des défis, qu'on ne croise nulle part ailleurs : un seul grade chacun. */
 final class TowerBosses {
 
     private static final int ONLY_GRADE = 1;
+    private static final double ALWAYS = 100;
 
     private TowerBosses() {
     }
@@ -26,6 +32,14 @@ final class TowerBosses {
                 number(row, "id"), row.get("name"), number(row, "gfx"), MonsterTemplate.DEFAULT_COLORS,
                 List.of(number(row, "level"))), List.of(grade(row))));
         return bosses;
+    }
+
+    /** Le Dofus de chaque étage, à chaque vainqueur qui n'en a pas sur lui ; tous sauf réglage du serveur. */
+    static void drop(PluginMonsters monsters, PluginSettings settings) {
+        double percent = settings.decimal("tower-dofus-drop", ALWAYS);
+        SeasonTable.read(TowerBosses.class, "tower_bosses.csv").forEach(row -> Arrays.stream(row.get("drops").split(","))
+                .filter(item -> !item.isEmpty()).forEach(item -> monsters.addDrop(number(row, "id"), new MonsterLoot.Drop(
+                        Integer.parseInt(item), percent, 0, 0, new DropCondition.FirstCopy(), Set.of()))));
     }
 
     /** Leurs textes, au format de ceux du jeu. */

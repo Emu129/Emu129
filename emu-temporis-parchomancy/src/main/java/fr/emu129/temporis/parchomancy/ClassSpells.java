@@ -17,6 +17,9 @@ import fr.emu129.temporis.common.SeasonTable;
 final class ClassSpells {
 
     private final SpellSheets sheets = new SpellSheets();
+    /** Sa catégorie dans la fenêtre de collection du client. */
+    private static final int CLASS_CATEGORY = 10;
+
     private final Map<Breed, List<Spell>> byBreed = new EnumMap<>(Breed.class);
     private final List<Spell> triggered;
 
@@ -53,7 +56,10 @@ final class ClassSpells {
 
     /** Les textes de tous ces sorts, au format de ceux du jeu. */
     String texts() {
-        return Stream.concat(byBreed.values().stream().flatMap(List::stream), triggered.stream()).map(sheets::text)
+        return Stream.concat(byBreed.entrySet().stream().flatMap(breed -> breed.getValue().stream()
+                        .map(spell -> sheets.text(spell, Map.of("c", CLASS_CATEGORY, "b", breed.getKey().id(),
+                                "p", spell.passive())))),
+                triggered.stream().map(sheets::text))
                 .collect(Collectors.joining());
     }
 }

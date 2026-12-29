@@ -2,6 +2,8 @@ package fr.emu129.temporis.common;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -17,10 +19,16 @@ public final class SpellText {
     }
 
     public static String of(Spell spell, String description) {
+        return of(spell, description, Map.of());
+    }
+
+    /** @param traits ce que le client Retro range avec le sort (« c » : sa catégorie…), écrit tel quel */
+    public static String of(Spell spell, String description, Map<String, Object> traits) {
         String levels = spell.levels().stream().map(level -> "l" + level.grade() + ": " + level(level))
                 .collect(Collectors.joining(", "));
         return "S[" + spell.id() + "] = {" + levels + ", d: " + quoted(description) + ", n: " + quoted(spell.name())
-                + "};\n";
+                + new TreeMap<>(traits).entrySet().stream()
+                .map(trait -> ", " + trait.getKey() + ": " + trait.getValue()).collect(Collectors.joining()) + "};\n";
     }
 
     private static String level(SpellLevel level) {

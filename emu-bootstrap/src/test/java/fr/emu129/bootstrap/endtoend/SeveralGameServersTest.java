@@ -39,6 +39,7 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.ClassStatueRepository;
 import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.character.ClassPlaces;
@@ -53,6 +54,8 @@ import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.infrastructure.lang.LangSource;
 import fr.emu129.plugin.api.GamePlugin;
@@ -60,6 +63,12 @@ import fr.emu129.plugin.api.GamePlugin;
 /** Deux serveurs de jeu déclarés : mêmes comptes et même monde, mais chacun ses joueurs et ses règles. */
 @Tag("e2e")
 class SeveralGameServersTest {
+
+    /** Les cartes des 42 étages de la Tour des défis, dans l'ordre. */
+    private static final List<Integer> TOWER_FLOORS = List.of(6887, 12093, 10939, 6892, 9197, 11994, 6880, 12240,
+            10963, 12255, 12209, 10962, 12242, 12230, 12251, 11877, 10984, 11992, 6909, 8298, 12220, 10983, 11981,
+            12246, 12211, 12243, 6921, 12249, 12244, 11993, 12257, 12212, 12253, 10967, 10985, 12256, 10968, 12245,
+            12219, 11980, 6174, 12241);
 
     private static final String BREAD = "468";
     private static final String BREAD_TYPE = "33";
@@ -453,9 +462,12 @@ class SeveralGameServersTest {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         int bakerBehindHisCounter = 561;
-        List<Integer> maps = new ArrayList<>(List.of(10937, 10938, 10941, 6887, 3615, 12093, 10939, 6892, 9197, 11994,
-                6880, 12240, 10963, 12255, 1907, 7340, 589, 7470, 7558, 10171, 1304, 7832, 7510, 12209, 10962, 12242,
-                12230, 12251, 11877, 10984, 11992, 6909, 8298, 295, 7405, 3617, 5155, 174, 181, 7568, 2686, 1857, 314));
+        List<Integer> maps = new ArrayList<>(List.of(6887, 12093, 10939, 6892, 9197, 11994, 6880, 12240, 10963, 12255,
+                12209, 10962, 12242, 12230, 12251, 11877, 10984, 11992, 6909, 8298, 12220, 10983, 11981, 12246, 12211,
+                12243, 6921, 12249, 12244, 11993, 12257, 12212, 12253, 10967, 10985, 12256, 10968, 12245, 12219, 11980,
+                6174, 12241, 1907, 7340, 589, 7470, 7558, 10171, 1304, 7832, 7510, 295, 7405, 3617, 5155, 174, 181, 7568,
+                2686, 1857, 314, 9453, 4222, 9513, 3106, 1213, 733, 207, 1143, 3355, 11864, 2905, 3115, 8618, 1705, 4748,
+                1504, 1200, 1654, 8765, 4895, 2032, 39, 10937, 10938, 10941, 3615));
         heroic.getBean(ClassStatueRepository.class).findAll().values().forEach(statue -> maps.add(statue.incarnam().mapId()));
         for (int map : maps) {
             MapLayout layout = layoutOf(map);
@@ -471,6 +483,35 @@ class SeveralGameServersTest {
                         .as(exit.toString()).isTrue();
             });
         }
+    }
+
+    /** EMU129-342 : un groupe entier et tous les champions ont leur case de départ, sur la carte de chaque étage. */
+    @Test
+    void everyFightOfTheTowerFitsItsMap() {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        int guardians = 20600;
+        int trials = 205600;
+        NpcRepository npcs = heroic.getBean(NpcRepository.class);
+        MapRepository maps = heroic.getBean(MapRepository.class);
+        MonsterRepository monsters = heroic.getBean(MonsterRepository.class);
+        int fights = 0;
+        for (int map : TOWER_FLOORS) {
+            int floor = npcs.findSpawnsOn(map).stream().mapToInt(NpcSpawn::templateId)
+                    .filter(npc -> npc > guardians).findFirst().orElseThrow() - guardians;
+            for (AnswerAction action : npcs.findAnswer(trials + floor).orElseThrow().actions()) {
+                if (action instanceof AnswerAction.StartFight fight) {
+                    fights++;
+                    int smallestGroup = 4;
+                    assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
+                            assertThat(places.fits(smallestGroup, fight.monsters().size())).as("floor " + floor).isTrue());
+                    List<Integer> champions = fight.monsters().stream().map(champion -> champion.monsterId())
+                            .distinct().toList();
+                    assertThat(monsters.findMonsters(champions)).as("floor " + floor).containsOnlyKeys(champions);
+                }
+            }
+        }
+        assertThat(fights).isEqualTo(29);
     }
 
     private static MapLayout layoutOf(int map) {

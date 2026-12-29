@@ -21,6 +21,7 @@ import fr.emu129.infrastructure.persistence.JdbcBestiaryText;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
+import fr.emu129.infrastructure.persistence.JdbcWebSessionStore;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryLoginTokenStore;
 import fr.emu129.network.game.ItemStatisticsText;
@@ -32,6 +33,11 @@ class LoginInfrastructureConfiguration {
     @Bean
     JdbcRememberedLoginStore rememberedLoginStore(LoginDatabase login) {
         return new JdbcRememberedLoginStore(login.jdbc());
+    }
+
+    @Bean
+    JdbcWebSessionStore webSessionStore(LoginDatabase login) {
+        return new JdbcWebSessionStore(login.jdbc());
     }
 
     // Les news viennent du flux du site quand emu.server.news-feed est réglé, sinon de la table login_news.

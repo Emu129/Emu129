@@ -67,7 +67,7 @@ final class SpellScene {
     private static final int ACTION_POINTS = 100;
     private static final int MOVEMENT_POINTS = 50;
     private static final int LONGEST_CAST = 6;
-    private static final FightGrid GRID = new FightGrid(MapLayout.of(
+    static final FightGrid GRID = new FightGrid(MapLayout.of(
             new GameMap(1, "v", "", WIDTH, 34, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(CELLS))));
     private static final MonsterTemplate MONSTER = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1",
             List.of(2));
@@ -282,7 +282,7 @@ final class SpellScene {
     /** Joue les tours jusqu'au début du prochain tour de ce combattant, poisons et glyphes compris. */
     void playUntilTurnOf(long fighterId) {
         do {
-            SpellCasting.endTurn(fight, fight.current().orElseThrow().id());
+            SpellCasting.endTurn(fight, GRID, fight.current().orElseThrow().id(), random);
             long next = fight.beginNextTurn().orElseThrow().id();
             SpellCasting.startTurn(fight, GRID, next, random);
         } while (!fight.isTurnOf(fighterId));

@@ -137,6 +137,38 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record CheaperWeapon(int actionPoints) implements Effect {
         }
 
+        /** Le porteur lance ce sort sur sa case au début ({@code atStart}) ou à la fin de chacun de ses tours. */
+        record EveryTurnSpell(int spellId, int grade, boolean atStart) implements Effect {
+        }
+
+        /** Les coups de poing du porteur font {@code percent} % de leurs dommages. */
+        record StrongFists(int percent) implements Effect {
+        }
+
+        /** Le sort qui a posé cet effet fait {@code percent} % de dommages en plus. */
+        record SpellCharge(int percent) implements Effect {
+        }
+
+        /** Chaque coup donné au contact ajoute {@code damage} aux dommages du porteur jusqu'à la fin de son tour. */
+        record Rage(int damage) implements Effect {
+        }
+
+        /** À la fin du tour du porteur, ce sort part sur cette case. */
+        record DelayedSpell(int spellId, int grade, int cellId) implements Effect {
+        }
+
+        /** Chaque soin que donne le porteur ajoute {@code percent} % de dommages, à qui il soigne ou à lui-même. */
+        record HealingGift(int percent, boolean toHealed) implements Effect {
+        }
+
+        /** Les prochains dommages que reçoit le porteur ne lui font rien, puis l'effet s'en va. */
+        record Shelter() implements Effect {
+        }
+
+        /** À la fin de son tour, le porteur revient sur cette case si elle est libre. */
+        record ReturnAtTurnEnd(int cellId) implements Effect {
+        }
+
         /** Personne ne tacle le porteur. */
         record Untackleable() implements Effect {
         }

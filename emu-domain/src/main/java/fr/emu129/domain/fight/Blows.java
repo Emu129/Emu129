@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.fight.SpellCasting.Event;
+import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellEffect;
 
 /** Un coup porté : dommages calculés, armures, renvois, châtiments et vie volée. */
@@ -15,8 +16,10 @@ final class Blows {
     /** Châtiment Vitalesque : le client y note l'effet « PDV rendus », sa description dit « augmente la vitalité ». */
     private static final int LIFE_GIVEN_BACK = 108;
     private static final int VITALITY_GAINED = 125;
+    private static final int DAMAGE_GAINED = 112;
 
     private final Fight fight;
+    private final FightGrid grid;
     private final RandomGenerator random;
     private final List<Event> events;
     private final LifeChanges life;
@@ -24,6 +27,7 @@ final class Blows {
 
     Blows(EffectScene scene, LifeChanges life, LastingSpellEffects lasting) {
         this.fight = scene.fight();
+        this.grid = scene.grid();
         this.random = scene.random();
         this.events = scene.events();
         this.life = Objects.requireNonNull(life, "life");
@@ -37,11 +41,12 @@ final class Blows {
     /**
      * @param roll  jet de l'effet, avant les caractéristiques du lanceur
      * @param steal le lanceur récupère la moitié de la vie perdue
+     * @return la vie perdue par la cible
      */
-    void hurt(Fighter caster, Fighter target, Element element, int roll, boolean steal) {
+    int hurt(Fighter caster, Fighter target, Element element, int roll, boolean steal) {
         Fighter current = fight.fighter(target.id()).orElse(target);
         if (current.dead()) {
-            return;
+            return 0;
         }
         int multiplier = fight.buffs(caster.id()).stream().map(Buff::effect)
                 .filter(Buff.Effect.DamageMultiplier.class::isInstance)
@@ -60,7 +65,7 @@ final class Blows {
                     dealt *= Math.max(1, gamble.damageFactor());
                 } else {
                     life.heal(current, dealt * Math.max(0, gamble.healFactor()));
-                    return;
+                    return 0;
                 }
             }
         }
@@ -88,6 +93,25 @@ final class Blows {
                 + fight.gear(current.id()).damageReflection();
         if (reflect > 0 && lost > 0 && caster.id() != current.id()) {
             life.loseLife(fight.fighter(caster.id()).orElse(caster), Math.min(reflect, lost));
+        }
+        if (lost > 0) {
+            enrage(caster, current);
+        }
+        return lost;
+    }
+
+    /** Rage : un coup donné à un ennemi au contact pendant son tour augmente les dommages des suivants. */
+    private void enrage(Fighter caster, Fighter target) {
+        if (caster.team() == target.team() || !fight.isTurnOf(caster.id())
+                || !grid.adjacent(caster.cellId(), target.cellId())) {
+            return;
+        }
+        for (Buff buff : fight.buffs(caster.id())) {
+            if (buff.effect() instanceof Buff.Effect.Rage rage) {
+                SpellEffect gain = new SpellEffect(DAMAGE_GAINED, rage.damage(), 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL);
+                lasting.addBuff(caster, new Buff(caster.id(), buff.spellId(), gain, lasting.turns(caster, gain),
+                        new Buff.Effect.Modifier(Statistic.DAMAGE, rage.damage())));
+            }
         }
     }
 

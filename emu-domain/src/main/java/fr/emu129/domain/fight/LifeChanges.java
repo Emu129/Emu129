@@ -18,11 +18,13 @@ final class LifeChanges {
         this.events = Objects.requireNonNull(events, "events");
     }
 
-    void heal(Fighter target, int amount) {
+    /** @return la vie rendue */
+    int heal(Fighter target, int amount) {
         int healed = fight.heal(target.id(), amount);
         if (healed > 0) {
             events.add(new Event.LifeChanged(target.id(), healed));
         }
+        return healed;
     }
 
     /** Vie perdue sans calcul ni élément : poussée, renvoi, don de vie. */
@@ -32,6 +34,10 @@ final class LifeChanges {
 
     /** Vie perdue sans calcul : ni caractéristiques, ni armure. */
     int loseLife(Fighter target, int amount, Optional<Element> element) {
+        if (element.isPresent() && amount > 0 && fight.takeShelter(target.id())) {
+            events.add(new Event.DamageReduced(target.id(), amount));
+            return 0;
+        }
         int lost = fight.damage(target.id(), amount);
         events.add(new Event.LifeChanged(target.id(), -lost, element));
         if (lost > 0 && fight.fighter(target.id()).map(Fighter::dead).orElse(false)) {

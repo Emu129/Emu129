@@ -45,6 +45,8 @@ public final class DamageForecast {
                     FightFormulas.damage(roll, hit.element(), caster.stats()), hit.element(), target);
             case EffectKind.LifeSteal steal -> resisted(
                     FightFormulas.damage(roll, steal.element(), caster.stats()), steal.element(), target);
+            case EffectKind.LeechDamage leech -> resisted(
+                    FightFormulas.damage(roll, leech.element(), caster.stats()), leech.element(), target);
             case EffectKind.CasterLifeDamage hit -> resisted(caster.life() * roll / PERCENT,
                     hit.element(), target);
             case EffectKind.MissingLifeDamage hit -> resisted(

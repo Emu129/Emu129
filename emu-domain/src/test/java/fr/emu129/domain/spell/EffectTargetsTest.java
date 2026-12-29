@@ -3,7 +3,12 @@ package fr.emu129.domain.spell;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+
+import fr.emu129.domain.alignment.Alignment;
 
 class EffectTargetsTest {
 
@@ -42,5 +47,36 @@ class EffectTargetsTest {
     @Test
     void aNegativeMaskIsRefused() {
         assertThatThrownBy(() -> new EffectTargets(-1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void someEffectsWaitForTheirRound() {
+        EffectTargets odd = new EffectTargets(EffectTargets.ODD_ROUNDS);
+        EffectTargets even = new EffectTargets(EffectTargets.EVEN_ROUNDS);
+        assertThat(odd.acceptsRound(1)).isTrue();
+        assertThat(odd.acceptsRound(2)).isFalse();
+        assertThat(even.acceptsRound(1)).isFalse();
+        assertThat(even.acceptsRound(2)).isTrue();
+        assertThat(EffectTargets.ANYONE.acceptsRound(1)).isTrue();
+        assertThat(EffectTargets.ANYONE.acceptsRound(2)).isTrue();
+    }
+
+    @Test
+    void someEffectsDependOnTheCityOfTheirCaster() {
+        assertThat(citiesOf(EffectTargets.BONTARIAN)).containsExactly(Alignment.BONTA);
+        assertThat(citiesOf(EffectTargets.BRAKMARIAN)).containsExactly(Alignment.BRAKMAR);
+        assertThat(citiesOf(EffectTargets.OF_NO_CITY)).containsExactly(Alignment.NEUTRAL, Alignment.MERCENARY);
+        assertThat(citiesOf(0)).containsExactly(Alignment.values());
+    }
+
+    private static List<Alignment> citiesOf(int mask) {
+        return Arrays.stream(Alignment.values()).filter(new EffectTargets(mask)::acceptsCasterOf).toList();
+    }
+
+    @Test
+    void targetsAndConditionsAddUp() {
+        EffectTargets both = new EffectTargets(EffectTargets.NOT_ALLIES)
+                .and(new EffectTargets(EffectTargets.NOT_ALLIES | EffectTargets.ODD_ROUNDS));
+        assertThat(both).isEqualTo(new EffectTargets(EffectTargets.NOT_ALLIES + EffectTargets.ODD_ROUNDS));
     }
 }

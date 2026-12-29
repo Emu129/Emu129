@@ -520,7 +520,7 @@ final class SpellEffectCheck {
             int life = scene.life(id);
             int spent = 4;
             scene.fight.recordCast(id, spending(spent), cell(id));
-            SpellCasting.endTurn(scene.fight, id);
+            SpellCasting.endTurn(scene.fight, SpellScene.GRID, id, scene.random);
             int lost = spent / effect.param1() * effect.param2();
             if (scene.level.spellId() == PARALYSING_POISON) {
                 lost = lost * (PERCENT + caster.intelligence() + caster.damagePercent()) / PERCENT;

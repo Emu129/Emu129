@@ -67,6 +67,13 @@ final class LastingEffects {
                 new Buff.Effect.State(stateId)));
     }
 
+    /** Un abri ne sert qu'une fois. @return le combattant en avait un */
+    boolean takeShelter(long fighterId) {
+        List<Buff> carried = buffs.getOrDefault(fighterId, new ArrayList<>());
+        return carried.stream().filter(buff -> buff.effect() instanceof Buff.Effect.Shelter).findFirst()
+                .map(carried::remove).orElse(false);
+    }
+
     /** @return le combattant était dans cet état */
     boolean removeState(long fighterId, int stateId) {
         List<Buff> carried = buffs.getOrDefault(fighterId, new ArrayList<>());

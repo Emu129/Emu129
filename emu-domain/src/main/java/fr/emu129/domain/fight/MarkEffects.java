@@ -21,11 +21,15 @@ final class MarkEffects {
         this.events = scene.events();
     }
 
-    /** Piège ou glyphe : le sort param1 au niveau param2, couleur param3, sur la zone de l'effet. */
-    void mark(Fighter caster, SpellEffect effect, int targetCell, boolean trap) {
+    /**
+     * Piège ou glyphe : le sort param1 au niveau param2, couleur param3, sur la zone de l'effet.
+     *
+     * @return faux si rien n'a pu être posé
+     */
+    boolean mark(Fighter caster, SpellEffect effect, int targetCell, boolean trap) {
         Optional<SpellLevel> spell = fight.catalog().spellLevel(effect.param1(), Math.max(1, effect.param2()));
         if (spell.isEmpty() || !grid.walkable(targetCell)) {
-            return;
+            return false;
         }
         int turns = effect.duration() + (fight.isTurnOf(caster.id()) ? 1 : 0);
         Mark mark = new Mark(caster.id(), caster.team(), targetCell,
@@ -33,6 +37,7 @@ final class MarkEffects {
                 effect.param3(), spell.get(), trap, Math.max(1, turns));
         fight.addMark(mark);
         events.add(new Event.MarkPlaced(mark));
+        return true;
     }
 
     /** Repérage, Perception : les pièges adverses qui touchent la zone de l'effet se montrent au camp du lanceur. */

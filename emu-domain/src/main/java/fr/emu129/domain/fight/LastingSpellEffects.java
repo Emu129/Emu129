@@ -56,6 +56,14 @@ final class LastingSpellEffects {
             case EffectKind.AddState _ -> new Buff.Effect.State(effect.param3());
             case EffectKind.Invisibility _ -> new Buff.Effect.Invisible();
             case EffectKind.MarkPrey prey -> new Buff.Effect.Prey(roll, prey.onlyOne());
+            case EffectKind.EveryTurnSpell spell -> new Buff.Effect.EveryTurnSpell(effect.param1(),
+                    Math.max(1, effect.param2()), spell.atStart());
+            case EffectKind.StrongFists _ -> new Buff.Effect.StrongFists(roll);
+            case EffectKind.ChargeSpell _ -> new Buff.Effect.SpellCharge(roll);
+            case EffectKind.Rage _ -> new Buff.Effect.Rage(roll);
+            case EffectKind.HealingGift gift -> new Buff.Effect.HealingGift(roll, gift.toHealed());
+            case EffectKind.Shelter _ -> new Buff.Effect.Shelter();
+            case EffectKind.ReturnAtTurnEnd _ -> new Buff.Effect.ReturnAtTurnEnd(target.cellId());
             case EffectKind.CheaperWeapon _ -> new Buff.Effect.CheaperWeapon(roll);
             case EffectKind.Untackleable _ -> new Buff.Effect.Untackleable();
             case EffectKind.MultiplyDamage _ -> new Buff.Effect.DamageMultiplier(Math.max(1, roll));

@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MapLayout;
@@ -829,6 +830,18 @@ public final class Fight {
     /** @return le combattant était dans cet état */
     public boolean removeState(long targetId, int stateId) {
         return effects.removeState(targetId, stateId);
+    }
+
+    /** Un abri ne sert qu'une fois. @return ce combattant en avait un */
+    boolean takeShelter(long fighterId) {
+        return effects.takeShelter(fighterId);
+    }
+
+    /** Le camp de ce combattant ; aucun pour un monstre. */
+    Alignment alignment(long fighterId) {
+        Fighter fighter = fighters.get(fighterId);
+        return fighter != null && fighter.combatant() instanceof Combatant.Player player
+                ? player.character().allegiance().alignment() : Alignment.NEUTRAL;
     }
 
     /** Ce combattant passera son prochain tour. */

@@ -293,6 +293,22 @@ final class FightNotificationTranslator {
             case Buff.Effect.SoulCapture capture -> param1 = String.valueOf(capture.percent());
             case Buff.Effect.Prey prey -> param1 = String.valueOf(prey.percent());
             case Buff.Effect.CheaperWeapon cheaper -> param1 = String.valueOf(cheaper.actionPoints());
+            case Buff.Effect.StrongFists fists -> param1 = String.valueOf(fists.percent());
+            case Buff.Effect.SpellCharge charge -> param1 = String.valueOf(charge.percent());
+            case Buff.Effect.Rage rage -> param1 = String.valueOf(rage.damage());
+            case Buff.Effect.HealingGift gift -> param1 = String.valueOf(gift.percent());
+            case Buff.Effect.DelayedSpell delayed -> {
+                // le sort et son rang sont dans les paramètres du sort
+            }
+            case Buff.Effect.Shelter shelter -> {
+                // rien à préciser
+            }
+            case Buff.Effect.ReturnAtTurnEnd back -> {
+                // rien à préciser
+            }
+            case Buff.Effect.EveryTurnSpell cast -> {
+                // le sort et son rang sont dans les paramètres du sort
+            }
             case Buff.Effect.Untackleable untackleable -> {
                 // rien à préciser
             }

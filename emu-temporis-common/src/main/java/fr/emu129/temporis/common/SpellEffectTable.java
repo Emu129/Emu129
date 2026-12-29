@@ -12,7 +12,7 @@ import fr.emu129.domain.spell.SpellEffect;
 
 /**
  * Les effets des sorts d'une saison, lus dans un fichier dont chaque ligne est un effet :
- * {@code spell;effect;min;max;param3;duration;area;targets}. Une valeur est donnée pour tous les rangs, ou une par rang
+ * {@code spell;effect;min;max;param3;duration;chance;area;targets}. Une valeur est donnée pour tous les rangs, ou une par rang
  * ({@code 7/13/20}).
  */
 public final class SpellEffectTable {
@@ -20,11 +20,20 @@ public final class SpellEffectTable {
     private static final String RANKS = "/";
     /** Un coup critique fait un cinquième de dommages en plus, comme la plupart des sorts du jeu. */
     private static final int CRITICAL_BONUS_DIVISOR = 5;
-    private static final Map<String, EffectTargets> TARGETS = Map.of(
-            "anyone", EffectTargets.ANYONE,
-            "enemies", new EffectTargets(EffectTargets.NOT_ALLIES),
-            "allies", new EffectTargets(EffectTargets.NOT_ENEMIES),
-            "caster", new EffectTargets(EffectTargets.ONLY_CASTER));
+    private static final Map<String, EffectTargets> TARGETS = Map.ofEntries(
+            Map.entry("anyone", EffectTargets.ANYONE),
+            Map.entry("enemies", new EffectTargets(EffectTargets.NOT_ALLIES)),
+            Map.entry("allies", new EffectTargets(EffectTargets.NOT_ENEMIES)),
+            Map.entry("caster", new EffectTargets(EffectTargets.ONLY_CASTER)),
+            Map.entry("others", new EffectTargets(EffectTargets.NOT_CASTER)),
+            Map.entry("friends", new EffectTargets(EffectTargets.NOT_ENEMIES + EffectTargets.NOT_CASTER)),
+            Map.entry("aimed_self", new EffectTargets(EffectTargets.AIMED_AT_SELF)),
+            Map.entry("aimed_elsewhere", new EffectTargets(EffectTargets.AIMED_ELSEWHERE + EffectTargets.NOT_CASTER)),
+            Map.entry("odd_rounds", new EffectTargets(EffectTargets.ODD_ROUNDS)),
+            Map.entry("even_rounds", new EffectTargets(EffectTargets.EVEN_ROUNDS)),
+            Map.entry("bontarian", new EffectTargets(EffectTargets.BONTARIAN)),
+            Map.entry("brakmarian", new EffectTargets(EffectTargets.BRAKMARIAN)),
+            Map.entry("no_city", new EffectTargets(EffectTargets.OF_NO_CITY)));
 
     private final Map<Integer, List<Map<String, String>>> rows;
 
@@ -62,7 +71,7 @@ public final class SpellEffectTable {
 
     private static SpellEffect critical(SpellEffect effect) {
         return rolled(effect.effectId(), raised(effect.param1()), raised(effect.param2()), effect.param3(),
-                effect.duration(), effect.area(), effect.targets());
+                effect.duration(), effect.chance(), effect.area(), effect.targets());
     }
 
     private static int raised(int value) {
@@ -70,19 +79,28 @@ public final class SpellEffectTable {
     }
 
     private static SpellEffect effect(Map<String, String> row, int rank) {
-        EffectTargets targets = TARGETS.get(row.get("targets"));
-        if (targets == null) {
-            throw new IllegalArgumentException("Unknown targets " + row.get("targets") + " for spell "
-                    + row.get("spell"));
-        }
         return rolled(Integer.parseInt(row.get("effect")), atRank(row.get("min"), rank), atRank(row.get("max"), rank),
-                atRank(row.get("param3"), rank), Integer.parseInt(row.get("duration")), area(row.get("area")), targets);
+                atRank(row.get("param3"), rank), Integer.parseInt(row.get("duration")),
+                atRank(row.get("chance"), rank), area(row.get("area")), targets(row));
     }
 
-    private static SpellEffect rolled(int effectId, int min, int max, int param3, int duration,
+    /** Une cible, et les conditions de l'effet s'il en a : « enemies+odd_rounds ». */
+    private static EffectTargets targets(Map<String, String> row) {
+        EffectTargets targets = EffectTargets.ANYONE;
+        for (String name : row.get("targets").split("\\+")) {
+            EffectTargets known = TARGETS.get(name);
+            if (known == null) {
+                throw new IllegalArgumentException("Unknown targets " + name + " for spell " + row.get("spell"));
+            }
+            targets = targets.and(known);
+        }
+        return targets;
+    }
+
+    private static SpellEffect rolled(int effectId, int min, int max, int param3, int duration, int chance,
                                       AreaOfEffect area, EffectTargets targets) {
         String dice = max > min ? "1d" + (max - min + 1) + "+" + (min - 1) : "0d0+" + min;
-        return new SpellEffect(effectId, min, max, param3, duration, 0, dice, area, targets);
+        return new SpellEffect(effectId, min, max, param3, duration, chance, dice, area, targets);
     }
 
     private static int atRank(String values, int rank) {

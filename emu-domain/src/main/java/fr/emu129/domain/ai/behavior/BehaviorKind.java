@@ -16,6 +16,10 @@ public enum BehaviorKind {
     COWARD,
     /** Bombe : se charge sur place tour après tour, puis explose. */
     TIME_BOMB,
+    /** Glouton : dévore au hasard un allié ou un ennemi à sa portée, sinon va vers les ennemis. */
+    DEVOURER,
+    /** Prédateur : attire ses ennemis à lui et les dévore ; il épargne ses alliés. */
+    PREDATOR,
     /** Passeur : passe son tour sans rien faire. */
     PASSIVE
 }

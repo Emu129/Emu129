@@ -7,6 +7,7 @@ import fr.emu129.domain.ai.action.AttackAction;
 import fr.emu129.domain.ai.action.BoostAction;
 import fr.emu129.domain.ai.action.CloseInAction;
 import fr.emu129.domain.ai.action.CountdownAction;
+import fr.emu129.domain.ai.action.DevourAction;
 import fr.emu129.domain.ai.action.FleeAction;
 import fr.emu129.domain.ai.action.HealAction;
 import fr.emu129.domain.ai.action.HinderAction;
@@ -43,6 +44,9 @@ public final class Behaviors {
             case COWARD -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT), new AttackAction(),
                     new FleeAction()));
             case TIME_BOMB -> new Behavior(kind, List.of(new CountdownAction()));
+            case DEVOURER -> new Behavior(kind, List.of(DevourAction.anyone(), ApproachAction.toContact()));
+            case PREDATOR -> new Behavior(kind, List.of(DevourAction.enemies(), new CloseInAction(),
+                    ApproachAction.toContact()));
             case PASSIVE -> new Behavior(kind, List.of());
         };
     }

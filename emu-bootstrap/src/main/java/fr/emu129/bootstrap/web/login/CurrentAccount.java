@@ -49,6 +49,18 @@ class CurrentAccount {
     }
 
     /**
+     * Le compte connecté, dont le cookie repart pour trente jours. Le site le demande à chaque page : tant que le
+     * joueur revient, il reste connecté.
+     */
+    Optional<Account> resolveAndRenew(HttpServletRequest request, HttpServletResponse response) {
+        Optional<Account> account = resolve(request);
+        if (account.isPresent()) {
+            writeCookie(request, response, token(request));
+        }
+        return account;
+    }
+
+    /**
      * Le jeton de session encore valable parmi les cookies reçus. Un navigateur peut en envoyer plusieurs du même
      * nom (un ancien cookie sur /api passe avant celui de /) : on garde le premier que les sessions connaissent.
      */

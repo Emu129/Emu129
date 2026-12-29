@@ -1016,6 +1016,8 @@ emu:
           settings:
             parchomancy:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
+              cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
+              horn-drop: 1            # Corne de ralliement, en % par monstre
         characters:
           spell-points-per-level: 0   # les sorts viennent des parchemins
         fights:

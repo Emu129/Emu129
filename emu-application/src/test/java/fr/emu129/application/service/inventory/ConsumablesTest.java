@@ -128,6 +128,7 @@ class ConsumablesTest {
     private static final int SURPRISE = 8335;
     private static final int BWAK_EGG = 1515;
     private static final int MOUNT_WHISTLE = 7799;
+    private static final int RALLY_HORN = 20_514;
     private static final int TRAVEL_KEY = 7800;
     private static final int CHAMELEON_POTION = 2;
     private static final int POINTS_SCROLL = 10001;
@@ -201,6 +202,8 @@ class ConsumablesTest {
             .useActions(SURPRISE, new UseAction.GiveOneOf(Map.of(PET, 1)))
             .useActions(BWAK_EGG, new UseAction.HatchMonster(265, 20))
             .useActions(MOUNT_WHISTLE, new UseAction.CallMount())
+            .useActions(RALLY_HORN, new UseAction.RallyParty(50, 300))
+            .save(consumable(RALLY_HORN, "Corne de ralliement", 94, ItemEffect.fixed(ItemEffect.BOUND, 0)))
             .useActions(TRAVEL_KEY, new UseAction.Teleport(BONTA, 211, true))
             .useActions(CHAMELEON_POTION, new UseAction.MakeMountChameleon())
             .useActions(BOOK, new UseAction.ReadDocument(BOOK_DOCUMENT))
@@ -784,6 +787,37 @@ class ConsumablesTest {
         assertThat(hatched).containsExactly(new SoulStone.Soul(265, 20));
         assertThat(riders).containsExactly(player.id());
         assertThat(quantityOf(MOUNT_WHISTLE)).as("the whistle is kept").isEqualTo(1);
+    }
+
+    @Test
+    void aHornIsUsedUpOnlyWhenSomeoneComes() {
+        Item horn = give(RALLY_HORN, 2);
+        assertThat(use(horn)).as("nobody listens yet").isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        List<CharacterId> party = new ArrayList<>(List.of(player.id()));
+        TeleportService teleport = new TeleportService(presence, maps, characters, events);
+        consumables.rallyPartiesWith(new PartyRallies(presence, maps, teleport, id -> party, id -> false,
+                mapId -> false, new TestClock()));
+        assertThat(use(horn)).as("alone").isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(RALLY_HORN)).isEqualTo(2);
+
+        party.add(other.id());
+        maps.place(MAP, "Lieu", "Zone", "Continent");
+        maps.place(BONTA, "Lieu", "Zone", "Continent");
+        teleport.teleport(other.id(), BONTA, OptionalInt.of(100));
+        assertThat(use(horn)).isEqualTo(new InventoryResult.Done());
+        assertThat(quantityOf(RALLY_HORN)).isEqualTo(1);
+        assertThat(presence.find(other.id()).orElseThrow().mapId()).isEqualTo(MAP);
+
+        teleport.teleport(player.id(), DUNGEON, OptionalInt.of(100));
+        assertThat(use(horn)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP));
+    }
+
+    @Test
+    void aBoundItemNeverChangesHands() {
+        Item horn = give(RALLY_HORN, 1);
+
+        assertThat(inventories.findToHandOver(player.id(), inventories.of(player.id()), horn.id().value())).isEmpty();
     }
 
     @Test

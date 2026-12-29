@@ -11,6 +11,8 @@ id;name;kind;game_item;effects;origin;invented
 20505;Tempoton;currency;;;tower_floor;
 20506;Clé de Sydre;teleport;;teleport:tower;lazarus;origin
 13068;Parchouette;pet;13068;action_points:1;ellie_nyage;
+20513;Sablé Yé;food;;life:50,bound;monster;
+20514;Corne de ralliement;rally;;rally:50:300,bound;monster;origin
 20507;Plume de Parchouette;pet_food;;;ellie_nyage;name
 7043;Dofus des Glaces;dofus;7043;resistance_percent:1-10,resistance:1-10;tower_floor:39;
 7112;Dofus Tâcheté;dofus;7112;summons:3;;origin

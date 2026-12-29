@@ -22,6 +22,8 @@ import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
@@ -56,6 +58,11 @@ final class ChallengeTower {
 
     static ChallengeTower read() {
         return new ChallengeTower(TowerFloor.readOpen());
+    }
+
+    /** Les objets de la saison que les monstres laissent, en plus des pages. */
+    void drop(PluginMonsters monsters, PluginSettings settings) {
+        items.drop(monsters, settings);
     }
 
     void install(PluginWorld world) {

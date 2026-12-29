@@ -286,6 +286,11 @@ class SeveralGameServersTest {
             player.client().send("OU" + itemOn(heroic, player, 20506) + '|');
             assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + hall + '|');
             assertThat(carriedOn(heroic, player, 20506)).as("the key can be used again").isEqualTo(1);
+
+            player.client().send("BAITEM 20513", "BAITEM 20514", "BD");
+            player.readThrough("BD");
+            read(player, 20514);
+            assertThat(carriedOn(heroic, player, 20514)).as("a horn nobody hears is kept").isEqualTo(1);
         }
         try (FakeClient back = join(heroic, climber)) {
             back.send("AL");

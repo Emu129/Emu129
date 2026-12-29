@@ -18,8 +18,8 @@ import fr.emu129.application.fake.InMemoryAccountRepository;
 import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.community.BrowseLadderUseCase.CharacterEntry;
-import fr.emu129.application.port.in.community.BrowseLadderUseCase.GuildLink;
 import fr.emu129.application.port.in.community.BrowseLadderUseCase.JobView;
+import fr.emu129.application.port.in.community.CharacterView.GuildLink;
 import fr.emu129.application.port.out.CommunitySource.AchievementRow;
 import fr.emu129.application.port.out.CommunitySource.CharacterRow;
 import fr.emu129.application.port.out.CommunitySource.GuildRow;
@@ -48,10 +48,10 @@ class LadderServiceTest {
     private final List<JobRow> jobs = new ArrayList<>();
     private final List<AchievementRow> achievements = new ArrayList<>();
     private final List<MemberRow> members = new ArrayList<>();
-    private final Community community = new Community(() -> new Snapshot(characters, jobs, achievements,
+    private final Community community = new Community(new FakeCommunitySource(() -> new Snapshot(characters, jobs, achievements,
             List.of(new GuildRow(new GuildId(1), "Les Petits", EMBLEM, 10),
                     new GuildRow(new GuildId(2), "Les Grands", EMBLEM, FixedExperience.floorOf(3)),
-                    new GuildRow(new GuildId(3), "Les Maîtres", EMBLEM, 1_000_000)), members), accounts, clock);
+                    new GuildRow(new GuildId(3), "Les Maîtres", EMBLEM, 1_000_000)), members, List.of())), accounts, clock);
     private final LadderService ladder = new LadderService(community, new FixedExperience(), new InMemoryJobCatalog(),
             () -> List.of(achievement(1, 10), achievement(2, 25)));
 
@@ -163,7 +163,8 @@ class LadderServiceTest {
     }
 
     private void character(long id, AccountId account, String name, int breed, int level, long experience) {
-        characters.add(new CharacterRow(new CharacterId(id), account, name, breed, 0, level, experience));
+        characters.add(new CharacterRow(new CharacterId(id), account, name, breed, 0, level, experience,
+                List.of(-1, -1, -1), false));
     }
 
     private AccountId account(String name, int gameMasterLevel) {

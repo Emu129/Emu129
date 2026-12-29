@@ -34,13 +34,6 @@ public interface BrowseLadderUseCase {
         }
     }
 
-    /** @param guild sa guilde, ou null */
-    record CharacterView(String name, int breed, int gender, int level, GuildLink guild) {
-    }
-
-    record GuildLink(long id, String name) {
-    }
-
     record CharacterEntry(int rank, CharacterView character, long experience) {
     }
 

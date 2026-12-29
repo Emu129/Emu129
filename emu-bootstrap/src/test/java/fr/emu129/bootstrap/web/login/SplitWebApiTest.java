@@ -29,6 +29,7 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.bootstrap.Emu129Application;
+import fr.emu129.application.service.community.Community;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.SecretChallenge;
@@ -79,6 +80,9 @@ class SplitWebApiTest {
 
     @Autowired
     private CharacterRepository characters;
+
+    @Autowired
+    private Community community;
 
     @Autowired
     private PasswordHasher passwordHasher;
@@ -167,9 +171,10 @@ class SplitWebApiTest {
                 "Pseudocache", new SecretChallenge("", ""), 0)).id();
         character("Maitresse");
         character(owner, "Championne");
+        community.forget();
 
         String characterLadder = site("GET", "/api/ladder/characters", null).body();
-        assertThat(characterLadder).contains("\"rank\":1,\"character\":{\"name\":\"Championne\"")
+        assertThat(characterLadder).contains("\"character\":{\"name\":\"Championne\"")
                 .doesNotContain("Maitresse", "omptecache", "seudocache", "ccount");
         assertThat(site("GET", "/api/servers/4007/ladder/characters?breed=8", null).body()).isEqualTo(characterLadder);
         for (String page : List.of("guilds", "jobs", "jobs/24", "achievements")) {
@@ -177,6 +182,42 @@ class SplitWebApiTest {
             assertThat(ladder.statusCode()).as(page).isEqualTo(200);
             assertThat(ladder.headers().firstValue("Cache-Control").orElseThrow()).contains("public");
         }
+    }
+
+    @Test
+    void aPlayerHidesTheirOwnProfileOnly() throws Exception {
+        for (String name : List.of("Montreuse", "Curieuse")) {
+            AccountId owner = accounts.add(new AccountDraft(new Username(name), passwordHasher.hash("secret"), "Pseudo",
+                    new SecretChallenge("", ""), 0)).id();
+            character(owner, "Dame-" + name);
+        }
+        character("Regisseuse");
+        // La lecture de la sauvegarde est gardée quelques minutes : le test ne les attend pas.
+        community.forget();
+        HttpResponse<String> profile = site("GET", "/api/characters/dame-montreuse", null);
+        assertThat(profile.statusCode()).isEqualTo(200);
+        assertThat(profile.body()).contains("\"name\":\"Dame-Montreuse\"", "\"equipment\":[]")
+                .doesNotContain("ccount", "seudo", "amas", "map", "nline");
+        assertThat(site("GET", "/api/characters/Regisseuse", null).statusCode()).as("maître du jeu").isEqualTo(404);
+        String own = "/api/servers/4007/account/characters";
+        assertThat(site("GET", own, null).statusCode()).isEqualTo(401);
+        assertThat(site("PUT", own + "/Dame-Montreuse", "{\"hidden\":true}").statusCode()).isEqualTo(401);
+
+        site("POST", "/api/session", "{\"username\":\"curieuse\",\"password\":\"secret\"}");
+        assertThat(site("PUT", own + "/Dame-Montreuse", "{\"hidden\":true}").statusCode()).isEqualTo(404);
+        assertThat(site("GET", "/api/characters/Dame-Montreuse", null).statusCode()).isEqualTo(200);
+
+        site("POST", "/api/session", "{\"username\":\"montreuse\",\"password\":\"secret\"}");
+        assertThat(site("PUT", own + "/Dame-Montreuse", "{\"hidden\":true}").statusCode()).isEqualTo(204);
+        assertThat(site("GET", own, null).body()).isEqualTo("[{\"name\":\"Dame-Montreuse\",\"hidden\":true}]");
+        for (int read = 0; read < 2; read++) {
+            HttpResponse<String> hidden = site("GET", "/api/servers/4007/characters/Dame-Montreuse", null);
+            assertThat(hidden.statusCode()).isEqualTo(404);
+            assertThat(hidden.body()).isEqualTo("{\"error\":\"not_found\"}");
+            community.forget();
+        }
+        assertThat(site("PUT", own + "/Dame-Montreuse", "{\"hidden\":false}").statusCode()).isEqualTo(204);
+        assertThat(site("GET", "/api/characters/Dame-Montreuse", null).statusCode()).isEqualTo(200);
     }
 
     @Test

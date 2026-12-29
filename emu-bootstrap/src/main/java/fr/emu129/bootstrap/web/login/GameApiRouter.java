@@ -28,7 +28,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Le site n'a qu'une adresse, celle du serveur de connexion. Ce qui relève du jeu (personnages, guildes,
- * encyclopédie, classements) part vers le serveur de jeu : celui de ce processus, ou un autre par {@link GameApiRelay}.
+ * encyclopédie, classements, pages des joueurs) part vers le serveur de jeu : celui de ce processus, ou un autre par
+ * {@link GameApiRelay}.
  * {@code /api/servers/{id}/…} nomme le serveur de jeu ; sans ce préfixe, c'est le premier.
  */
 @Component
@@ -36,8 +37,10 @@ class GameApiRouter extends OncePerRequestFilter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GameApiRouter.class);
     private static final String ADMINISTRATION = "admin/";
+    private static final String OWN_ACCOUNT = "account/";
     private static final Pattern GAME_PATH = Pattern.compile(
-            "/api/(?:servers/(\\d{1,9})/)?((?:admin/characters|admin/guilds|encyclopedia|ladder)(?:/.*)?)");
+            "/api/(?:servers/(\\d{1,9})/)?((?:admin/characters|admin/guilds|account/characters|characters|"
+                    + "encyclopedia|ladder)(?:/.*)?)");
 
     private final CurrentAccount currentAccount;
     private final int firstServer;
@@ -83,21 +86,22 @@ class GameApiRouter extends OncePerRequestFilter {
 
     private void relay(GameApiRelay gameServer, HttpServletRequest request, HttpServletResponse response,
                        String resource) throws IOException {
-        Optional<AccountId> gameMaster = Optional.empty();
-        if (resource.startsWith(ADMINISTRATION)) {
+        Optional<AccountId> signedIn = Optional.empty();
+        boolean administration = resource.startsWith(ADMINISTRATION);
+        if (administration || resource.startsWith(OWN_ACCOUNT)) {
             Optional<Account> account = currentAccount.resolve(request);
             if (account.isEmpty()) {
                 refuse(response, HttpStatus.UNAUTHORIZED, "not_logged_in");
                 return;
             }
-            if (!account.get().isGameMaster()) {
+            if (administration && !account.get().isGameMaster()) {
                 refuse(response, HttpStatus.FORBIDDEN, "not_game_master");
                 return;
             }
-            gameMaster = account.map(Account::id);
+            signedIn = account.map(Account::id);
         }
         try {
-            gameServer.forward(request, response, "/api/" + resource, gameMaster);
+            gameServer.forward(request, response, "/api/" + resource, signedIn);
         } catch (IllegalArgumentException malformed) {
             refuse(response, HttpStatus.BAD_REQUEST, "invalid_request");
         } catch (IOException unreachable) {

@@ -135,18 +135,20 @@ public record EmuProperties(
      * Position, niveau et kamas de départ des nouveaux personnages.
      *
      * @param spellPointsPerLevel points de sorts gagnés à chaque niveau (1 : comme en 1.29, 0 : aucun)
-     * @param incarnamMapId  carte où les statues des temples de classe envoient les débutants
+     * @param startMapId  carte de départ commune à toutes les classes ; 0 : chacune à sa statue d'Incarnam
+     * @param startCellId cellule de départ sur cette carte
+     * @param incarnamMapId  carte où les statues de classe envoient les débutants ; 0 : à la statue de leur classe
      * @param incarnamCellId cellule d'arrivée sur cette carte
      */
     public record Characters(
             @Min(1) @Max(20) @DefaultValue("5") int maxPerAccount,
-            @Min(0) @DefaultValue("10298") int startMapId,
-            @Min(0) @DefaultValue("314") int startCellId,
+            @Min(0) @DefaultValue("0") int startMapId,
+            @Min(0) @DefaultValue("0") int startCellId,
             @Min(1) @Max(200) @DefaultValue("1") int startLevel,
             @Min(0) @DefaultValue("0") long startKamas,
             @Min(0) @DefaultValue("1") int spellPointsPerLevel,
-            @Min(0) @DefaultValue("10298") int incarnamMapId,
-            @Min(0) @DefaultValue("314") int incarnamCellId) {
+            @Min(0) @DefaultValue("0") int incarnamMapId,
+            @Min(0) @DefaultValue("0") int incarnamCellId) {
     }
 
     /** Compte créé au premier lancement, quand la base ne contient encore aucun compte. */

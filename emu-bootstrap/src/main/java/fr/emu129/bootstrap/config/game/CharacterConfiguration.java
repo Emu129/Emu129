@@ -12,6 +12,7 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterCountStore;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ClassStatueRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketRedeemer;
@@ -35,6 +36,7 @@ import fr.emu129.application.service.character.AdministerCharactersService;
 import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.CharacterCounts;
+import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
@@ -102,9 +104,9 @@ class CharacterConfiguration {
 
     @Bean
     CreateCharacterService createCharacterService(CharacterRepository characters, DomainEventPublisher events,
-                                                  ServerRules rules, ExperienceRepository experience,
-                                                  CharacterCounts counts) {
-        return new CreateCharacterService(characters, events, rules.characters(), experience, counts);
+                                                  ServerRules rules, ClassPlaces places,
+                                                  ExperienceRepository experience, CharacterCounts counts) {
+        return new CreateCharacterService(characters, events, rules.characters(), places::start, experience, counts);
     }
 
     @Bean
@@ -157,12 +159,12 @@ class CharacterConfiguration {
     @Bean
     EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
-                                      CharacterRepository characters, ServerRules rules,
+                                      CharacterRepository characters, ClassPlaces places,
                                       Titles titles, GuildService guilds,
                                       IntroductionRepository introductions, Incarnations incarnations,
                                       MonsterCurses curses) {
         EnterGameService service = new EnterGameService(maps, inventories, presence, events, characters,
-                rules.characters().startingConditions().position(), titles::shown, guilds::identityOf,
+                places::start, titles::shown, guilds::identityOf,
                 introductions);
         service.showLooksWith(id -> curses.appearanceOf(id, incarnations.appearanceOf(id)));
         return service;
@@ -207,8 +209,13 @@ class CharacterConfiguration {
     }
 
     @Bean
-    SavePoints savePoints(CharacterRepository characters, ServerRules rules) {
-        return new SavePoints(characters, rules.characters().startingConditions().position());
+    ClassPlaces classPlaces(ClassStatueRepository statues, ServerRules rules) {
+        return new ClassPlaces(statues.findAll(), rules.characters().sameStart(), rules.sameIncarnam());
+    }
+
+    @Bean
+    SavePoints savePoints(CharacterRepository characters, ClassPlaces places) {
+        return new SavePoints(characters, places::start);
     }
 
     @Bean

@@ -1,0 +1,13 @@
+# Les questions des étages d'énigme, toutes inventées, dans l'ordre. answers : les réponses proposées ; right : le rang de la
+# bonne, à partir de 1. Une mauvaise réponse renvoie au hall : l'étage reste ouvert, on recommence.
+floor;step;answers;right;question
+4;1;À gauche|Au milieu|À droite;2;Trois trous, un seul sans pics, et une seule pancarte qui dit vrai. À gauche : « Je suis sans pics. » Au milieu : « J'ai des pics. » À droite : « Le trou de gauche a des pics. » Où sautes-tu ?
+4;2;Le rouge|Le bleu|Le vert|Le jaune;1;Quatre trous, un seul sans pics, et cette fois une seule pancarte qui ment. Rouge : « Le bon trou est le bleu ou le vert. » Bleu : « J'ai des pics. » Vert : « J'ai des pics. » Jaune : « Le bon trou est le rouge. »
+4;3;Le 1|Le 2|Le 3|Le 4|Le 5;2;Cinq trous en ligne, de 1 à 5. Celui sans pics n'est ni au bord, ni au milieu. Et si tu additionnes les numéros de ses deux voisins, tu trouves moins de six.
+7;1;La première|La quatrième|La sixième|La septième;3;Sept dalles en ligne. J'ai piégé la première, puis une sur trois. Laquelle est sûre ?
+7;2;Le fer|Le bronze|Le cuivre|L'or;3;Quatre leviers. Le bon n'est ni le plus court, ni le plus long, et il n'est pas coincé. Le fer est le plus court, l'or le plus long, et le bronze est coincé.
+7;3;Dix|Douze|Dix-huit|Vingt-quatre;2;Une scie passe toutes les quatre secondes, une flèche toutes les six. Elles viennent de passer ensemble. Dans combien de secondes repasseront-elles ensemble pour la première fois ?
+19;1;Le rouge|Le bleu|Le vert|Le jaune;3;Le chemin sans pics, une seule fois : rouge, bleu, vert, bleu, jaune, rouge, bleu. C'est retenu ? Alors dis-moi : quel est le troisième trou ?
+19;2;Le rouge|Le bleu|Le vert|Le jaune;4;Bien. Et le cinquième ?
+19;3;Une fois|Deux fois|Trois fois|Quatre fois;3;Combien de fois sautes-tu dans le bleu ?
+19;4;Le rouge|Le bleu|Le vert|Le jaune;1;Et juste avant le dernier trou ?

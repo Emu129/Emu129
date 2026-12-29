@@ -2,6 +2,7 @@ package fr.emu129.application.service.character;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 import fr.emu129.application.port.in.character.CreateCharacterCommand;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
@@ -21,20 +22,25 @@ import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.StartingConditions;
+import fr.emu129.domain.world.MapPosition;
 
 public final class CreateCharacterService implements CreateCharacterUseCase {
 
     private final CharacterRepository characters;
     private final DomainEventPublisher events;
     private final CharacterRules rules;
+    private final Function<Breed, MapPosition> starts;
     private final ExperienceRepository experience;
     private final CharacterCounts counts;
 
+    /** @param starts où commence chaque classe */
     public CreateCharacterService(CharacterRepository characters, DomainEventPublisher events, CharacterRules rules,
-                                  ExperienceRepository experience, CharacterCounts counts) {
+                                  Function<Breed, MapPosition> starts, ExperienceRepository experience,
+                                  CharacterCounts counts) {
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
         this.rules = Objects.requireNonNull(rules, "rules");
+        this.starts = Objects.requireNonNull(starts, "starts");
         this.experience = Objects.requireNonNull(experience, "experience");
         this.counts = Objects.requireNonNull(counts, "counts");
     }
@@ -59,7 +65,8 @@ public final class CreateCharacterService implements CreateCharacterUseCase {
         }
 
         CharacterCreating creating = events.publish(new CharacterCreating(
-                command.accountId(), name.get(), breed.get(), gender.get(), rules.startingConditions()));
+                command.accountId(), name.get(), breed.get(), gender.get(),
+                new StartingConditions(starts.apply(breed.get()), rules.startLevel(), rules.startKamas())));
         if (creating.isVetoed()) {
             return new CreateCharacterResult.Vetoed(creating.vetoReason());
         }

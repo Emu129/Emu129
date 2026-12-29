@@ -29,6 +29,7 @@ import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.ZaapiRepository;
+import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.TrashBins;
@@ -186,11 +187,11 @@ class WorldConfiguration {
                                                             FightService fights, Gates gates, MovingMaze maze,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
                                                             Inventories inventories, KnownEmotes emotes,
-                                                            Shrines shrines) {
+                                                            Shrines shrines, ClassPlaces places) {
         UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
                 lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
-                rules.incarnam(),
+                places::incarnam,
                 Optional.of(jobs), Optional.of(exchanges),
                 Optional.of(new ResourceProtectors(jobs.catalog(),
                         (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),

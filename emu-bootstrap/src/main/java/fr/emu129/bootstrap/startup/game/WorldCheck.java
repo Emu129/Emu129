@@ -16,6 +16,7 @@ import fr.emu129.application.port.in.world.ClientMapsSynchronization;
 import fr.emu129.application.port.in.world.SynchronizeClientMapsUseCase;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.service.rules.ServerRules;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Avant l'ouverture des serveurs : la base monde est déjà remplie par ses migrations ; on l'aligne sur
@@ -41,15 +42,12 @@ class WorldCheck implements SmartInitializingSingleton {
     public void afterSingletonsInstantiated() {
         LOGGER.info("World database: {} maps", maps.count());
         synchronizeWithClient();
-        int startMap = rules.characters().startingConditions().position().mapId();
-        if (maps.findById(startMap).isEmpty()) {
-            LOGGER.warn("Start map {} (emu.characters.start-map-id) is not in the world database",
-                    startMap);
-        }
-        if (maps.findById(rules.incarnam().mapId()).isEmpty()) {
-            LOGGER.warn("Incarnam map {} (emu.characters.incarnam-map-id) is not in the world database",
-                    rules.incarnam().mapId());
-        }
+        rules.characters().sameStart().map(MapPosition::mapId).filter(map -> maps.findById(map).isEmpty())
+                .ifPresent(map -> LOGGER.warn(
+                        "Start map {} (emu.characters.start-map-id) is not in the world database", map));
+        rules.sameIncarnam().map(MapPosition::mapId).filter(map -> maps.findById(map).isEmpty())
+                .ifPresent(map -> LOGGER.warn(
+                        "Incarnam map {} (emu.characters.incarnam-map-id) is not in the world database", map));
     }
 
     private void synchronizeWithClient() {

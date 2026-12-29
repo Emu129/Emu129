@@ -38,6 +38,19 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le joueur est envoyé au pied de la statue de sa classe. */
+    record GoToClassStatue(Place place) implements AnswerAction {
+
+        public enum Place {
+            INCARNAM,
+            ASTRUB
+        }
+
+        public GoToClassStatue {
+            Objects.requireNonNull(place, "place");
+        }
+    }
+
     /** Le dialogue se ferme. */
     record EndDialog() implements AnswerAction {
     }

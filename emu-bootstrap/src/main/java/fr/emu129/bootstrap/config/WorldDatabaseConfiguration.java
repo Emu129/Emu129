@@ -58,6 +58,8 @@ class WorldDatabaseConfiguration {
                 .locations("classpath:db/world")
                 // Deux chantiers parallèles peuvent livrer leurs migrations dans le désordre.
                 .outOfOrder(true)
+                // Retour arrière : la base garde les migrations de la version retirée.
+                .ignoreMigrationPatterns("*:future", "*:missing")
                 .load();
     }
 

@@ -14,4 +14,7 @@ public interface DungeonRepository {
 
     /** La salle de donjon de cette carte ; vide si la carte n'en est pas une. */
     Optional<DungeonRoom> findRoom(int mapId);
+
+    /** La carte est dans un donjon, même si une victoire n'y mène pas à la salle suivante (labyrinthe, antre du gardien). */
+    boolean isInDungeon(int mapId);
 }

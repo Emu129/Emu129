@@ -2,12 +2,17 @@ package fr.emu129.domain.character;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Les sorts connus d'un personnage, leur niveau et leur place dans la barre. Immuable. */
 public final class Spellbook {
@@ -156,6 +161,37 @@ public final class Spellbook {
         return Optional.of(replace(slot -> slot.position() == position
                 ? new SpellSlot(slot.spellId(), slot.level(), SpellSlot.NOT_IN_BAR)
                 : slot));
+    }
+
+    /**
+     * Range ces sorts, et eux seuls, dans la barre ; ceux qu'il ne connaît pas sont ignorés.
+     *
+     * @param spellsByCell le sort de chaque case
+     */
+    public Spellbook withBar(Map<Integer, Integer> spellsByCell) {
+        Map<Integer, Integer> cells = new HashMap<>();
+        spellsByCell.entrySet().stream().filter(entry -> entry.getKey() >= 1 && entry.getKey() <= BAR_SIZE)
+                .sorted(Map.Entry.comparingByKey()).forEach(entry -> cells.putIfAbsent(entry.getValue(), entry.getKey()));
+        return replace(slot -> new SpellSlot(slot.spellId(), slot.level(),
+                cells.getOrDefault(slot.spellId(), SpellSlot.NOT_IN_BAR)));
+    }
+
+    /**
+     * Réduit la barre à ses premières cases. Un sort qui doit y rester et n'y est pas reprend la première case libre, ou
+     * la dernière case d'un sort qui peut en sortir.
+     *
+     * @param pinned les sorts qui ne quittent jamais la barre, moins nombreux que ses cases
+     */
+    public Spellbook keptInBar(int cells, Set<Integer> pinned) {
+        NavigableMap<Integer, Integer> bar = new TreeMap<>();
+        slots.stream().filter(slot -> slot.position() != SpellSlot.NOT_IN_BAR && slot.position() <= cells)
+                .forEach(slot -> bar.put(slot.position(), slot.spellId()));
+        slots.stream().map(SpellSlot::spellId).filter(spell -> pinned.contains(spell) && !bar.containsValue(spell))
+                .forEach(spell -> IntStream.rangeClosed(1, cells).filter(cell -> !bar.containsKey(cell)).boxed().findFirst()
+                        .or(() -> bar.descendingMap().entrySet().stream()
+                                .filter(entry -> !pinned.contains(entry.getValue())).map(Map.Entry::getKey).findFirst())
+                        .ifPresent(cell -> bar.put(cell, spell)));
+        return withBar(bar);
     }
 
     private Spellbook replace(UnaryOperator<SpellSlot> change) {

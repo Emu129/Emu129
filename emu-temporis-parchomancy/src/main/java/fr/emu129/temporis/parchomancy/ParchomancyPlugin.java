@@ -2,6 +2,7 @@ package fr.emu129.temporis.parchomancy;
 
 import java.util.Map;
 
+import fr.emu129.domain.character.PlayerEnteredGame;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.temporis.common.SeasonChannel;
@@ -41,7 +42,7 @@ public final class ParchomancyPlugin implements GamePlugin {
 
     @Override
     public void install(PluginContext context) {
-        SeasonChannel.open(context, EPISODE, Map.of());
+        SeasonChannel channel = SeasonChannel.open(context, EPISODE, Map.of());
         ClassSpells spells = ClassSpells.read();
         spells.byBreed().forEach(context.spells()::replaceSpellsOf);
         spells.triggered().forEach(context.spells()::add);
@@ -50,5 +51,10 @@ public final class ParchomancyPlugin implements GamePlugin {
         new LostPages(scrolls).install(context.monsters(), context.settings());
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
         ChallengeTower.read().install(context.world());
+
+        context.spells().limitFightsToBar(SpellDecks.CELLS);
+        SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);
+        context.events().subscribe(PlayerEnteredGame.class, event -> decks.show(event.character().id()));
+        channel.receive(decks::received);
     }
 }

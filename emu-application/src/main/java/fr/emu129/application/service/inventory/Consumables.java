@@ -462,8 +462,7 @@ public final class Consumables {
     private void learnSpell(CharacterId id, int spellId) {
         Spellbook before = spellbooks.load(id);
         int level = levelOf(before, spellId) + 1;
-        Spellbook after = before.teach(spellId, level);
-        spellbooks.save(id, after);
+        Spellbook after = spellbooks.save(id, before.teach(spellId, level));
         notify(id, new CharacterNotification.SpellsChanged(spellbooks.shown(id, after)));
         notify(id, level == 1 ? new CharacterNotification.SpellLearned(spellId)
                 : new ChatNotification.Information("Ce parchemin fait passer ton sort au niveau " + level + "."));

@@ -306,6 +306,32 @@ class SeveralGameServersTest {
                 .params(Long.valueOf(player.id()), item).query(Long.class).single();
     }
 
+    /** EMU129-299 : un deck se remplit, se renomme et se retrouve après une reconnexion ; le combat n'a que ses sorts. */
+    @Test
+    void eachDeckOfTheSeasonIsKept() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        AccountId account = account("deckeur");
+        try (TestPlayer player = play(heroic, account, "Deckeur")) {
+            player.spell(20200, 1).spell(20201, 1);
+            player.client().send("YT2|sqm0|20200|14");
+            assertThat(readUntilPrefix(player.client(), "SL")).contains("20200~1~o");
+            assertThat(readUntilPrefix(player.client(), "YT2|sqm")).isEqualTo("YT2|sqm0|20200,14,0");
+            player.client().send("YT2|sqe1|Glace");
+            assertThat(readUntilPrefix(player.client(), "YT2|sqe")).isEqualTo("YT2|sqeK1|Glace");
+            player.client().send("YT2|sql1");
+            assertThat(readUntilPrefix(player.client(), "YT2|sqc")).startsWith("YT2|sqc1~0|Deck 1|")
+                    .contains("20200,14,0", "~1|Glace|");
+        }
+        try (FakeClient back = join(heroic, account)) {
+            back.send("AL");
+            back.send("AS" + readUntilPrefix(back, "ALK").split("\\|")[2].split(";")[0]);
+            back.send("GC1");
+            assertThat(readUntilPrefix(back, "YT2|sqc")).startsWith("YT2|sqc1~0|Deck 1|")
+                    .contains("20200,14,0", "~1|Glace|");
+        }
+    }
+
     /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */
     @Test
     void everyPlaceOfTheTowerCanBeReached() {

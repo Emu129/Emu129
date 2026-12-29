@@ -14,8 +14,10 @@ import org.springframework.stereotype.Component;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.out.ModuleDataRepository;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.character.SpellBars;
 import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionSpells;
@@ -23,6 +25,7 @@ import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.monster.MonsterGradeStats;
@@ -43,6 +46,7 @@ import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
+import fr.emu129.plugin.api.PluginStorage;
 import fr.emu129.plugin.api.PluginWorld;
 
 /** Découvre les plugins présents et installe ceux listés dans {@code emu.plugins.enabled}. */
@@ -58,17 +62,20 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final PluginSpells spells;
     private final PluginMonsters monsters;
     private final PluginWorld world;
+    private final ModuleDataRepository moduleData;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
                     ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
-                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld) {
+                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, SpellBars spellBars,
+                    ModuleDataRepository moduleData) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
         this.packets = packetsOf(extensionPackets);
-        this.spells = spellsOf(extensionSpells);
+        this.spells = spellsOf(extensionSpells, spellBars);
         this.monsters = monstersOf(extensionMonsters);
         this.world = worldOf(extensionWorld);
+        this.moduleData = moduleData;
     }
 
     @Override
@@ -99,7 +106,7 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
-    private static PluginSpells spellsOf(ExtensionSpells extensionSpells) {
+    private static PluginSpells spellsOf(ExtensionSpells extensionSpells, SpellBars spellBars) {
         return new PluginSpells() {
             @Override
             public void add(Spell spell) {
@@ -109,6 +116,21 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void replaceSpellsOf(Breed breed, List<Spell> replaced) {
                 extensionSpells.replaceSpellsOf(breed, replaced);
+            }
+
+            @Override
+            public void limitFightsToBar(int cells) {
+                extensionSpells.limitFightsToBar(cells);
+            }
+
+            @Override
+            public Spellbook spellbookOf(CharacterId character) {
+                return spellBars.of(character);
+            }
+
+            @Override
+            public boolean arrangeBar(CharacterId character, Map<Integer, Integer> spellsByCell) {
+                return spellBars.arrange(character, spellsByCell);
             }
         };
     }
@@ -166,7 +188,27 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
+    private PluginStorage storageOf(String module) {
+        return new PluginStorage() {
+            @Override
+            public Map<String, String> of(CharacterId character) {
+                return moduleData.find(character, module);
+            }
+
+            @Override
+            public void put(CharacterId character, String name, String value) {
+                moduleData.save(character, module, name, value);
+            }
+
+            @Override
+            public void remove(CharacterId character, String name) {
+                moduleData.delete(character, module, name);
+            }
+        };
+    }
+
     private void install(GamePlugin plugin) {
+        PluginStorage storage = storageOf(plugin.id());
         Map<String, String> settings = properties.plugins().settings().getOrDefault(plugin.id(), Map.of());
         PluginSettings pluginSettings = new PluginSettings(settings);
         plugin.install(new PluginContext() {
@@ -198,6 +240,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginWorld world() {
                 return world;
+            }
+
+            @Override
+            public PluginStorage storage() {
+                return storage;
             }
 
             @Override

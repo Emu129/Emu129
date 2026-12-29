@@ -73,6 +73,7 @@ class JdbcRepositoriesTest {
     private JdbcAccountConnectionStore accountConnections;
     private JdbcGuildRepository guilds;
     private JdbcKnownZaapRepository knownZaaps;
+    private JdbcModuleDataRepository modules;
 
     @BeforeEach
     void migrateDatabase() {
@@ -93,6 +94,7 @@ class JdbcRepositoriesTest {
         accountConnections = new JdbcAccountConnectionStore(jdbc);
         guilds = new JdbcGuildRepository(jdbc);
         knownZaaps = new JdbcKnownZaapRepository(jdbc);
+        modules = new JdbcModuleDataRepository(jdbc);
     }
 
     private Account anAccount() {
@@ -409,5 +411,21 @@ class JdbcRepositoriesTest {
         assertThat(guilds.members(founded.id())).as("a deleted character leaves his guild").isEmpty();
         guilds.removeEmpty();
         assertThat(guilds.find(founded.id())).isEmpty();
+    }
+
+    @Test
+    void eachModuleKeepsItsOwnValuesOfACharacter() {
+        CharacterId owner = characters.add(aCharacter(anAccount(), "Module")).id();
+        assertThat(modules.find(owner, "season")).isEmpty();
+
+        modules.save(owner, "season", "deck.0.name", "Feu");
+        modules.save(owner, "season", "deck.0.name", "Glace");
+        modules.save(owner, "season", "deck.1.name", "Terre");
+        modules.save(owner, "other", "deck.0.name", "Ailleurs");
+        assertThat(modules.find(owner, "season")).isEqualTo(Map.of("deck.0.name", "Glace", "deck.1.name", "Terre"));
+
+        modules.delete(owner, "season", "deck.1.name");
+        assertThat(modules.find(owner, "season")).containsOnlyKeys("deck.0.name");
+        assertThat(modules.find(owner, "other")).containsEntry("deck.0.name", "Ailleurs");
     }
 }

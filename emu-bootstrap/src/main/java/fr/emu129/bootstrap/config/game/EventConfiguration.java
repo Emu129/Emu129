@@ -5,12 +5,15 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase;
+import fr.emu129.application.port.out.EventGuideSource;
 import fr.emu129.application.port.out.EventRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.event.EventCalendarService;
 import fr.emu129.application.service.event.EventMonsters;
 import fr.emu129.application.service.event.EventNpcs;
 import fr.emu129.application.service.event.EventWanderers;
@@ -42,6 +45,12 @@ class EventConfiguration {
         WorldEvents events = new WorldEvents(rules.events(), clock, scheduler);
         events.watch();
         return events;
+    }
+
+    @Bean
+    EventCalendarService eventCalendarService(WorldEvents events, EventGuideSource source,
+                                              BrowseEncyclopediaUseCase encyclopedia) {
+        return new EventCalendarService(events, source, encyclopedia);
     }
 
     @Bean

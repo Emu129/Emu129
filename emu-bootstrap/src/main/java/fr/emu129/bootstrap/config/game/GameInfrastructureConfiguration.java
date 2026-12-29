@@ -32,6 +32,7 @@ import fr.emu129.infrastructure.persistence.JdbcEmoteRepository;
 import fr.emu129.infrastructure.persistence.JdbcCommunitySource;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
+import fr.emu129.infrastructure.persistence.JdbcEventGuideSource;
 import fr.emu129.infrastructure.persistence.JdbcEventRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcGateRepository;
@@ -218,6 +219,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcEventRepository eventRepository(WorldDatabase world) {
         return new JdbcEventRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcEventGuideSource eventGuideSource(WorldDatabase world) {
+        return new JdbcEventGuideSource(world.jdbc());
     }
 
     @Bean

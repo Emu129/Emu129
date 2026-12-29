@@ -232,6 +232,14 @@ class SplitWebApiTest {
     }
 
     @Test
+    void anyoneReadsTheEventsOfAServer() throws Exception {
+        HttpResponse<String> events = site("GET", "/api/servers/4007/events", null);
+        assertThat(events.statusCode()).isEqualTo(200);
+        assertThat(events.body()).contains("\"key\":\"christmas\"", "\"name\":\"Nowel\"", "Félix Nowel")
+                .containsPattern("\"from\":\"\\d{4}-12-01\",\"until\":\"\\d{4}-01-06\"");
+    }
+
+    @Test
     void anyoneReadsTheListOfServers() throws Exception {
         HttpResponse<String> servers = site("GET", "/api/servers", null);
         assertThat(servers.statusCode()).isEqualTo(200);

@@ -741,6 +741,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `GET /api/encyclopedia/items?q=&type=&minLevel=&maxLevel=&page=`, `…/items/{id}`,
   `GET /api/encyclopedia/sets?q=&page=`, `…/sets/{id}`,
   `GET /api/encyclopedia/dungeons?q=&page=`, `…/dungeons/{id}` (50 résultats par page).
+- Événements : `GET /api/events` donne ceux en cours puis les prochains, avec leurs dates et ce qu'on y trouve. Un
+  événement coupé (`mode: off` ou commande en jeu) n'y est plus, un événement forcé n'a pas de dates.
 - Panel admin : avec un compte maître du jeu, **Ctrl + clic** sur un personnage (ou son nom dans le
   tchat), ou **Maj + clic** sur le tien, ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
   téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix

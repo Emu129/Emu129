@@ -31,6 +31,11 @@ public final class Dungeons {
         return dungeons.findRoom(mapId).isPresent();
     }
 
+    /** La carte est dans un donjon, qu'une victoire y mène ailleurs ou non. */
+    public boolean contains(int mapId) {
+        return dungeons.isInDungeon(mapId);
+    }
+
     /**
      * Où mène une victoire contre les monstres de cette carte. Tirée une fois par combat : tous les vainqueurs
      * arrivent dans la même salle, même dans un labyrinthe.

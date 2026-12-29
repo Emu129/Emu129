@@ -12,7 +12,7 @@ import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.DungeonRoom;
 import fr.emu129.domain.world.MapPosition;
 
-/** Donjons de la base monde (tables dungeons et dungeon_rooms). */
+/** Donjons de la base monde (tables dungeons, dungeon_rooms et dungeon_maps). */
 public final class JdbcDungeonRepository implements DungeonRepository {
 
     private final JdbcTemplate jdbc;
@@ -41,5 +41,10 @@ public final class JdbcDungeonRepository implements DungeonRepository {
                 (row, rowNumber) -> new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id")),
                 mapId);
         return nextRooms.isEmpty() ? Optional.empty() : Optional.of(new DungeonRoom(mapId, nextRooms));
+    }
+
+    @Override
+    public boolean isInDungeon(int mapId) {
+        return !jdbc.queryForList("SELECT map_id FROM dungeon_maps WHERE map_id = ?", Integer.class, mapId).isEmpty();
     }
 }

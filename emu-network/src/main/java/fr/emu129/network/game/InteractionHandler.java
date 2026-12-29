@@ -37,8 +37,6 @@ final class InteractionHandler implements RequestHandler {
     static final String JOB_REQUIRED_MESSAGE_ID = "0209";
     /** « Vous devez équiper votre outil pour cette action. » */
     static final String TOOL_REQUIRED_MESSAGE_ID = "0210";
-    /** « Incarnam ne vous est plus accessible désormais… » : statue de classe au-delà du niveau 15. */
-    static final String INCARNAM_CLOSED_MESSAGE_ID = "1127";
 
     private final MessageSink sink;
     private final GameUseCases useCases;
@@ -145,7 +143,6 @@ final class InteractionHandler implements RequestHandler {
                 switch (refused.reason()) {
                     case JOB_REQUIRED -> sink.send(new ChatResponse.InfoMessage(JOB_REQUIRED_MESSAGE_ID, ""));
                     case TOOL_REQUIRED -> sink.send(new ChatResponse.InfoMessage(TOOL_REQUIRED_MESSAGE_ID, ""));
-                    case INCARNAM_CLOSED -> sink.send(new ChatResponse.InfoMessage(INCARNAM_CLOSED_MESSAGE_ID, ""));
                     default -> {
                         // Rien à dire au joueur : le client ne propose pas ces actions.
                     }

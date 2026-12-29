@@ -29,7 +29,7 @@ import fr.emu129.domain.world.Orientation;
 
 class ModeratorMessagesTest {
 
-    private static final String USAGE = "Usage : !mp &lt;personnage&gt; &lt;message&gt;";
+    private static final String USAGE = "Usage : /wa &lt;personnage&gt; &lt;message&gt;";
 
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -64,9 +64,15 @@ class ModeratorMessagesTest {
     }
 
     @Test
+    void theHelpNamesTheCommandOfTheClient() {
+        assertThat(say(moderator, "!help")).contains("/wa &lt;personnage&gt; &lt;message&gt; : "
+                + "écrire en rouge à un joueur, au nom de la modération");
+    }
+
+    @Test
     void aPlayerCannotWriteInTheNameOfTheModeration() {
         assertThat(commands.run(player.id(), "!mp Joueur Bonjour")).as("stays a chat message").isEmpty();
-        assertThat(say(player, "!help")).noneMatch(line -> line.contains("!mp"));
+        assertThat(say(player, "!help")).noneMatch(line -> line.contains("/wa"));
         assertThat(inbox.received()).isEmpty();
     }
 

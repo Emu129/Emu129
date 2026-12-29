@@ -11,3 +11,12 @@ floor;step;answers;right;question
 19;2;Le rouge|Le bleu|Le vert|Le jaune;4;Bien. Et le cinquième ?
 19;3;Une fois|Deux fois|Trois fois|Quatre fois;3;Combien de fois sautes-tu dans le bleu ?
 19;4;Le rouge|Le bleu|Le vert|Le jaune;1;Et juste avant le dernier trou ?
+27;1;Trente-six|Quarante-deux|Quarante-huit|Cinquante-quatre;4;Combien font six fois neuf ?
+27;2;Cinq|Six|Sept|Huit;2;Et par combien faut-il multiplier sept pour trouver quarante-deux ?
+27;3;Vingt|Vingt et un|Vingt-deux|Quarante-deux;2;La tour a quarante-deux étages. Tu en montes la moitié. Combien t'en reste-t-il ?
+35;1;Une|Deux|Trois|Quatre;2;Neuf couronnes. Huit sont en or, la neuvième est fausse et plus légère. Combien de pesées suffisent, sur une balance à deux plateaux, pour être sûr de la trouver ?
+35;2;Un kilo|Deux kilos|Trois kilos|Quatre kilos;2;Une couronne pèse un kilo, plus la moitié de son poids. Combien pèse-t-elle ?
+35;3;Le roi|La reine|Le prince|Le bouffon;4;Le roi porte plus lourd que la reine, la reine plus lourd que le prince, et le bouffon plus lourd que le roi. Qui a mal à la nuque ?
+42;1;Une fois|Deux fois|Onze fois|Vingt-quatre fois;2;Combien de fois par jour la petite aiguille d'une horloge fait-elle le tour du cadran ?
+42;2;Hier|Aujourd'hui|Demain|Jamais;3;J'arrive toujours, et je ne suis jamais là. Qui suis-je ?
+42;3;Le temps|Le feu|Le roi|La faim;1;Je mange la pierre, le fer et les rois, et je n'ai jamais fini mon repas. Qui suis-je ? Réponds bien, et prépare tes armes.

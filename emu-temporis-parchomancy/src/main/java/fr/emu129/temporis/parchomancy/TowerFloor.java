@@ -85,11 +85,11 @@ record TowerFloor(int number, String name, MapPosition arrival, MapPosition guar
         return KEYS + floor;
     }
 
-    /** Ce que propose le Maître des Clés : ouvrir l'étage avec sa clé, puis y retourner. */
+    /** Ce que propose le Maître des Clés : ouvrir l'étage avec sa clé, puis y retourner tant qu'il n'est pas vaincu. */
     Map<Integer, ItemConditions> offers() {
         Map<Integer, ItemConditions> offers = new LinkedHashMap<>();
         offers.put(OPEN + number, ItemConditions.parse("PO=%1$d&Qa!%1$d&Qf!%1$d".formatted(id())));
-        offers.put(RETURN + number, ItemConditions.parse("Qa=%1$d|Qf=%1$d".formatted(id())));
+        offers.put(RETURN + number, ItemConditions.parse("Qa=" + id()));
         return offers;
     }
 

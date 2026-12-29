@@ -85,8 +85,11 @@ final class ChatNotificationTranslator {
         return "<b><a href='asfunction:onHref,ShowPlayerPopupMenu," + name + "'>" + name + "</a></b>";
     }
 
-    /** « ; », « ~ » et « | » séparent les messages et leurs paramètres : le client couperait le texte. */
+    /**
+     * « ; », « ~ » et « | » séparent les messages et leurs paramètres : le client couperait le texte. Il envoie les
+     * chevrons sous la forme « &amp;lt; », dont le point-virgule compte aussi.
+     */
     private static String asParameter(String text) {
-        return text.replace(';', ',').replace('~', '-').replace('|', '/');
+        return text.replace("&lt;", "‹").replace("&gt;", "›").replace(';', ',').replace('~', '-').replace('|', '/');
     }
 }

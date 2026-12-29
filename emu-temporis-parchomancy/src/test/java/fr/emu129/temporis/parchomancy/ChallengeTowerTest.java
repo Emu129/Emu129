@@ -32,6 +32,7 @@ import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -239,13 +240,36 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(8).allSatisfy((boss, grades) -> {
+        assertThat(TowerBosses.read()).hasSize(25).allSatisfy((boss, grades) -> {
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
             assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
         });
         assertThat(TowerBosses.texts()).contains("n: \"Bouftoutou\"").contains("n: \"Bull Angry\"")
                 .contains("n: \"Intimimicro\"").contains("n: \"Intimimicrok\"");
+    }
+
+    @Test
+    void theOfficialMonstersKeepTheirResistancesAndColors() {
+        Map<String, Resistances> resistances = new HashMap<>();
+        TowerBosses.read().forEach((boss, grades) -> resistances.put(boss.name(), grades.getFirst().resistances()));
+
+        assertThat(resistances).containsEntry("Parchomancien Ignis", new Resistances(20, 20, 90, -10, 20, 245, 225))
+                .containsEntry("Jiva la Sage", new Resistances(23, 23, 23, 33, 23, 150, 150))
+                .containsEntry("Bouftoutou", Resistances.NONE);
+        assertThat(TowerBosses.read().keySet()).filteredOn(boss -> boss.name().startsWith("Parchomancien"))
+                .extracting(MonsterTemplate::colors).hasSize(4).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void eachSeasonHasTheThreeGuardiansOfItsMonths() {
+        Map<Integer, Integer> levels = new HashMap<>();
+        TowerBosses.read().keySet().forEach(boss -> levels.put(boss.id(), boss.levels().getFirst()));
+
+        Map.of(24, 130, 29, 150, 33, 170, 38, 180).forEach((floor, level) -> assertThat(
+                actions(AnswerAction.StartFight.class).map(fight -> fight.monsters().stream()
+                        .map(champion -> levels.getOrDefault(champion.monsterId(), 0)).toList()))
+                .as("floor " + floor).contains(List.of(level, level, level)));
     }
 
     @Test

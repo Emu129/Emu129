@@ -286,7 +286,8 @@ class LauncherTest {
             assertThat(launcher.isAlive()).as(output()).isTrue();
             Thread.sleep(500);
         }
-        fail("Last seen: " + seen + "\n" + output());
+        String game = gameContainer == null ? "" : "\nGame container:\n" + output("game.txt");
+        fail("Last seen: " + seen + "\n" + output() + game);
     }
 
     /** Ce qu'un joueur voit du serveur de jeu depuis l'écran de connexion. */

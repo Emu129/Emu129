@@ -2,7 +2,8 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 class HalloweenJourneyTest extends QuestPlaythroughTest {
 
     private static final int IOP = 8;
+    private static final int DRAWS = 20;
     private static final int GOBBALL_FIELD = 583;
     private static final int GOBBALL = 101;
     private static final int CURSED_GOBBALL = 793;
@@ -59,8 +61,14 @@ class HalloweenJourneyTest extends QuestPlaythroughTest {
         }
     }
 
-    private static List<Integer> speciesOn(TestPlayer player, int map) throws Exception {
-        return groupsIn(goTo(player, map, TestPlayer.PLAYER_CELL)).stream()
-                .flatMap(group -> Stream.of(group[4].split(","))).map(Integer::valueOf).distinct().toList();
+    /** Les espèces que tire cette carte : un seul tirage peut n'avoir aucun Bouftou, une vingtaine les montrent toutes. */
+    private static Set<Integer> speciesOn(TestPlayer player, int map) throws Exception {
+        Set<Integer> species = new HashSet<>();
+        for (int draw = 0; draw < DRAWS; draw++) {
+            groupsIn(goTo(player, map, TestPlayer.PLAYER_CELL)).stream()
+                    .flatMap(group -> Stream.of(group[4].split(","))).map(Integer::valueOf).forEach(species::add);
+            player.command("MOBRELOAD");
+        }
+        return species;
     }
 }

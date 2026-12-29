@@ -1,0 +1,13 @@
+# Où se cache la clé de chaque étage : un coffre sur une carte du jeu. Il ne s'ouvre qu'à qui a fini l'étage d'avant.
+# Le gardien de l'étage d'avant dit clue. Les zones suivent, de loin, les indices de Gamosaurus ; pour les étages 9 et 10, il n'y
+# en a pas. Cartes, cellules et phrases sont inventées. La clé du premier étage vient de Lazarus.
+floor;map;cell;clue
+2;1907;240;Celle de l'étage 2 a suivi des marins assoiffés jusqu'à la taverne de Sufokia.
+3;7340;239;Celle de l'étage 3 dort sous ce qui est vert au printemps, jaune en automne et brun à terre, au nord d'Astrub.
+4;589;239;Celle de l'étage 4 est perdue dans la laine, là où broute le troupeau d'un roi cornu.
+5;7470;241;Celle de l'étage 5 est près de ce qui ne vit pas et qui porte tout le reste : la pierre que creusent les mineurs d'Astrub.
+6;7558;268;Celle de l'étage 6 n'est pas à l'horizon. Regarde sous tes pieds, sous les pavés d'Astrub.
+7;10171;236;Celle de l'étage 7 attend au bord du vide, là où la terre d'Astrub tombe dans la mer. Ne saute pas !
+8;1304;239;Celle de l'étage 8 est au milieu de ce qui tremble sans avoir froid, sur une presqu'île d'Amakna.
+9;7832;239;Celle de l'étage 9 est chez ceux qui se reposent pour toujours, au sud-ouest d'Astrub.
+10;7510;253;Celle de l'étage 10 sent le pain chaud. Cherche le four d'Astrub.

@@ -1,0 +1,5 @@
+# Les chefs des étages. Leurs noms viennent des guides de la saison ; leurs sorts sont ceux de monstres du jeu, sort:niveau.
+# characteristic : leur force, leur intelligence, leur chance et leur agilité. gfx : dessin d'un monstre du jeu. Le reste est inventé.
+id;name;gfx;level;life;ap;mp;characteristic;experience;spells
+20450;Bouftoutou;1574;25;320;6;4;80;4000;202:1,251:1
+20451;Bull Angry;1075;40;750;7;3;120;12000;222:5,256:5

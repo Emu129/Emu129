@@ -1,0 +1,234 @@
+package fr.emu129.temporis.parchomancy;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogPassage;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.quest.ObjectiveType;
+import fr.emu129.domain.quest.QuestObjective;
+import fr.emu129.plugin.api.PluginWorld;
+import fr.emu129.temporis.common.SeasonTable;
+
+/** L'épreuve d'un étage de la Tour des défis : ce qu'il faut réussir pour qu'il soit vaincu. */
+sealed interface FloorTrial {
+
+    /** Première des dix places d'objectif de l'étage, que sa quête demande de remplir. */
+    List<QuestObjective> objectives(int firstObjective);
+
+    /** Ajoute ce qui suit la réponse {@code accept}, celle du joueur qui relève le défi. */
+    void install(PluginWorld world, Steps steps);
+
+    /** Ce que dit le joueur pour relever le défi. */
+    String acceptance();
+
+    /** Ce que le journal de quêtes demande. */
+    String task();
+
+    /** Les textes des dialogues que l'épreuve ajoute, au format de ceux du jeu. */
+    String dialogTexts(int floor);
+
+    /** Les textes de ses objectifs, au format de ceux du jeu. */
+    default String objectiveTexts(int firstObjective) {
+        return "Q.o[%d] = {p: [\"%s\"], t: %d};%n".formatted(firstObjective, task(), ObjectiveType.FREE_TEXT.code());
+    }
+
+    /**
+     * Où s'insère l'épreuve dans les dialogues de l'étage.
+     *
+     * @param accept    réponse du joueur qui relève le défi
+     * @param objective ce qui, une fois rempli, finit l'étage
+     * @param defeated  ce que dit le gardien d'un étage fini
+     * @param leave     réponse du joueur qui préfère remonter
+     */
+    record Steps(int floor, int accept, int objective, int defeated, int leave) {
+
+        private List<AnswerAction> success() {
+            return List.of(new AnswerAction.CompleteObjective(objective), new AnswerAction.AskQuestion(defeated));
+        }
+    }
+
+    static FloorTrial of(Map<String, String> row) {
+        if (!row.get("monsters").isEmpty()) {
+            return new Fight(TowerFloor.pairs(row.get("monsters")).map(pair -> new SummonedMonster(pair[0], pair[1]))
+                    .toList());
+        }
+        if (!row.get("offering").isEmpty()) {
+            return new Offering(TowerFloor.pairs(row.get("offering"))
+                    .map(pair -> new DialogPassage.RequiredItem(pair[0], pair[1], true)).toList());
+        }
+        return new Riddles(SeasonTable.read(FloorTrial.class, "tower_riddles.csv").stream()
+                .filter(riddle -> riddle.get("floor").equals(row.get("floor")))
+                .map(riddle -> new Riddles.Riddle(riddle.get("question"),
+                        Arrays.asList(riddle.get("answers").split("\\|")), Integer.parseInt(riddle.get("right"))))
+                .toList());
+    }
+
+    /** Vaincre tous ces monstres dans un même combat. */
+    record Fight(List<SummonedMonster> monsters) implements FloorTrial {
+
+        @Override
+        public List<QuestObjective> objectives(int firstObjective) {
+            List<Map.Entry<Integer, Long>> counted = List.copyOf(monsters.stream().collect(Collectors.groupingBy(
+                    SummonedMonster::monsterId, LinkedHashMap::new, Collectors.counting())).entrySet());
+            return IntStream.range(0, counted.size()).mapToObj(kind -> QuestObjective.defeat(firstObjective + kind,
+                    counted.get(kind).getKey(), counted.get(kind).getValue().intValue())).toList();
+        }
+
+        @Override
+        public void install(PluginWorld world, Steps steps) {
+            world.addAnswer(new NpcAnswer(steps.accept(), List.of(new AnswerAction.StartFight(monsters))));
+        }
+
+        @Override
+        public String acceptance() {
+            return "Je relève le défi !";
+        }
+
+        @Override
+        public String task() {
+            return "Vaincre les champions de l'étage.";
+        }
+
+        @Override
+        public String dialogTexts(int floor) {
+            return "";
+        }
+
+        @Override
+        public String objectiveTexts(int firstObjective) {
+            return objectives(firstObjective).stream().map(objective -> "Q.o[%d] = {p: [%d, %d], t: %d};%n".formatted(
+                    objective.id(), objective.monsterId(), objective.quantity(),
+                    ObjectiveType.DEFEAT_IN_ONE_FIGHT.code())).collect(Collectors.joining());
+        }
+    }
+
+    /** Apporter ces objets, que le gardien décrit sans les nommer. */
+    record Offering(List<DialogPassage.RequiredItem> items) implements FloorTrial {
+
+        private static final int REFUSED = 206100;
+
+        @Override
+        public List<QuestObjective> objectives(int firstObjective) {
+            return List.of(freeText(firstObjective));
+        }
+
+        @Override
+        public void install(PluginWorld world, Steps steps) {
+            List<AnswerAction> given = new ArrayList<>();
+            given.add(new AnswerAction.Pay(0, items, OptionalInt.empty(), OptionalInt.of(REFUSED + steps.floor())));
+            given.addAll(steps.success());
+            world.addAnswer(new NpcAnswer(steps.accept(), given));
+            world.addQuestion(new NpcQuestion(REFUSED + steps.floor(), List.of(), List.of(steps.leave())));
+        }
+
+        @Override
+        public String acceptance() {
+            return "J'ai tout ce qu'il faut, tiens.";
+        }
+
+        @Override
+        public String task() {
+            return "Deviner ce que veut le gardien, et le lui apporter.";
+        }
+
+        @Override
+        public String dialogTexts(int floor) {
+            return ("D.q[%d] = \"Non, non, ce n'est pas ça, ou il n'y a pas le compte. Garde tes affaires, et reviens quand tu "
+                    + "auras tout.\";%n").formatted(REFUSED + floor);
+        }
+    }
+
+    /** Répondre juste à ces questions, à la suite. Une erreur renvoie au hall. */
+    record Riddles(List<Riddle> riddles) implements FloorTrial {
+
+        /** Cent numéros par étage, dix par question : la question, puis ses réponses. */
+        private static final int FIRST = 207000;
+
+        /** @param right rang de la bonne réponse, à partir de 1 */
+        record Riddle(String question, List<String> answers, int right) {
+            Riddle {
+                answers = List.copyOf(answers);
+                if (right < 1 || right > answers.size()) {
+                    throw new IllegalArgumentException("No answer " + right + " to: " + question);
+                }
+            }
+        }
+
+        public Riddles {
+            riddles = List.copyOf(riddles);
+            if (riddles.isEmpty()) {
+                throw new IllegalArgumentException("A floor needs a trial");
+            }
+        }
+
+        @Override
+        public List<QuestObjective> objectives(int firstObjective) {
+            return List.of(freeText(firstObjective));
+        }
+
+        @Override
+        public void install(PluginWorld world, Steps steps) {
+            world.addAnswer(new NpcAnswer(steps.accept(), List.of(new AnswerAction.AskQuestion(
+                    question(steps.floor(), 0)))));
+            for (int step = 0; step < riddles.size(); step++) {
+                Riddle riddle = riddles.get(step);
+                int question = question(steps.floor(), step);
+                world.addQuestion(new NpcQuestion(question, List.of(),
+                        IntStream.rangeClosed(1, riddle.answers().size()).map(rank -> question + rank).boxed().toList()));
+                for (int rank = 1; rank <= riddle.answers().size(); rank++) {
+                    world.addAnswer(new NpcAnswer(question + rank, outcome(steps, step, rank == riddle.right())));
+                }
+            }
+        }
+
+        private List<AnswerAction> outcome(Steps steps, int step, boolean right) {
+            if (!right) {
+                return List.of(new AnswerAction.Teleport(ChallengeTower.HALL));
+            }
+            return step == riddles.size() - 1 ? steps.success()
+                    : List.of(new AnswerAction.AskQuestion(question(steps.floor(), step + 1)));
+        }
+
+        private static int question(int floor, int step) {
+            return FIRST + floor * 100 + step * 10;
+        }
+
+        @Override
+        public String acceptance() {
+            return "Je t'écoute.";
+        }
+
+        @Override
+        public String task() {
+            return "Répondre juste aux énigmes du gardien.";
+        }
+
+        @Override
+        public String dialogTexts(int floor) {
+            StringBuilder texts = new StringBuilder();
+            for (int step = 0; step < riddles.size(); step++) {
+                int question = question(floor, step);
+                texts.append("D.q[%d] = \"%s\";%n".formatted(question, riddles.get(step).question()));
+                List<String> answers = riddles.get(step).answers();
+                for (int rank = 1; rank <= answers.size(); rank++) {
+                    texts.append("D.a[%d] = \"%s.\";%n".formatted(question + rank, answers.get(rank - 1)));
+                }
+            }
+            return texts.toString();
+        }
+    }
+
+    private static QuestObjective freeText(int id) {
+        return new QuestObjective(id, ObjectiveType.FREE_TEXT, 0, 0, 0, 1);
+    }
+}

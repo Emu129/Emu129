@@ -19,9 +19,18 @@ import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionSpells;
+import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
@@ -31,6 +40,7 @@ import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
+import fr.emu129.plugin.api.PluginWorld;
 
 /** Découvre les plugins présents et installe ceux listés dans {@code emu.plugins.enabled}. */
 @Component
@@ -44,16 +54,18 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final PluginPackets packets;
     private final PluginSpells spells;
     private final PluginMonsters monsters;
+    private final PluginWorld world;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
                     ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
-                    ExtensionMonsters extensionMonsters) {
+                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
         this.packets = packetsOf(extensionPackets);
         this.spells = spellsOf(extensionSpells);
         this.monsters = extensionMonsters::add;
+        this.world = worldOf(extensionWorld);
     }
 
     @Override
@@ -98,6 +110,45 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
+    private static PluginWorld worldOf(ExtensionWorld extensionWorld) {
+        return new PluginWorld() {
+            @Override
+            public void addItem(ItemTemplate item, List<UseAction> useActions) {
+                extensionWorld.addItem(item, useActions);
+            }
+
+            @Override
+            public void addNpc(NpcTemplate npc) {
+                extensionWorld.addNpc(npc);
+            }
+
+            @Override
+            public void placeNpc(NpcSpawn spawn) {
+                extensionWorld.placeNpc(spawn);
+            }
+
+            @Override
+            public void addQuestion(NpcQuestion question) {
+                extensionWorld.addQuestion(question);
+            }
+
+            @Override
+            public void addAnswer(NpcAnswer answer) {
+                extensionWorld.addAnswer(answer);
+            }
+
+            @Override
+            public void addQuest(Quest quest) {
+                extensionWorld.addQuest(quest);
+            }
+
+            @Override
+            public void addExit(Teleporter exit) {
+                extensionWorld.addExit(exit);
+            }
+        };
+    }
+
     private void install(GamePlugin plugin) {
         Map<String, String> settings = properties.plugins().settings().getOrDefault(plugin.id(), Map.of());
         PluginSettings pluginSettings = new PluginSettings(settings);
@@ -125,6 +176,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginMonsters monsters() {
                 return monsters;
+            }
+
+            @Override
+            public PluginWorld world() {
+                return world;
             }
 
             @Override

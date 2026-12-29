@@ -1,0 +1,5 @@
+# Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, qui est inventée.
+item;type;gfx;description
+20504;15;737;Un jeton de parchemin pressé. Il s'échange à la Tour des défis.
+20505;15;268;Une pièce qui récompense les vainqueurs de la Tour des défis.
+20506;12;144;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.

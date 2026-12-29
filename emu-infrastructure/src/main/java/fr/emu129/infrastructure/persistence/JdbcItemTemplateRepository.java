@@ -108,7 +108,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         return load("");
     }
 
-    /** Modèles trouvés, par identifiant ; les inconnus sont absents. */
+    @Override
     public Map<Integer, ItemTemplate> findByIds(Collection<Integer> ids) {
         Map<Integer, ItemTemplate> found = new HashMap<>();
         List<Integer> missing = new ArrayList<>();

@@ -1,0 +1,6 @@
+// Les salles de la Tour des défis réemploient des cartes du jeu : ici, elles prennent son nom et sa place.
+MA.sa[20500] = {tt: "ville", tc: ["8a4806", "eae1bf", "b45f0a", "8b9c47"], v: [], m: [32], a: 8, n: "Tour des défis"};
+MA.m[10937] = {ep: 22, sa: 20500, y: -39, x: -5};
+MA.m[10938] = {ep: 22, sa: 20500, y: -39, x: -5};
+MA.m[10941] = {ep: 22, sa: 20500, y: -39, x: -5};
+MA.m[6887] = {ep: 13, sa: 20500, y: -39, x: -5};

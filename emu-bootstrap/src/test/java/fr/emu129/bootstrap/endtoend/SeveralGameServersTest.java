@@ -1,6 +1,10 @@
 package fr.emu129.bootstrap.endtoend;
 
 import static fr.emu129.bootstrap.endtoend.EndToEndTest.readUntilPrefix;
+import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.fightFrom;
+import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.goTo;
+import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.isFinished;
+import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.leave;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.atIndex;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -31,6 +35,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.Emu129Application;
 import fr.emu129.bootstrap.config.EmuProperties;
@@ -40,6 +47,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.world.MapLayout;
 import fr.emu129.infrastructure.lang.LangSource;
 import fr.emu129.plugin.api.GamePlugin;
 
@@ -213,6 +221,109 @@ class SeveralGameServersTest {
                 .contains("20300~2~", "20301~2~", "20302~2~", "20303~2~", "20304~2~").doesNotContain("161~");
         assertThat(spellsOnEntry(classic, account("archerdujeu"), "Archerdujeu"))
                 .contains("161~1~").doesNotContain("2030");
+    }
+
+    /** EMU129-301 : de l'arrivée de Lazarus à l'étage 1 vaincu, puis retour au hall par la Clé de Sydre. */
+    @Test
+    void aNewcomerFollowsLazarusAndDefeatsTheFirstFloorOfTheTower() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        int start = 10298;
+        int hall = 10937;
+        int floorKey = 20531;
+
+        try (TestPlayer player = play(heroic, account("grimpeur"), "Grimpeur")) {
+            talk(player, goTo(player, start, 314), 20500, 205001);
+            List<String> arrival = follow(player, 205001, 205101);
+            assertThat(arrival).anyMatch(message -> message.startsWith("GDM|" + hall + '|'));
+
+            talk(player, arrival, 20501, 205012);
+            leave(player, 205012, 205102);
+            talk(player, arrival, 20504, 205041);
+            leave(player, 205041, 205102);
+            talk(player, arrival, 20503, 205031);
+            leave(player, 205031, 205102);
+            talk(player, arrival, 20501, 205013);
+            leave(player, 205013, 205102);
+            assertThat(isFinished(player, 20501)).as("the scrolls are explained").isTrue();
+            assertThat(carriedOn(heroic, player, floorKey)).isEqualTo(1);
+
+            talk(player, arrival, 20503, 205031);
+            List<String> floor = follow(player, 205031, 205201);
+            assertThat(carriedOn(heroic, player, floorKey)).as("the key master keeps the key").isZero();
+            talk(player, floor, 20601, 205401);
+            fightFrom(player, 205401, 205601, true);
+            assertThat(isFinished(player, floorKey)).as("the floor is defeated").isTrue();
+            assertThat(carriedOn(heroic, player, 20505)).as("its reward").isEqualTo(1);
+
+            talk(player, goTo(player, start, 314), 20500, 205002);
+            leave(player, 205002, 205102);
+            goTo(player, 7411, 311);
+            long travelKey = heroic.getBean(JdbcClient.class)
+                    .sql("SELECT id FROM character_items WHERE character_id = ? AND template_id = 20506")
+                    .params(Long.valueOf(player.id())).query(Long.class).single();
+            player.client().send("OU" + travelKey + '|');
+            assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + hall + '|');
+            assertThat(carriedOn(heroic, player, 20506)).as("the key can be used again").isEqualTo(1);
+        }
+    }
+
+    /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */
+    @Test
+    void everyPlaceOfTheTowerCanBeReached() {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        for (int map : List.of(10937, 10938, 10941, 6887, 3615, 10298)) {
+            MapLayout layout = layoutOf(map);
+            assertThat(heroic.getBean(NpcRepository.class).findSpawnsOn(map)).as("NPCs of " + map).isNotEmpty()
+                    .allSatisfy(spawn -> assertThat(layout.isWalkable(spawn.position().cellId())).as(spawn.toString())
+                            .isTrue());
+        }
+        for (int map : List.of(10937, 10938, 10941)) {
+            assertThat(heroic.getBean(TeleporterRepository.class).findOnMap(map)).isNotEmpty().allSatisfy(exit -> {
+                assertThat(layoutOf(map).isWalkable(exit.location().cellId())).as(exit.toString()).isTrue();
+                assertThat(layoutOf(exit.destination().mapId()).isWalkable(exit.destination().cellId()))
+                        .as(exit.toString()).isTrue();
+            });
+        }
+    }
+
+    private static MapLayout layoutOf(int map) {
+        return MapLayout.of(heroic.getBean(MapRepository.class).findById(map).orElseThrow());
+    }
+
+    /** EMU129-301 : ni Lazarus ni la tour n'existent sur le serveur classique. */
+    @Test
+    void theTowerIsNowhereOnTheClassicServer() throws Exception {
+        try (TestPlayer player = play(classic, account("curieux"), "Curieux")) {
+            assertThat(goTo(player, 10298, 314)).filteredOn(message -> message.startsWith("GM"))
+                    .noneMatch(message -> message.contains(";20500;"));
+            assertThat(goTo(player, 10937, 325)).filteredOn(message -> message.startsWith("GM"))
+                    .noneMatch(message -> message.contains(";-4;"));
+            player.client().send("BAITEM 20506", "BD");
+            assertThat(player.readThrough("BD")).noneMatch(message -> message.startsWith("OAK"));
+        }
+    }
+
+    /** Parle à ce PNJ, parmi ceux de cette arrivée : il accueille le joueur par cette question. */
+    private static void talk(TestPlayer player, List<String> arrival, int npc, int expectedQuestion) throws Exception {
+        player.client().send("DC" + QuestPlaythroughTest.actorOf(npc, arrival));
+        QuestPlaythroughTest.assertAsked(player, expectedQuestion, "NPC " + npc);
+    }
+
+    /** Donne une réponse qui emmène ailleurs, et rend ce que le client reçoit de sa nouvelle carte. */
+    private static List<String> follow(TestPlayer player, int question, int answer) throws Exception {
+        player.client().send("DR" + question + '|' + answer);
+        List<String> arrival = new ArrayList<>(player.readThrough("GDM"));
+        player.client().send("GI");
+        arrival.addAll(player.readThrough("GDK"));
+        return arrival;
+    }
+
+    private static int carriedOn(ConfigurableApplicationContext server, TestPlayer player, int item) {
+        return server.getBean(JdbcClient.class).sql("SELECT COALESCE(SUM(quantity), 0) FROM character_items "
+                + "WHERE character_id = ? AND template_id = ?").params(Long.valueOf(player.id()), item)
+                .query(Integer.class).single();
     }
 
     private static String spellsOnEntry(ConfigurableApplicationContext server, AccountId account, String name)

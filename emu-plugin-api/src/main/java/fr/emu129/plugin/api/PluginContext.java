@@ -17,6 +17,9 @@ public interface PluginContext {
     /** Monstres ajoutés à ceux du jeu. */
     PluginMonsters monsters();
 
+    /** Objets, PNJ, quêtes et sorties de carte ajoutés à ceux du jeu. */
+    PluginWorld world();
+
     /**
      * Ajoute une commande à la console des maîtres du jeu.
      *

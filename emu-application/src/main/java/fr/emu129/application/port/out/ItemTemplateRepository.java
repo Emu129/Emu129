@@ -1,6 +1,9 @@
 package fr.emu129.application.port.out;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.domain.item.ItemSet;
@@ -12,6 +15,13 @@ import fr.emu129.domain.npc.NpcBarter;
 public interface ItemTemplateRepository {
 
     Optional<ItemTemplate> findById(int id);
+
+    /** Modèles trouvés, par identifiant ; les inconnus sont absents. */
+    default Map<Integer, ItemTemplate> findByIds(Collection<Integer> ids) {
+        Map<Integer, ItemTemplate> found = new HashMap<>();
+        ids.forEach(id -> findById(id).ifPresent(template -> found.put(id, template)));
+        return found;
+    }
 
     /** Étal d'un PNJ marchand, dans l'ordre ; vide si ce PNJ ne vend rien. */
     List<ItemTemplate> findSoldBy(int npcTemplateId);

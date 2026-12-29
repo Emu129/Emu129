@@ -1,7 +1,7 @@
 # Objets de la saison. game_item : l'objet que le jeu a déjà, qui garde son nom et son dessin ; vide pour un nouvel objet.
 # Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les noms sont retrouvés, sauf celui des plumes.
 # effects : bonus retrouvés dans les guides. invented dit ce qui reste inventé.
-# Les clés des étages viendront avec la tour (EMU129-301).
+# Les clés des étages (20531 à 20572) viennent de tower_floors.csv.
 id;name;kind;game_item;effects;origin;invented
 20500;Page de parchomancie - Commune;page;;;monster;
 20501;Page de parchomancie - Rare;page;;;monster;
@@ -9,7 +9,7 @@ id;name;kind;game_item;effects;origin;invented
 20503;Page de parchomancie - Légendaire;page;;;monster;
 20504;Parchoton;currency;;;recycled_page;
 20505;Tempoton;currency;;;tower_floor;
-20506;Clé de Sydre;teleport;;teleport:tower;;origin
+20506;Clé de Sydre;teleport;;teleport:tower;lazarus;origin
 13068;Parchouette;pet;13068;action_points:1;ellie_nyage;
 20507;Plume de Parchouette;pet_food;;;ellie_nyage;name
 7043;Dofus des Glaces;dofus;7043;resistance_percent:1-10,resistance:1-10;tower_floor:39;

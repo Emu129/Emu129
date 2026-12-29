@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -14,7 +15,7 @@ public final class JdbcMountBagRepository implements MountBagRepository {
 
     private final StoredItems items;
 
-    public JdbcMountBagRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    public JdbcMountBagRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         this.items = new StoredItems(jdbc, templates, "mount_items", "mount_item_effects", "mount_id");
     }
 

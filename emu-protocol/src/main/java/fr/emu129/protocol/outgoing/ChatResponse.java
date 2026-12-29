@@ -1,5 +1,6 @@
 package fr.emu129.protocol.outgoing;
 
+import java.util.List;
 import java.util.Objects;
 
 /** Discussion et messages d'information. */
@@ -102,6 +103,20 @@ public sealed interface ChatResponse extends ServerMessage {
         @Override
         public String encode() {
             return "M1" + messageId + '|' + parameters + '|';
+        }
+    }
+
+    /** M0 numéro|paramètres : message que le client affiche quand le serveur ferme la connexion. */
+    record ClosingMessage(int messageId, List<String> parameters) implements ChatResponse {
+
+        public ClosingMessage {
+            // « ; » et « | » séparent les paramètres : le client couperait le texte.
+            parameters = parameters.stream().map(text -> text.replace(';', ',').replace('|', '/')).toList();
+        }
+
+        @Override
+        public String encode() {
+            return "M0" + messageId + '|' + String.join(";", parameters);
         }
     }
 

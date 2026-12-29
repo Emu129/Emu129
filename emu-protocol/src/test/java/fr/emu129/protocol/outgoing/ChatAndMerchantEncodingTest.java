@@ -49,6 +49,8 @@ class ChatAndMerchantEncodingTest {
         assertThat(new ChatResponse.InfoMessage("024", "").encode()).isEqualTo("Im024");
         assertThat(new ChatResponse.InfoMessage("021", "5~289").encode()).isEqualTo("Im021;5~289");
         assertThat(new ChatResponse.ServerDialog(16, "Alma").encode()).isEqualTo("M116|Alma|");
+        assertThat(new ChatResponse.ClosingMessage(18, List.of("Alma", "stop ; merci|bien")).encode())
+                .isEqualTo("M018|Alma;stop , merci/bien");
         assertThat(new ChatResponse.ServerNotice("Redémarrage", "FF0000").encode())
                 .isEqualTo("cs<font color='#FF0000'>Redémarrage</font>");
     }

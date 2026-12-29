@@ -78,6 +78,18 @@ public sealed interface ChatNotification extends GameNotification {
         }
     }
 
+    /**
+     * Un maître du jeu le déconnecte : son client le dit une fois la connexion fermée.
+     *
+     * @param reason motif, vide s'il n'en a pas donné
+     */
+    record Kicked(String gameMasterName, String reason) implements ChatNotification {
+        public Kicked {
+            Objects.requireNonNull(gameMasterName, "gameMasterName");
+            Objects.requireNonNull(reason, "reason");
+        }
+    }
+
     /** Un ami vient d'entrer en jeu. */
     record FriendArrived(String accountNickname, String characterName) implements ChatNotification {
         public FriendArrived {

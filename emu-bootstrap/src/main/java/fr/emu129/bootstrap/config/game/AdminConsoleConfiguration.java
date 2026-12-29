@@ -3,10 +3,15 @@ package fr.emu129.bootstrap.config.game;
 import java.time.Clock;
 import java.util.List;
 
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -33,14 +38,17 @@ import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.MerchantCommands;
+import fr.emu129.application.service.admin.ModerationCommands;
 import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
+import fr.emu129.application.service.admin.ServerCommands;
 import fr.emu129.application.service.admin.SoulStoneCommands;
 import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.conquest.ConquestService;
@@ -58,6 +66,7 @@ import fr.emu129.application.service.hunt.HuntService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.maintenance.RestartCountdown;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.KnownEmotes;
@@ -65,6 +74,7 @@ import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.bootstrap.config.RandomSource;
+import fr.emu129.network.account.ConnectionRegistry;
 
 /** La console des maîtres du jeu. */
 @Configuration(proxyBeanMethods = false)
@@ -87,6 +97,22 @@ class AdminConsoleConfiguration {
         return new AdminConsoleService(presence, travel, commands);
     }
 
+    @Bean
+    ModerationCommands moderationCommands(PresenceRegistry presence, CharacterRepository characters,
+                                          AccountRepository accounts, ConnectionRegistry gameConnections,
+                                          TeleportService teleport, SavePoints savePoints) {
+        return new ModerationCommands(presence, characters, accounts, gameConnections::disconnect, teleport,
+                savePoints);
+    }
+
+    @Bean
+    RestartCountdown restartCountdown(PresenceRegistry presence, FightScheduler scheduler,
+                                      ConfigurableApplicationContext application) {
+        // Sur son propre fil : l'arrêt attend la fin des minuteurs, d'où vient cet appel.
+        return new RestartCountdown(presence, scheduler, () -> Thread.ofPlatform().name("restart")
+                .start(() -> System.exit(SpringApplication.exit(application))));
+    }
+
     /** L'ordre des groupes est celui de HELP. */
     @Bean
     ConsoleCommandRegistry consoleCommandRegistry(TravelCommands travel, PresenceRegistry presence,
@@ -102,7 +128,8 @@ class AdminConsoleConfiguration {
                                                   MerchantService merchants, MerchantRepository stands,
                                                   SoulArena souls, ConquestService conquest, HuntService hunts,
                                                   KnownEmotes emotes, WorldEvents events,
-                                                  EventWanderers wanderers, EggHunts eggs, Clock clock) {
+                                                  EventWanderers wanderers, EggHunts eggs, Clock clock,
+                                                  ModerationCommands moderation, RestartCountdown restart) {
         MapCommands mapCommands = new MapCommands(presence, maps, populations, npcs, monsters,
                 randoms.forUser(MapCommands.class));
         return new ConsoleCommandRegistry(List.of(
@@ -114,6 +141,8 @@ class AdminConsoleConfiguration {
                 new FightCommands(fights::winFight),
                 new DungeonCommands(dungeons, teleport, maps),
                 new PlayerCommands(presence, teleport),
+                moderation,
+                new ServerCommands(restart),
                 new CharacterCommands(progressions, spellbooks, combat, presence),
                 new WorldEditCommands(maps, teleporters),
                 new IdentityCommands(titles, progressions, emotes),

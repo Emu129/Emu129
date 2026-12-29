@@ -123,6 +123,32 @@ class LauncherTest {
         assertThat(directory.resolve("logs/packets-login.log")).isNotEmptyFile();
     }
 
+    /** La commande du maître du jeu arrête le jeu proprement ; le lanceur le relance, et la connexion reste ouverte. */
+    @Test
+    void aGameMasterRestartsTheGameServer() throws Exception {
+        launch();
+        waitForGameServer(ONLINE);
+        ProcessHandle login = server("login");
+        ProcessHandle game = server("game");
+        try (FakeClient master = joinGame()) {
+            master.send("AV");
+            master.send("AL");
+            EndToEndTest.readUntilPrefix(master, "ALK");
+            enterMap(master, EndToEndTest.createCharacter(master, CHARACTER + "|8|0|-1|-1|-1"));
+            master.send("BAREBOOT 1");
+            assertThat(EndToEndTest.readUntilPrefix(master, "cs"))
+                    .contains("Pour des raisons de maintenance, le serveur redémarrera dans 1 seconde.");
+            waitForClosing(master);
+        }
+        waitForOutput("output.txt", "[launcher] game stopped (exit code 0), restarting in 1 s");
+        waitForGameServer(ONLINE);
+        assertThat(server("login")).isEqualTo(login);
+        assertThat(server("game")).isNotEqualTo(game);
+        try (FakeClient master = joinGame()) {
+            assertThat(savedCharacter(master)).isNotBlank();
+        }
+    }
+
     @Test
     void eachDeclaredServerHasItsOwnProcess() throws Exception {
         int otherPort = TestPorts.free();

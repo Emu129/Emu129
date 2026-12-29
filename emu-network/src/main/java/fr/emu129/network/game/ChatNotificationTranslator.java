@@ -1,5 +1,6 @@
 package fr.emu129.network.game;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,6 +15,8 @@ import fr.emu129.protocol.outgoing.SocialResponse;
 final class ChatNotificationTranslator {
 
     static final String FRIEND_ONLINE = "0143";
+    /** « Vous avez été kické par %1.%2 » */
+    static final int KICKED_MESSAGE = 18;
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -51,6 +54,8 @@ final class ChatNotificationTranslator {
                     sink.send(new ChatResponse.ServerNotice(information.text(), NOTICE_COLOR));
             case ChatNotification.Announcement announcement ->
                     sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
+            case ChatNotification.Kicked kicked -> sink.send(new ChatResponse.ClosingMessage(KICKED_MESSAGE,
+                    List.of(kicked.gameMasterName(), kicked.reason().isEmpty() ? "" : "\n" + kicked.reason())));
             // Le nom du personnage ouvre le menu d'un joueur, comme dans le tchat.
             case ChatNotification.FriendArrived friend -> sink.send(new ChatResponse.InfoMessage(FRIEND_ONLINE,
                     friend.accountNickname() + " (<b><a href='asfunction:onHref,ShowPlayerPopupMenu,"

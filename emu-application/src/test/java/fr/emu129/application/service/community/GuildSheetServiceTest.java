@@ -36,7 +36,7 @@ class GuildSheetServiceTest {
             new GuildRow(new GuildId(1), "Les Petits", EMBLEM, FixedExperience.floorOf(3)),
             new GuildRow(new GuildId(2), "Les Maîtres", EMBLEM, 0)));
     private final Community community = new Community(new FakeCommunitySource(
-            () -> new Snapshot(characters, List.of(), List.of(), rows, members, List.of())), accounts, new TestClock());
+            () -> new Snapshot(characters, List.of(), List.of(), rows, members, List.of())), accounts, new TestClock(), false);
     private final GuildSheetService guilds = new GuildSheetService(community, new FixedExperience());
 
     @BeforeEach

@@ -18,14 +18,15 @@ import fr.emu129.application.service.community.Community;
 import fr.emu129.application.service.community.CountPlayersService;
 import fr.emu129.application.service.community.GuildSheetService;
 import fr.emu129.application.service.community.LadderService;
+import fr.emu129.bootstrap.config.EmuProperties;
 
 /** Les joueurs vus par le site : classements, pages des personnages et des guildes. */
 @Configuration(proxyBeanMethods = false)
 class CommunityConfiguration {
 
     @Bean
-    Community community(CommunitySource source, AccountRepository accounts, Clock clock) {
-        return new Community(source, accounts, clock);
+    Community community(CommunitySource source, AccountRepository accounts, Clock clock, EmuProperties properties) {
+        return new Community(source, accounts, clock, properties.community().showGameMasters());
     }
 
     @Bean

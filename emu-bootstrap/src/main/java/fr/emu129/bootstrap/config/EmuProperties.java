@@ -49,6 +49,7 @@ public record EmuProperties(
         @Valid @DefaultValue Zaaps zaaps,
         @Valid @DefaultValue Events events,
         @Valid @DefaultValue Plugins plugins,
+        @Valid @DefaultValue Community community,
         @Valid @DefaultValue Web web) {
 
     private static final String MONTH_DAY = "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$";
@@ -317,6 +318,14 @@ public record EmuProperties(
     public record Plugins(
             @NotNull @DefaultValue List<String> enabled,
             @NotNull @DefaultValue Map<String, Map<String, String>> settings) {
+    }
+
+    /**
+     * Les joueurs vus par le site : classements, pages des personnages et des guildes.
+     *
+     * @param showGameMasters faux pour que les personnages des maîtres du jeu n'y soient nulle part
+     */
+    public record Community(@DefaultValue("true") boolean showGameMasters) {
     }
 
     /** Le site : connexion par un fournisseur d'identité (Authelia) en plus des identifiants du jeu. */

@@ -93,6 +93,8 @@ emu:
       start-boost:
         level: 200
         kamas: 1000000
+  community:
+    show-game-masters: true        # false : les maîtres du jeu ne sont ni au ladder, ni sur les pages du site
   web:
     oidc:                          # connexion au site par Authelia (OpenID Connect), puis au jeu navigateur via /play
       enabled: false

@@ -88,6 +88,8 @@ public record EmuProperties(
     }
 
     /**
+     * @param requiredClientVersion plus ancienne version d'Alaxar admise (1.2.0) ; vide : tous les clients. À relever
+     *                      seulement quand les clients plus anciens ne marchent plus
      * @param gameAddresses serveurs de jeu des autres processus ou conteneurs, dans l'ordre où ils sont annoncés ;
      *                      aucun : le jeu est dans ce processus
      * @param database      base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
@@ -95,6 +97,7 @@ public record EmuProperties(
     public record Login(
             @Min(0) @Max(65535) @DefaultValue("450") int port,
             @NotBlank @DefaultValue("1.29.1") String clientVersion,
+            @NotNull @DefaultValue("") String requiredClientVersion,
             @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
             @DefaultValue("true") boolean encryptedAddress,

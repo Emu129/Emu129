@@ -81,8 +81,8 @@ public final class LoginSession implements ConnectionSession {
     }
 
     private void checkVersion(String version) {
-        if (!settings.clientVersion().equals(version)) {
-            sink.sendAndClose(new LoginResponse.VersionRequired(settings.clientVersion()));
+        if (!settings.clientVersions().accepts(version)) {
+            sink.sendAndClose(new LoginResponse.VersionRequired(settings.clientVersions().expected()));
             return;
         }
         state = State.AWAITING_USERNAME;

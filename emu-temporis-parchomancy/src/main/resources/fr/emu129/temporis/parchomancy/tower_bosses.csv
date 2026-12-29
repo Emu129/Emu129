@@ -8,7 +8,7 @@
 # saison, sauf le Trooll coulé, entièrement inventé. Vie, PA, PM, caractéristiques, expérience, sorts et couleurs sont inventés.
 # L'étage de chaque monstre est supposé, d'après le nom de l'étage : une saison par défi, trois gardiens de même niveau chacune.
 id;name;gfx;colors;level;life;ap;mp;characteristic;resistances;experience;drops;spells
-20450;Bouftoutou;1574;;25;320;6;4;80;;4000;8574;202:1,251:1
+20450;Bouftoufou;1574;;90;900;7;4;130;;4000;8574;202:1,251:1
 20451;Bull Angry;1075;;40;750;7;3;120;;12000;20508,20510;222:5,256:5
 20452;Intimimicro;1083;;60;700;8;4;160;0:25:25:25:25:55:55;20000;20512;243:3,339:3
 20453;Intimimicrok;1083;;60;800;8;4;160;0:30:30:30:30:60:60;20000;20512;243:5,339:5

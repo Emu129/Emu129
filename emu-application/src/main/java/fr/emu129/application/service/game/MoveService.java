@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
@@ -23,6 +24,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.scene.PlayerArrivedOnCell;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
@@ -47,6 +49,7 @@ public final class MoveService implements MoveUseCase {
     private Consumer<CharacterId> stepListener = characterId -> { };
     private Consumer<MapPosition> arrivalListener = position -> { };
     private Consumer<MapPosition> departureListener = exit -> { };
+    private IntFunction<Optional<StepWatcher>> watchers = mapId -> Optional.empty();
     private Function<GameMap, MapLayout> layouts = MapLayout::of;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
@@ -109,6 +112,11 @@ public final class MoveService implements MoveUseCase {
         departureListener = departureListener.andThen(listener);
     }
 
+    /** @param byMap qui suit les pas des joueurs sur une carte */
+    public void watchStepsWith(IntFunction<Optional<StepWatcher>> byMap) {
+        watchers = Objects.requireNonNull(byMap, "byMap");
+    }
+
     /** @param current les cellules d'une carte telles qu'elles sont en ce moment, portes ouvertes ou fermées */
     public void readLayoutsWith(Function<GameMap, MapLayout> current) {
         layouts = Objects.requireNonNull(current, "current");
@@ -153,8 +161,18 @@ public final class MoveService implements MoveUseCase {
         }
         OnlinePlayer player = found.get();
         MovementPath path = player.movement().orElseThrow();
-        OnlinePlayer arrived = settle(player, path.destination(), path.finalOrientation());
+        settle(player, path.destination(), path.finalOrientation());
 
+        Optional<MapPosition> sent = watchers.apply(player.mapId())
+                .flatMap(watcher -> watcher.walked(characterId, cellsOf(player.mapId(), path)));
+        // Relu après le module, qui a pu lui prendre de la vie.
+        OnlinePlayer arrived = presence.find(characterId).orElseThrow();
+        Optional<GameMap> sentTo = sent.flatMap(position -> maps.findById(position.mapId()));
+        if (sentTo.isPresent()) {
+            transfer.transfer(arrived, sentTo.get(), sent.get());
+            mapChangeListener.accept(characterId);
+            return new MovementResult.ChangedMap(sentTo.get(), sent.get().cellId());
+        }
         Optional<Teleporter> teleporter = teleporters.findAt(arrived.character().position());
         Optional<GameMap> destinationMap = teleporter.flatMap(target -> maps.findById(target.destination().mapId()));
         if (teleporter.isPresent() && destinationMap.isPresent()
@@ -166,6 +184,10 @@ public final class MoveService implements MoveUseCase {
             return new MovementResult.ChangedMap(destinationMap.get(), teleporter.get().destination().cellId());
         }
         return new MovementResult.Arrived(path.destination());
+    }
+
+    private List<Integer> cellsOf(int mapId, MovementPath path) {
+        return maps.findById(mapId).map(map -> path.cells(layouts.apply(map))).orElse(List.of());
     }
 
     /** Prend les objets que le passage demande ; faux, avec un message au joueur, s'il ne les a pas tous sur lui. */

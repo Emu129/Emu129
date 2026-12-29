@@ -36,6 +36,7 @@ import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCapabilities;
@@ -60,6 +61,7 @@ public final class ExtensionWorld {
     private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
     private final Map<MapPosition, Teleporter> exits = new ConcurrentHashMap<>();
     private final Map<MapPosition, ExitGuard> guards = new ConcurrentHashMap<>();
+    private final Map<Integer, StepWatcher> watchers = new ConcurrentHashMap<>();
     private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
 
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
@@ -112,6 +114,15 @@ public final class ExtensionWorld {
     /** Garde la sortie de cette cellule, ajoutée par un module ou non. */
     public void guardExit(MapPosition location, ExitGuard guard) {
         add(guards, location, guard, "Guard of exit");
+    }
+
+    public void watchSteps(int mapId, StepWatcher watcher) {
+        add(watchers, mapId, watcher, "Steps on map");
+    }
+
+    /** Qui suit les pas des joueurs sur cette carte. */
+    public Optional<StepWatcher> watcherOf(int mapId) {
+        return Optional.ofNullable(watchers.get(mapId));
     }
 
     Optional<ExitGuard> guardOf(MapPosition location) {

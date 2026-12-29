@@ -31,6 +31,7 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
@@ -169,6 +170,11 @@ class SeasonItemsTest {
 
         @Override
         public void guardExit(MapPosition location, ExitGuard guard) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void watchSteps(int mapId, StepWatcher watcher) {
             throw new UnsupportedOperationException();
         }
 

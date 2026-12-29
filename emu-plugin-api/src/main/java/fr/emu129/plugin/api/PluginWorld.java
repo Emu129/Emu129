@@ -15,6 +15,7 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 
@@ -58,6 +59,9 @@ public interface PluginWorld {
 
     /** N'ouvre la sortie de cette cellule qu'à ceux que {@code guard} laisse passer. */
     void guardExit(MapPosition location, ExitGuard guard);
+
+    /** Suit les pas des joueurs sur cette carte ; un seul par carte. */
+    void watchSteps(int mapId, StepWatcher watcher);
 
     /** Ajoute une carte, ou redessine celle du jeu qui porte ce numéro. */
     void addMap(AddedMap map);

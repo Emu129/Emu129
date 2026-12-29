@@ -3,7 +3,7 @@
 # condition : à qui la réponse est proposée ; pour une question, « condition>question » : celle posée à sa place.
 # actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, reset,
 # identify:rareté (prend une page de cette rareté, donne un de ses parchemins), adopt (offre la première Parchouette),
-# pay:item:quantité:question (posée à qui n'en a pas assez), end.
+# challenge:étage (le combat de cet étage), pay:item:quantité:question (posée à qui n'en a pas assez), end.
 source;kind;id;condition;content;text
 video;q;205001;PO=20506>205004,Qa=20501>205003,Qf=20501>205004;205101;Par ma moustache, de nouveaux aventuriers ?\nJe vous souhaite la bienvenue en ces terres. Protégez vos amis et méfiez vous de ce monde, car ce dernier regorges certes d'aventures mais est loin d'être sans danger.
 video;a;205101;;ask:205002;Lui demander ce qui lui est arrivé.
@@ -50,3 +50,8 @@ video;a;205165;;teleport:20500:389;Retourner à l'entrée.
 ;a;205143;PO=20502;identify:epic,ask:205042;Identifie cette page épique.
 ;a;205144;PO=20503;identify:legendary,ask:205042;Identifie cette page légendaire.
 ;a;205151;;reset,end;Efface tout, je veux repartir de zéro.
+video;q;205801;Qf=20536>205803;205811;Ces livres sont une mine d'or d'informations, c'est ce qui m'a aidée à retrouver mon calme et me ressourcer... Laissez-moi quand même vous mettre en garde : Ce qui se cache ici est au-delà de tout ce que vous avez pu rencontrer jusqu'à présent !
+video;a;205811;;ask:205802;Continuer la discussion
+;q;205802;;205812,205102;Nous étions quatre quand nous sommes entrés ici : Lazarus, Drakmar, Lithiniel et moi. Regardez dans cette lumière, et vous verrez ce que nous y avons trouvé. Ne la quittez pas des yeux.
+video;a;205812;;challenge:6;Se faire absorber par la lumière
+;q;205803;;205102;Vous en êtes revenu, vous aussi. Alors tout n'est pas perdu. Laissez-moi à mes livres, à présent.

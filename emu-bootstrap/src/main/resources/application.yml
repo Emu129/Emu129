@@ -32,7 +32,7 @@ emu:
     start-level: 1
     start-kamas: 0
     spell-points-per-level: 1      # points de sorts gagnés à chaque niveau (0 : aucun)
-    incarnam-map-id: 0             # retour à Incarnam par les statues (niveau 15 max) ; 0 : à la statue de sa classe
+    incarnam-map-id: 0             # retour à Incarnam par les statues ; 0 : à la statue de sa classe
     incarnam-cell-id: 0
   default-account:                 # créé au premier lancement si la base est vide
     username: admin

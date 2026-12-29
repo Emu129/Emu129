@@ -97,8 +97,6 @@ public interface UseInteractiveObjectUseCase {
         OBJECT_BUSY,
         /** Réservé aux personnages débutants. */
         LEVEL_TOO_HIGH,
-        /** Plus accessible au-delà du niveau 15. */
-        INCARNAM_CLOSED,
         /** Il manque au joueur un objet que le passage demande. */
         TOLL_REQUIRED,
         /** Compétence que le serveur ne sait pas encore faire. */

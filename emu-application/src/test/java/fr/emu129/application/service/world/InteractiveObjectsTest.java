@@ -360,15 +360,16 @@ class InteractiveObjectsTest {
     }
 
     @Test
-    void classStatuesTakeBeginnersBackToIncarnam() {
+    void classStatuesTakeEveryoneBackToIncarnam() {
         assertThat(service.use(player.id(), STATUE_CELL, 183)).isInstanceOf(Teleported.class);
         assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(INCARNAM);
         assertThat(presence.find(player.id()).orElseThrow().cellId()).as("by the statue of its class")
                 .isEqualTo(200 + player.breed().id());
 
-        PlayerCharacter veteran = add("Ancien", 16);
+        PlayerCharacter veteran = add("Ancien", 200);
         enterGame.enterGame(veteran, new RecordingConnection(), false);
-        assertThat(service.use(veteran.id(), STATUE_CELL, 183)).isEqualTo(new Refused(Reason.INCARNAM_CLOSED));
+        assertThat(service.use(veteran.id(), STATUE_CELL, 183)).as("at any level").isInstanceOf(Teleported.class);
+        assertThat(presence.find(veteran.id()).orElseThrow().mapId()).isEqualTo(INCARNAM);
     }
 
     @Test

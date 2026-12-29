@@ -380,7 +380,6 @@ class GameSessionTest {
                                 yield new Started(1500);
                             }
                             case 185 -> new Teleported(new TeleportResult.Teleported(NEXT_MAP, 150));
-                            case 183 -> new Refused(Reason.INCARNAM_CLOSED);
                             case 6 -> new Refused(Reason.JOB_REQUIRED);
                             default -> new Refused(Reason.NOT_SUPPORTED);
                         };
@@ -1923,8 +1922,6 @@ class GameSessionTest {
 
         session.onMessage("GA500120;6");
         assertThat(sink.last()).as("jobs do not exist yet").isEqualTo("Im0209");
-        session.onMessage("GA500120;183");
-        assertThat(sink.last()).isEqualTo("Im1127");
         int before = sink.sent().size();
         session.onMessage("GA500120;179");
         assertThat(sink.sent()).as("unsupported skills say nothing").hasSize(before);
@@ -1937,7 +1934,7 @@ class GameSessionTest {
         session.onMessage("GA500250;84");
         assertThat(houses.calls).containsExactly("welcome");
         session.onMessage("GKE0|337");
-        assertThat(objectCalls).containsExactly("301;102", "120;6", "120;183", "120;179", "250;185");
+        assertThat(objectCalls).containsExactly("301;102", "120;6", "120;179", "250;185");
         assertThat(houses.calls).containsExactly("welcome", "use 250;84");
     }
 

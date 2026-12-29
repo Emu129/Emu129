@@ -52,7 +52,7 @@ import fr.emu129.domain.world.Skill;
 
 /**
  * Les objets du décor, comme en 1.29.1 : on puise de l'eau aux puits, on se régénère aux sources et aux marmites, les
- * statues de classe ramènent les débutants à Incarnam, les leviers ouvrent des portes, on fouille les poubelles et on
+ * statues de classe ramènent à Incarnam, les leviers ouvrent des portes, on fouille les poubelles et on
  * joue à la foire du Trool. On récolte les ressources (couper, faucher, miner, pêcher…) et on travaille aux ateliers
  * dans un métier qu'on exerce, son outil en main.
  */
@@ -110,8 +110,6 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
 
     /** Niveau des « débutants » pour le client : les sources de jouvence leur sont réservées. */
     static final int NOVICE_LEVEL = 5;
-    /** Au-delà, Incarnam n'est plus accessible par les statues. */
-    static final int INCARNAM_MAX_LEVEL = 15;
     private static final int PERCENT = 100;
 
     private final PresenceRegistry presence;
@@ -134,7 +132,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
 
     /**
      * @param scheduler minuteur des objets (fin de l'action, remplissage des puits)
-     * @param incarnam  où les statues de classe envoient les débutants, selon leur classe
+     * @param incarnam  où les statues de classe envoient, selon la classe
      */
     public UseInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                        InteractiveObjectRepository objects, TeleportUseCase teleport, Gifts gifts,
@@ -214,9 +212,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             case Crushing.SKILL, PEEL_SKILL, CRUSH_RESOURCES_SKILL, PLANK_BENCH_SKILL, FIREWORK_BENCH_SKILL ->
                     openWorkshop(characterId, skillId);
             case CRAFTER_BOOK_SKILL -> openCrafterBook(player);
-            case RETURN_TO_INCARNAM_SKILL -> level <= INCARNAM_MAX_LEVEL
-                    ? returnToIncarnam(player)
-                    : new Refused(Reason.INCARNAM_CLOSED);
+            case RETURN_TO_INCARNAM_SKILL -> returnToIncarnam(player);
             default -> new Refused(Reason.NOT_SUPPORTED);
         };
     }

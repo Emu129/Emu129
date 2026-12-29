@@ -84,3 +84,38 @@ spell;like;sprite;sprite_infos;description
 20437;438;1055;51,1,0;Téléporte le démon près de sa proie.
 20438;434;1052;51,1,1;Occasionne des dommages à la cible et à ceux qui la touchent.
 20439;434;1052;51,1,1;Le démon perd un tiers de sa vie.
+20200;51;306;21,1,1;Jette une pièce de loin : dommages Feu.
+20201;125;704;11,6,1;Un mot qu'il ne faut pas prononcer : dommages Eau.
+20202;3;103;30,1,1;Un souffle de la nature : dommages Air.
+20203;687;1208;11,1,1;Un coup de poing plein de boue : dommages Terre, au contact.
+20204;183;1001;11,1,1;Des épines portées par le vent : dommages Air.
+20205;83;510;20,1,1;Une aiguille d'horloge : dommages Terre, et peut retirer 1 PA.
+20206;166;904;10,1,1;Augmente les dommages, en pour cent, de la cible.
+20207;127;706;11,1,1;Réduit les dommages que subit la cible.
+20208;100;509;51,1,1;Dommages Eau, et retire des PA à la cible.
+20209;690;1201;11,2,1;Un éclair en ligne droite : dommages Air, et repousse d'une case.
+20210;439;0;10,1,1;Vole de la vie, dans l'élément Terre, à tous ceux qui sont au contact du lanceur.
+20211;179;910;31,2,1;Une balle de bouftou enflammée : dommages Feu autour de l'impact.
+20212;126;705;11,1,1;Donne des PA aux alliés autour du lanceur, qui y laisse un peu de vie.
+20213;172;904;10,1,1;Augmente la portée des alliés autour du lanceur.
+20214;20;105;11,1,1;La cible ne subit presque plus de dommages pendant un tour.
+20215;36;212;51,1,1;Frappe le sol : dommages Terre autour de l'impact.
+20216;702;1202;30,7,1;Une flasque qui éclate : dommages Feu autour de l'impact.
+20217;194;1010;51,1,1;Des ronces imprévisibles : dommages Eau.
+20218;145;806;21,2,1;Augmente les dommages des alliés autour du lanceur.
+20219;9;111;11,1,1;Un souffle brûlant, en ligne droite : dommages Feu.
+20220;10;0;0,1,1;Pose un glyphe : dommages Eau à ceux qui y commencent leur tour.
+20221;156;811;11,2,1;Une tempête lancée de loin : dommages Air.
+20222;76;412;51,2,1;Une attaque brutale, plus encore en coup critique : dommages Feu.
+20223;703;1214;51,1,1;Dommages Eau à tous ceux qui sont alignés devant le lanceur.
+20224;95;512;51,1,1;Dommages Air, et vole des PA à la cible.
+20225;157;808;11,1,1;Une épée tombe du ciel : dommages Terre autour de l'impact.
+20226;159;809;21,2,1;Dommages Feu. Relancé dans les tours qui suivent, il frappe bien plus fort.
+20227;161;902;31,2,1;Une vague immense : dommages Eau.
+20228;196;1011;10,1,1;Un mal qui dure : dommages Air au début des tours de la cible.
+20229;182;1100;11,1,1;Fait trembler le sol autour du lanceur : dommages Terre.
+20230;137;0;10,7,1;Un repas de héros : augmente toutes les caractéristiques des alliés autour du lanceur.
+20231;167;902;31,2,1;Donne des PM à la cible.
+20232;101;602;10,1,1;Dommages dans un élément tiré au hasard.
+20233;438;1055;51,1,0;Mélange au hasard les places de ceux qui sont dans la zone.
+20250;;-1;0,0,0;Ce que fait le glyphe noyé : dommages Eau.

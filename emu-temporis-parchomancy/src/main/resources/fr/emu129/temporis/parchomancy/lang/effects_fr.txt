@@ -27,6 +27,7 @@ E[3025] = {j: true, o: "+", c: 16, p: 91, d: "+#1 dommages par invocation"};
 E[3026] = {j: true, o: "+", c: 17, p: 91, d: "+#1% de dommages par quart de vie perdu"};
 E[3027] = {j: true, o: "", c: 0, p: 80, d: "Vole #1 de force, d'intelligence, de chance et d'agilité"};
 E[3028] = {j: true, t: true, o: "", c: 0, p: 995, d: "Dommages fixes : #1{~1~2 à }#2 (meilleur élément)"};
+E[3029] = {o: "", c: 0, p: 80, d: "Mélange les places de ceux qui sont dans la zone"};
 E[3031] = {o: "", c: -1, p: 60, d: "Carte : Coeur"};
 E[3032] = {o: "", c: -1, p: 60, d: "Carte : Pique"};
 E[3033] = {o: "", c: -1, p: 60, d: "Carte : Carreau"};

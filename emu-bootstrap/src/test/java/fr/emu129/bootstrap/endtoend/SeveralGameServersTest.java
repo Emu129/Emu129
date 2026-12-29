@@ -231,11 +231,19 @@ class SeveralGameServersTest {
         int start = 10298;
         int hall = 10937;
         int floorKey = 20531;
+        int spellScroll = 20600;
 
-        try (TestPlayer player = play(heroic, account("grimpeur"), "Grimpeur")) {
+        AccountId climber = account("grimpeur");
+        try (TestPlayer player = play(heroic, climber, "Grimpeur")) {
             talk(player, goTo(player, start, 314), 20500, 205001);
             List<String> arrival = follow(player, 205001, 205101);
             assertThat(arrival).anyMatch(message -> message.startsWith("GDM|" + hall + '|'));
+
+            player.client().send("BAITEM " + spellScroll + " 3", "BD");
+            player.readThrough("BD");
+            assertThat(read(player, spellScroll)).as("too soon to read a scroll").contains("Im119")
+                    .noneMatch(message -> message.startsWith("SL"));
+            assertThat(carriedOn(heroic, player, spellScroll)).isEqualTo(3);
 
             talk(player, arrival, 20501, 205012);
             leave(player, 205012, 205102);
@@ -246,6 +254,11 @@ class SeveralGameServersTest {
             talk(player, arrival, 20501, 205013);
             leave(player, 205013, 205102);
             assertThat(isFinished(player, 20501)).as("the scrolls are explained").isTrue();
+            assertThat(read(player, spellScroll)).anyMatch(message -> message.startsWith("SL")
+                    && message.contains("20200~1~"));
+            assertThat(read(player, spellScroll)).anyMatch(message -> message.startsWith("SL")
+                    && message.contains("20200~2~"));
+            assertThat(carriedOn(heroic, player, spellScroll)).isEqualTo(1);
             assertThat(carriedOn(heroic, player, floorKey)).isEqualTo(1);
 
             talk(player, arrival, 20503, 205031);
@@ -259,13 +272,27 @@ class SeveralGameServersTest {
             talk(player, goTo(player, start, 314), 20500, 205002);
             leave(player, 205002, 205102);
             goTo(player, 7411, 311);
-            long travelKey = heroic.getBean(JdbcClient.class)
-                    .sql("SELECT id FROM character_items WHERE character_id = ? AND template_id = 20506")
-                    .params(Long.valueOf(player.id())).query(Long.class).single();
-            player.client().send("OU" + travelKey + '|');
+            player.client().send("OU" + itemOn(heroic, player, 20506) + '|');
             assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + hall + '|');
             assertThat(carriedOn(heroic, player, 20506)).as("the key can be used again").isEqualTo(1);
         }
+        try (FakeClient back = join(heroic, climber)) {
+            back.send("AL");
+            back.send("AS" + readUntilPrefix(back, "ALK").split("\\|")[2].split(";")[0]);
+            assertThat(readUntilPrefix(back, "SL")).as("the collection is saved").contains("20200~2~");
+        }
+    }
+
+    /** Double-clic sur cet objet : tout ce que le serveur répond. */
+    private static List<String> read(TestPlayer player, int item) throws Exception {
+        player.client().send("OU" + itemOn(heroic, player, item) + '|', "BD");
+        return player.readThrough("BD");
+    }
+
+    private static long itemOn(ConfigurableApplicationContext server, TestPlayer player, int item) {
+        return server.getBean(JdbcClient.class)
+                .sql("SELECT id FROM character_items WHERE character_id = ? AND template_id = ?")
+                .params(Long.valueOf(player.id()), item).query(Long.class).single();
     }
 
     /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */

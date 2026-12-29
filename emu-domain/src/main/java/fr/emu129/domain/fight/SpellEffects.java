@@ -61,6 +61,10 @@ final class SpellEffects {
             displacements.mirror(targets, targetCell);
             return;
         }
+        if (kind instanceof EffectKind.Shuffle) {
+            displacements.shuffle(targets);
+            return;
+        }
         for (Fighter target : targets) {
             Fighter current = fight.fighter(target.id()).orElse(target);
             Fighter source = fight.fighter(caster.id()).orElse(caster);
@@ -242,7 +246,7 @@ final class SpellEffects {
             case EffectKind.Carry _ -> displacements.carry(caster, target);
             case EffectKind.BestElementDamage _ -> throw new IllegalStateException("An element was chosen: castBy");
             case EffectKind.Push _, EffectKind.Pull _, EffectKind.PullToCentre _, EffectKind.Swap _,
-                 EffectKind.Mirror _ -> {
+                 EffectKind.Mirror _, EffectKind.Shuffle _ -> {
                 // déplacements : avant applyTo
             }
             case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,

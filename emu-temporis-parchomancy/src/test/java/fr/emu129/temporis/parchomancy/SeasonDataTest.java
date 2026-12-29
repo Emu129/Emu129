@@ -49,7 +49,8 @@ class SeasonDataTest {
 
         assertThat(read("spell_looks.csv")).extracting(row -> row.get("spell"))
                 .containsExactlyInAnyOrderElementsOf(ready);
-        assertThat(ready).containsAll(read("class_spells.csv").stream().map(row -> row.get("id")).toList());
+        assertThat(ready).containsAll(Stream.of("class_spells.csv", "learnable_spells.csv")
+                .flatMap(file -> read(file).stream()).map(row -> row.get("id")).toList());
     }
 
     @Test
@@ -71,9 +72,10 @@ class SeasonDataTest {
             assertThat(row.get("rarity_from")).isIn("found", "invented");
             assertThat(row.get("origin")).isIn("page", "event", "animation");
             assertThat(row.get("effects_from")).isIn("found", "classic", "invented");
-            if (row.get("classic_spell").isEmpty()) {
-                assertThat(row.get("effects")).isNotBlank();
-            } else {
+            if (row.get("effects_from").equals("classic")) {
+                assertThat(row.get("classic_spell")).isNotBlank();
+            }
+            if (!row.get("classic_spell").isEmpty()) {
                 assertThat(classicSpells).contains("\nS[" + row.get("classic_spell") + "] =");
             }
         });
@@ -92,7 +94,7 @@ class SeasonDataTest {
         assertThat(read("spell_ranks.csv")).extracting(row -> row.get("copies_legendary"))
                 .containsExactly("1", "", "");
         assertThat(read("learnable_spells.csv")).filteredOn(row -> row.get("rarity").equals("legendary"))
-                .hasSize(5).allSatisfy(row -> assertThat(row.get("effects")).doesNotContain("/"));
+                .hasSize(5).allSatisfy(row -> assertThat(row.values()).noneMatch(value -> value.contains("/")));
     }
 
     @Test

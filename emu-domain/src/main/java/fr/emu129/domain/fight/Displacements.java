@@ -1,5 +1,7 @@
 package fr.emu129.domain.fight;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -167,6 +169,19 @@ final class Displacements {
                 events.add(new Event.Teleported(other.id(), from));
                 moved.add(other.id());
             });
+        }
+    }
+
+    /** Chacun prend la place d'un autre, au hasard ; ceux qui ne peuvent pas bouger gardent la leur. */
+    void shuffle(List<Fighter> targets) {
+        List<Fighter> moving = targets.stream().filter(target -> !fight.isRooted(target.id())).toList();
+        List<Integer> cells = new ArrayList<>(moving.stream().map(Fighter::cellId).toList());
+        for (int last = cells.size() - 1; last > 0; last--) {
+            Collections.swap(cells, last, random.nextInt(last));
+        }
+        for (int index = 0; index < cells.size() && cells.size() > 1; index++) {
+            fight.relocate(moving.get(index).id(), cells.get(index));
+            events.add(new Event.Teleported(moving.get(index).id(), cells.get(index)));
         }
     }
 

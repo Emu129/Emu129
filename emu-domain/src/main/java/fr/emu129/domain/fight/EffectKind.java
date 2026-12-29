@@ -88,6 +88,10 @@ public sealed interface EffectKind {
     record Mirror() implements EffectKind {
     }
 
+    /** Mélange au hasard les places des combattants de la zone. */
+    record Shuffle() implements EffectKind {
+    }
+
     /** Chaque sort que lance le porteur lui fait tirer une carte, jusqu'à param1 en main. */
     record DrawCards() implements EffectKind {
     }
@@ -463,6 +467,7 @@ public sealed interface EffectKind {
             case 3026 -> new DamagePerWound();
             case 3027 -> new StealCharacteristics();
             case 3028 -> new FixedDamage(Element.NEUTRAL);
+            case 3029 -> new Shuffle();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

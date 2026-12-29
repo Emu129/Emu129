@@ -518,7 +518,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   correspondant. Porté avec lui, le fragment absorbe l'âme des monstres vaincus de ses espèces, chacun pour son niveau
   (tables `soul_vessels*`) ; plein, il se remet à Jack. Les six fragments et le Bouclier des âmes donnent la recette de la
   Dofusteuse Éclatante. Estimé : l'apparence de Jack, sa cellule et la liste exacte des espèces.
-- La Source (V148 et V149) : le Père Stocar, en [4,6], raconte l'histoire de Dardondakal ; son rêve prête l'Épée d'Hyrkul,
+- La Source (V148 et V149) : le Père Stocar, en [6,4], raconte l'histoire de Dardondakal ; son rêve prête l'Épée d'Hyrkul,
   dont le porteur a la vie et les forces du monstre (`incarnation_bodies`). Kebenil, au port de Sufokia, emmène ensuite sur
   l'île. S'arrêter devant la statue (`shrines`, `shrine_gifts`) accorde un don tiré au hasard : deux heures, un seul à la
   fois, sans effet entre joueurs. Le zaap de Sufokia est ouvert. Estimés : le niveau demandé (50), la place et l'allure des
@@ -541,6 +541,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   après une réussite. Zezette échange trois cadeaux contre un plus gros. Le Minotoboule se promène au village. Les dates se règlent
   (`emu.events.christmas`). Estimés : les dates, le niveau de chaque mission, le contenu des cadeaux, la force et l'expérience
   du Minotoboule. Pas repris : les boucliers trophées des gardiens de l'île, liés aux succès.
+- Grozilla et Grasmera (V156 et V157) : du 1er au 31 août, neuf Krokilles mènent chacune un groupe sur la presqu'île, dans les
+  souterrains et dans le sanctuaire des Dragoeufs (`event_clutches`). Elles gagnent un PA par tour et explosent à huit. La
+  dernière détruite, les deux dragons s'éveillent ensemble sur la presqu'île (`event_sleepers`) et le serveur annonce où ; dix
+  minutes après leur défaite, de nouvelles Krokilles apparaissent. `EVENT LIST` dit où en est la chasse. Syn Jorge, en [-4,24],
+  échange l'éclat de coquille contre la Grozillamu et la canine contre le Bouclier Draconique. Les dates se règlent
+  (`emu.events.grozilla`). Estimés : la date de fin, le nombre de Krokilles, le délai, les caractéristiques et l'expérience des
+  dragons, la case de Syn Jorge. Pas repris : la Coquille de Krokille et ses dons par 1, 10, 100 ou 1000, que rien ne décrit.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

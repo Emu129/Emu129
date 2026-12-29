@@ -40,7 +40,8 @@ final class Symmetron implements MonsterScript {
     private static final int STEPS = 10;
     /** Les tours de la croix ; ensuite, une diagonale qui change de sens. */
     private static final int CROSS_ROUNDS = 3;
-    private static final int GREEN = 0x33CC33;
+    /** Rang du vert dans la palette de zones du client (ZONE_COLOR), qui n'attend pas une couleur. */
+    private static final int GREEN = 5;
     private static final int GIVES_MOVEMENT = 128;
     private static final int TAKES_ACTION = 168;
     private static final int STATE = 950;
@@ -134,7 +135,7 @@ final class Symmetron implements MonsterScript {
     }
 
     private static void dismiss(Fight fight, Fighter self, List<Event> events) {
-        fight.dropSummonsOf(self.id()).forEach(barrier -> events.add(new Event.Died(barrier)));
+        fight.dropSummonsOf(self.id()).forEach(barrier -> events.add(new Event.Withdrawn(barrier)));
     }
 
     /** Dresse ces barrières de part et d'autre de lui, sauf là où se tient quelqu'un. */
@@ -144,11 +145,16 @@ final class Symmetron implements MonsterScript {
                 if (isFree(fight, grid, cell)) {
                     fight.catalog().summon(barrier.monster, GRADE, fight.nextSummonId(), self.team(), cell).ifPresent(post -> {
                         fight.addSummon(post, self.id(), false);
-                        events.add(new Event.Summoned(self.id(), post, fight.order()));
+                        events.add(new Event.Summoned(self.id(), post, standing(fight)));
                     });
                 }
             }
         }
+    }
+
+    /** L'ordre de jeu, sans les barrières déjà tombées. */
+    private static List<Long> standing(Fight fight) {
+        return fight.order().stream().filter(id -> fight.fighter(id).filter(Fighter::alive).isPresent()).toList();
     }
 
     static List<Integer> line(FightGrid grid, int center, Barrier barrier) {
@@ -168,10 +174,15 @@ final class Symmetron implements MonsterScript {
             return Optional.of(opposite(self, player.cellId()));
         }
         List<Integer> goals = within(grid, player.cellId(), cell -> isFree(fight, grid, cell)).stream()
-                .filter(cell -> isFree(fight, grid, opposite(self, cell)))
+                .filter(cell -> isFree(fight, grid, opposite(self, cell)) && !behindBars(grid, self.cellId(), cell))
                 .filter(cell -> fight.glyphsAt(opposite(self, cell)).isEmpty()).sorted().toList();
         return goals.isEmpty() ? Optional.empty()
                 : Optional.of(opposite(self, goals.get(random.nextInt(goals.size()))));
+    }
+
+    /** Le dessin de la barrière horizontale cache la rangée qui la borde : on ne pourrait ni la voir ni la cliquer. */
+    static boolean behindBars(FightGrid grid, int center, int cell) {
+        return Math.abs(grid.x(cell) + grid.y(cell) - grid.x(center) - grid.y(center)) == 1;
     }
 
     /** Les cellules qu'il peut atteindre avec tous ses PM. */

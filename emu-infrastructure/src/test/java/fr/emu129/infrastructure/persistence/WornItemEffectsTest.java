@@ -30,11 +30,12 @@ class WornItemEffectsTest {
     /**
      * Effets d'objets portés qui n'ont rien à faire en combat : 10 émote, 146 et 149 texte et apparence, 148 suiveur,
      * 724 titre, 795 arme de chasse, 800 et 808 vie et repas d'un familier, 811 combats restants d'un bonbon,
-     * 812 usure d'une arme éthérée, 2146 progression d'un fragment de Dofus.
+     * 812 usure d'une arme éthérée, 2146 progression d'un fragment de Dofus,
+     * 2149 cadeau qu'attire un masque d'Halouine.
      * 705 et 706 : pierres d'âme et filets, dont la capture n'est pas encore dans le jeu.
      */
     private static final Set<Integer> OUTSIDE_FIGHTS =
-            Set.of(10, 146, 148, 149, 705, 706, 724, 795, 800, 808, 811, 812, 2146);
+            Set.of(10, 146, 148, 149, 705, 706, 724, 795, 800, 808, 811, 812, 2146, 2149);
     /** Malus de PA et de PM du porteur, quand l'objet n'est pas une arme (voir Item.wornEffects). */
     private static final Set<Integer> WEARER_LOSSES = Set.of(101, 127);
     /** Amulette de Jiva : un vol de PA, qui demande une frappe, sur un objet qui ne frappe pas. */

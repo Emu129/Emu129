@@ -1,0 +1,177 @@
+package fr.emu129.application.service.event;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.MonthDay;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.InMemoryEvents;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.ManualFightScheduler;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.out.MapNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.admin.EventCommands;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.domain.calendar.EventSeason;
+import fr.emu129.domain.calendar.MonsterReplacement;
+import fr.emu129.domain.calendar.WorldEvent;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.scene.MapPopulator;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
+
+/** Les monstres d'un événement : ceux qui en remplacent d'autres, et celui qui se promène. */
+class EventInhabitantsTest {
+
+    private static final int GOBBALL = 101;
+    private static final int CURSED_GOBBALL = 793;
+    private static final int JACK = 3019;
+    private static final int HAUNTED = 1;
+    private static final int ELSEWHERE = 2;
+    private static final int HAUNTED_AREA = 5;
+    private static final CharacterId WINNER = new CharacterId(1);
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final ManualFightScheduler scheduler = new ManualFightScheduler();
+    private final MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(), monsters,
+            new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+    private final WorldEvents events = new WorldEvents(Map.of(WorldEvent.HALLOWEEN, new EventSchedule(
+            EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)))), new TestClock(),
+            scheduler);
+    private final InMemoryEvents repository = new InMemoryEvents()
+            .replace(WorldEvent.HALLOWEEN, new MonsterReplacement(HAUNTED_AREA, GOBBALL, CURSED_GOBBALL))
+            .wander(WorldEvent.HALLOWEEN, JACK, List.of(HAUNTED));
+    private final EventWanderers wanderers;
+    private final RecordingConnection witness = new RecordingConnection();
+
+    EventInhabitantsTest() {
+        maps.saveAll(List.of(map(HAUNTED, HAUNTED_AREA), map(ELSEWHERE, 6)));
+        monsters.saveMonsters(Stream.of(GOBBALL, CURSED_GOBBALL, JACK).map(id -> new MonsterTemplate(id, "M" + id, 1,
+                MonsterTemplate.DEFAULT_COLORS, List.of(5))).toList());
+        monsters.saveRules(Stream.of(HAUNTED, ELSEWHERE)
+                .map(map -> new MapMonsterRules(map, List.of(new MonsterGrade(GOBBALL, 5)), 2, 4)).toList());
+        EventMonsters residents = new EventMonsters(events, repository, populations, maps, presence);
+        populations.replaceMonstersWith(residents::monsterOn);
+        events.onChange(residents::changed);
+        wanderers = new EventWanderers(events, repository, populations, maps, presence, scheduler,
+                new SplittableRandom(2));
+        events.onChange(wanderers::changed);
+        wanderers.release();
+        presence.place(new OnlinePlayer(new CharacterDraft(new AccountId(1), new CharacterName("Temoin"), Breed.IOP,
+                Gender.MALE, new Level(30), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(HAUNTED, 100)).withId(new CharacterId(9)), Orientation.DEFAULT, witness));
+    }
+
+    private static GameMap map(int id, int subArea) {
+        return new GameMap(id, "v", "", 15, 17, new MapCoordinates(id, 0, subArea), "HhGaeaaaaa".repeat(479));
+    }
+
+    private List<Integer> speciesOn(int mapId) {
+        return populations.of(maps.findById(mapId).orElseThrow()).monsterGroups().stream()
+                .flatMap(group -> group.members().stream()).map(member -> member.monster().id()).distinct().sorted()
+                .toList();
+    }
+
+    private void run(EventSchedule.Mode mode) {
+        events.choose(WorldEvent.HALLOWEEN, mode);
+    }
+
+    private MonsterGroup jackGroup() {
+        return populations.ifPopulated(HAUNTED).orElseThrow().monsterGroups().stream()
+                .filter(group -> group.members().getFirst().monster().id() == JACK).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theHabitantsOfAnAreaGiveWayWhileTheEventLasts() {
+        assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
+        assertThat(speciesOn(ELSEWHERE)).containsExactly(GOBBALL);
+
+        run(EventSchedule.Mode.ON);
+        assertThat(speciesOn(HAUNTED)).containsExactly(CURSED_GOBBALL, JACK);
+        assertThat(speciesOn(ELSEWHERE)).containsExactly(GOBBALL);
+        assertThat(witness.received()).anyMatch(MapNotification.InhabitantRemoved.class::isInstance)
+                .anyMatch(MapNotification.InhabitantsAppeared.class::isInstance);
+
+        run(EventSchedule.Mode.OFF);
+        assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
+    }
+
+    @Test
+    void aDefeatedWandererComesBackLater() {
+        run(EventSchedule.Mode.ON);
+        assertThat(wanderers.places()).containsExactly(Map.entry(JACK, HAUNTED));
+        wanderers.defeated(WINNER, Map.of(JACK, 1));
+        assertThat(scheduler.delays()).as("still on its map").isEmpty();
+
+        populations.takeGroup(HAUNTED, jackGroup().actorId());
+        wanderers.defeated(WINNER, Map.of(JACK, 1, GOBBALL, 2));
+        wanderers.defeated(new CharacterId(2), Map.of(JACK, 1));
+        assertThat(scheduler.delays()).as("once for the whole team").containsExactly(EventWanderers.RETURN_TIME);
+        assertThat(speciesOn(HAUNTED)).doesNotContain(JACK);
+
+        scheduler.runNext();
+        assertThat(speciesOn(HAUNTED)).contains(JACK);
+    }
+
+    @Test
+    void aWandererDoesNotComeBackAfterTheEvent() {
+        run(EventSchedule.Mode.ON);
+        populations.takeGroup(HAUNTED, jackGroup().actorId());
+        wanderers.defeated(WINNER, Map.of(JACK, 1));
+        run(EventSchedule.Mode.OFF);
+
+        scheduler.runNext();
+        assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
+        assertThat(wanderers.places()).isEmpty();
+    }
+
+    @Test
+    void gameMastersSeeAndSwitchTheEvents() {
+        EventCommands commands = new EventCommands(events, wanderers);
+
+        assertThat(answer(commands, "LIST")).isEqualTo("Halouine (HALLOWEEN) : arrêté, coupé à la main ou par les réglages.");
+        assertThat(answer(commands, "halouine", "on")).isEqualTo(
+                "Halouine (HALLOWEEN) : en cours, lancé à la main ou par les réglages.\nMonstre 3019 : carte 1");
+        assertThat(answer(commands, "HALLOWEEN", "AUTO")).contains("du 20/10 au 03/11");
+        assertThat(answer(commands, "CARNAVAL", "ON")).isEqualTo("Événement inconnu : CARNAVAL");
+        assertThat(answer(commands)).startsWith("Usage : ");
+        assertThat(answer(commands, "HALLOWEEN", "PEUT-ETRE")).startsWith("Usage : ");
+    }
+
+    private String answer(EventCommands commands, String... arguments) {
+        ConsoleReply reply = commands.commands().getFirst().action()
+                .run(presence.find(new CharacterId(9)).orElseThrow(), List.of(arguments));
+        return reply.lines().stream().map(ConsoleReply.ConsoleLine::text).collect(Collectors.joining("\n"));
+    }
+}

@@ -71,6 +71,11 @@ emu:
   zaaps:
     kamas-per-map: 10              # prix d'un trajet en zaap, par carte de distance (0 : gratuit)
     known-from-start: false        # true : tous les zaaps sont connus sans les avoir découverts
+  events:
+    halloween:                     # Halouine : monstres maudits, masques et Jack'O Lent et Terne
+      mode: auto                   # auto : à ces dates ; on : tout le temps ; off : jamais
+      from: "10-20"                # premier jour, mois-jour
+      to: "11-03"                  # dernier jour compris
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

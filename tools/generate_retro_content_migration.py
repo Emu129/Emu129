@@ -28,11 +28,12 @@ SPLIT_EFFECTS = {2182: (211, 210, 212, 213, 214), 2183: (216, 215, 217, 218, 219
 ZONE_EFFECTS = {400, 401, 402}
 # Marqueur interne aux sorts du Retro, sans équivalent en 1.29.
 IGNORED_SPELL_EFFECTS = {300}
-# Marqueurs sans effet en jeu : lié au compte ou au personnage, échangeable à partir d'une date.
-IGNORED_EFFECTS = {521, 983, 2151}
+# Marqueurs sans effet en jeu : lié au compte ou au personnage, échangeable à partir d'une date, dessin d'une
+# transformation (le serveur le prend au monstre).
+IGNORED_EFFECTS = {239, 521, 983, 2151}
 # Effets dont la valeur tient dans le troisième paramètre : efficacité et résistance d'un objet d'élevage,
 # durée d'un don de la Source, gène d'une monture.
-THIRD_VALUE_EFFECTS = {448, 812, 945, 2196, 2197}
+THIRD_VALUE_EFFECTS = {448, 811, 812, 945, 2196, 2197}
 # Critère que le client ne sait pas nommer (aucune monture équipée) : seul le serveur le vérifie.
 SERVER_CRITERION = re.compile(r'&?Pq=0')
 HUNTING_TYPE = 63
@@ -415,7 +416,8 @@ class Importer:
         """Pas ce qui dépend des succès (cartes, trophées, jetons), ni les gemmes réservées à un métier."""
         if item in self.plan.get('ignored_drops', []) or drop.get('sc'):
             return False
-        return not drop['c'] or self.items[item]['t'] == HUNTING_TYPE
+        return (not drop['c'] or self.items[item]['t'] == HUNTING_TYPE
+                or item in self.plan.get('conditional_drops', []))
 
     def import_sets(self):
         known = self.known('SELECT id FROM item_sets')

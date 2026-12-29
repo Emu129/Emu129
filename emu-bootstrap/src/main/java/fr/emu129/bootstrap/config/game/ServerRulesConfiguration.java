@@ -1,11 +1,17 @@
 package fr.emu129.bootstrap.config.game;
 
+import java.time.MonthDay;
+import java.util.Map;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.domain.calendar.EventSeason;
+import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
@@ -36,6 +42,15 @@ class ServerRulesConfiguration {
                 properties.guilds().minMembers(),
                 new Archmonsters.Settings(properties.archmonsters().chance(), properties.archmonsters().respawnDelay()),
                 new ZaapFares(properties.zaaps().kamasPerMap()),
-                properties.zaaps().knownFromStart());
+                properties.zaaps().knownFromStart(),
+                Map.of(WorldEvent.HALLOWEEN, schedule(properties.events().halloween())));
+    }
+
+    private static EventSchedule schedule(EmuProperties.Halloween settings) {
+        return new EventSchedule(settings.mode(), new EventSeason(day(settings.from()), day(settings.to())));
+    }
+
+    private static MonthDay day(String monthDay) {
+        return MonthDay.parse("--" + monthDay);
     }
 }

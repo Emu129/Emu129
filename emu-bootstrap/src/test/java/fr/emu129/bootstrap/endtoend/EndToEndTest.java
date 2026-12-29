@@ -47,6 +47,8 @@ import fr.emu129.protocol.codec.PasswordCipher;
     "emu.game.port=0",
     // Le parcours se joue à Astrub : on y fait démarrer les personnages.
     "emu.archmonsters.chance=0",
+    // Les tests donnent le même résultat toute l'année.
+    "emu.events.halloween.mode=off",
     "emu.zaaps.known-from-start=true",
     "emu.characters.max-per-account=8",
     "emu.characters.start-map-id=7411",

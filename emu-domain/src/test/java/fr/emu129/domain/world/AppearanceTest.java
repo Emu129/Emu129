@@ -45,4 +45,19 @@ class AppearanceTest {
         assertThat(hidden.camouflaged()).isTrue();
         assertThat(hidden.afterStep()).isEqualTo(hidden);
     }
+
+    @Test
+    void aCurseOutlastsFightsAndPotionsButNotAnIncarnation() {
+        Appearance cursed = Appearance.NORMAL.scaledTo(150).cursedAs(1566);
+
+        assertThat(cursed.morph()).hasValue(1566);
+        assertThat(cursed.afterFight()).isEqualTo(cursed);
+        assertThat(cursed.morphedInto(BARREL, Appearance.End.STEP)).isEqualTo(cursed);
+        assertThat(cursed.morphedInto(BARREL).morph()).as("a game master decides").hasValue(BARREL);
+        assertThat(cursed.uncursed()).isEqualTo(Appearance.NORMAL.scaledTo(150));
+
+        Appearance incarnated = cursed.incarnatedAs(1701);
+        assertThat(incarnated.cursedAs(1566)).isEqualTo(incarnated);
+        assertThat(incarnated.uncursed()).isEqualTo(incarnated);
+    }
 }

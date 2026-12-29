@@ -3,6 +3,8 @@ package fr.emu129.bootstrap.config.game;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.time.MonthDay;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -11,6 +13,9 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.domain.calendar.EventSeason;
+import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
@@ -33,7 +38,8 @@ class ServerRulesConfigurationTest {
         server.run(context -> assertThat(context.getBean(ServerRules.class)).isEqualTo(new ServerRules(
                 new CharacterRules(new StartingConditions(new MapPosition(10298, 314), new Level(1), new Kamas(0)), 5),
                 new MapPosition(10298, 314), FightRates.CLASSIC, false, new ServerRules.JobRates(1, 1, 1), 10,
-                new Archmonsters.Settings(2, Duration.ofHours(2)), new ZaapFares(10), false)));
+                new Archmonsters.Settings(2, Duration.ofHours(2)), new ZaapFares(10), false,
+                halloween(EventSchedule.Mode.AUTO, MonthDay.of(10, 20), MonthDay.of(11, 3)))));
     }
 
     @Test
@@ -44,11 +50,23 @@ class ServerRulesConfigurationTest {
                 "emu.fights.experience-rate=3", "emu.fights.kamas-rate=4", "emu.fights.drop-rate=5",
                 "emu.drops.all-items=true", "emu.jobs.experience-rate=6", "emu.jobs.forgemagic-rate=7",
                 "emu.jobs.protector-chance=8", "emu.guilds.min-members=1", "emu.archmonsters.chance=9",
-                "emu.archmonsters.respawn-delay=1h", "emu.zaaps.kamas-per-map=0", "emu.zaaps.known-from-start=true")
+                "emu.archmonsters.respawn-delay=1h", "emu.zaaps.kamas-per-map=0", "emu.zaaps.known-from-start=true",
+                "emu.events.halloween.mode=on", "emu.events.halloween.from=10-01", "emu.events.halloween.to=01-05")
                 .run(context -> assertThat(context.getBean(ServerRules.class)).isEqualTo(new ServerRules(
                         new CharacterRules(new StartingConditions(new MapPosition(7411, 311), new Level(50),
                                 new Kamas(99)), 2),
                         new MapPosition(8, 9), new FightRates(3, 4, 5), true, new ServerRules.JobRates(6, 7, 8), 1,
-                        new Archmonsters.Settings(9, Duration.ofHours(1)), ZaapFares.FREE, true)));
+                        new Archmonsters.Settings(9, Duration.ofHours(1)), ZaapFares.FREE, true,
+                        halloween(EventSchedule.Mode.ON, MonthDay.of(10, 1), MonthDay.of(1, 5)))));
+    }
+
+    @Test
+    void aDateThatIsNotOneIsRefused() {
+        server.withPropertyValues("emu.events.halloween.from=31-10")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    private static Map<WorldEvent, EventSchedule> halloween(EventSchedule.Mode mode, MonthDay from, MonthDay to) {
+        return Map.of(WorldEvent.HALLOWEEN, new EventSchedule(mode, new EventSeason(from, to)));
     }
 }

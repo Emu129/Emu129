@@ -31,6 +31,7 @@ import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEmoteRepository;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
+import fr.emu129.infrastructure.persistence.JdbcEventRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcGateRepository;
 import fr.emu129.infrastructure.persistence.JdbcGearExpressionRepository;
@@ -211,6 +212,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcZaapiRepository zaapiRepository(WorldDatabase world) {
         return new JdbcZaapiRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcEventRepository eventRepository(WorldDatabase world) {
+        return new JdbcEventRepository(world.jdbc());
     }
 
     @Bean

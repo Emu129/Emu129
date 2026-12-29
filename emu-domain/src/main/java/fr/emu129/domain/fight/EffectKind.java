@@ -308,7 +308,7 @@ public sealed interface EffectKind {
         return switch (effectId) {
             case 276 -> new MissingLifeDamage(Element.EARTH);
             case 279 -> new MissingLifeDamage(Element.NEUTRAL);
-            case 671 -> new CasterLifeDamage(Element.NEUTRAL);
+            case 671, 2136 -> new CasterLifeDamage(Element.NEUTRAL);
             case 672 -> new PunishmentDamage();
             case 786 -> new HealOnAttack();
             case 787 -> new TriggeredSpell();

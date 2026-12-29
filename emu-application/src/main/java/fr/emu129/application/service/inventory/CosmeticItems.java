@@ -85,7 +85,7 @@ public final class CosmeticItems {
     private void apply(CharacterId owner, Inventory inventory, Inventory.CosmeticResult.Applied applied) {
         Inventory after = inventories.apply(owner, inventory, applied.changes());
         returned(applied.returned()).ifPresent(template -> {
-            List<InventoryChange> back = after.add(template, 1, List.of());
+            List<InventoryChange> back = after.add(template, 1, applied.returnedEffects());
             inventories.apply(owner, after, back);
         });
     }

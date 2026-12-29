@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.mount.BreedingItem;
@@ -286,5 +287,38 @@ class RetroContentDataTest {
                 AND o.id NOT IN (SELECT objective_id FROM quest_objective_maps)
                 AND o.id NOT IN (SELECT objective_id FROM shrines WHERE objective_id IS NOT NULL)
                 AND o.monster_id IS NULL""", Integer.class)).as("objectives nothing completes").isEmpty();
+    }
+
+    @Test
+    void halloweenOnlyReplacesMonstersThatLiveInItsAreas() {
+        JdbcEventRepository events = new JdbcEventRepository(jdbc);
+
+        assertThat(events.findReplacements(WorldEvent.HALLOWEEN)).hasSize(27).allSatisfy(replacement ->
+                assertThat(jdbc.queryForObject("""
+                        SELECT COUNT(*) FROM map_monster_candidates c JOIN maps m ON m.id = c.map_id
+                        JOIN monster_grades g ON g.monster_id = ? AND g.grade = c.grade
+                        WHERE m.sub_area_id = ? AND c.monster_id = ?""", Integer.class, replacement.replacementId(),
+                        replacement.subAreaId(), replacement.monsterId())).as(replacement.toString()).isPositive());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_monster_candidates WHERE monster_id IN "
+                + "(793, 794, 2964, 2965, 2966, 2967, 2968, 3019)", Integer.class)).as("all year round").isZero();
+        assertThat(events.findWanderers(WorldEvent.HALLOWEEN)).containsOnlyKeys(3019)
+                .hasEntrySatisfying(3019, maps -> assertThat(maps).hasSizeGreaterThan(20));
+    }
+
+    @Test
+    void halloweenCursesLastThreeFightsAndMasksThirty() {
+        JdbcEventRepository events = new JdbcEventRepository(jdbc);
+
+        assertThat(events.findCurses()).hasSize(7).containsEntry(793, 8169).allSatisfy((monster, curse) ->
+                assertThat(jdbc.queryForObject("SELECT min_value FROM item_template_effects WHERE template_id = ? "
+                        + "AND effect_id = 811", Integer.class, curse)).isEqualTo(3));
+        assertThat(events.findMasks()).hasSize(7).allSatisfy(mask -> {
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_cosmetics WHERE template_id = ?", Integer.class,
+                    mask.templateId())).as("cosmetic " + mask).isOne();
+            assertThat(jdbc.queryForObject("SELECT max_value FROM item_template_effects WHERE template_id = ? "
+                    + "AND effect_id = 2149", Integer.class, mask.templateId())).isEqualTo(30);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_surprises WHERE template_id = ?", Integer.class,
+                    mask.giftTemplateId())).isPositive();
+        });
     }
 }

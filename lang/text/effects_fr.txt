@@ -337,6 +337,7 @@ E[448] = {t: true, o: "+", p: 0, c: 0, d: "Efficacité : #3"};
 E[945] = {t: true, o: "/", p: 0, c: 0, d: "Donner un gène à une monture"};
 E[2196] = {o: "", p: 0, c: 0, d: "Minutes restantes : #1"};
 E[2197] = {o: "", p: 0, c: 0, d: "+#1 points de vie en fin de combat"};
+E[2149] = {t: true, o: "", p: -12, c: 0, d: "Résistance d'apparat : #2 / #3"};
 EDMG = new Array();
 EDMG[0] = 100;
 EDMG[1] = 95;

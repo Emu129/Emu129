@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 
 import fr.emu129.application.port.out.FightNotification;
@@ -49,6 +50,8 @@ final class MonsterEngagements {
     private final Duels duels;
     /** Ce joueur peut attaquer cette espèce de monstre. */
     private volatile BiPredicate<CharacterId, Integer> mayAttack = (characterId, monsterId) -> true;
+    private volatile BiConsumer<CharacterId, Integer> shielded = (character, monster) -> {
+    };
 
     MonsterEngagements(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                        MonsterRepository monsters, FighterFactory fighterFactory, Sentries sentries,
@@ -68,9 +71,14 @@ final class MonsterEngagements {
         this.duels = Objects.requireNonNull(duels, "duels");
     }
 
-    /** Un joueur n'attaque que les monstres que lui laisse ce choix. */
+    /** Un joueur n'attaque que les monstres que lui laissent tous ces choix. */
     void shieldMonstersWith(BiPredicate<CharacterId, Integer> allowed) {
-        mayAttack = Objects.requireNonNull(allowed, "allowed");
+        mayAttack = mayAttack.and(Objects.requireNonNull(allowed, "allowed"));
+    }
+
+    /** Un joueur a rejoint un monstre qu'il ne peut pas attaquer. */
+    void onShielded(BiConsumer<CharacterId, Integer> listener) {
+        shielded = Objects.requireNonNull(listener, "listener");
     }
 
     boolean engageMonsters(CharacterId characterId) {
@@ -101,6 +109,7 @@ final class MonsterEngagements {
         Optional<MonsterGroup> group = target.flatMap(wanted -> populations.takeGroup(player.mapId(),
                 wanted.actorId()));
         if (group.isEmpty()) {
+            tellShielded(player);
             return false;
         }
         Optional<FightPlaces> places = placesFor(map.get(), layout, player.cellId(), group.get());
@@ -110,6 +119,15 @@ final class MonsterEngagements {
         }
         start(player, map.get(), group.get(), places.get(), group);
         return true;
+    }
+
+    private void tellShielded(OnlinePlayer player) {
+        populations.ifPopulated(player.mapId()).stream()
+                .flatMap(population -> population.monsterGroups().stream())
+                .filter(group -> group.cellId() == player.cellId())
+                .flatMap(group -> group.members().stream()).map(member -> member.monster().id())
+                .filter(monster -> !mayAttack.test(player.character().id(), monster)).findFirst()
+                .ifPresent(monster -> shielded.accept(player.character().id(), monster));
     }
 
     boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {

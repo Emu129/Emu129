@@ -11,8 +11,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.exchange.AuctionUseCase.PurchaseOutcome;
 import fr.emu129.application.port.in.exchange.AuctionUseCase.SaleOutcome;
@@ -71,16 +73,20 @@ public final class BotTrader implements BotBusiness {
     private final PresenceRegistry presence;
     private final BotSupplies supplies;
     private final BotPrices prices;
+    private final IntPredicate seasonal;
     private final Clock clock;
     private final RandomGenerator random;
     private List<AuctionHouse> known = List.of();
     private LocalDate day = LocalDate.MIN;
     private int purchases;
 
-    /** @param clock à l'heure du serveur : elle décide de l'heure à laquelle les achats du jour repartent de zéro */
+    /**
+     * @param seasonal les objets propres à la saison du serveur : la progression des joueurs en dépend, un bot n'en vend jamais
+     * @param clock    à l'heure du serveur : elle décide de l'heure à laquelle les achats du jour repartent de zéro
+     */
     public BotTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
-                     Inventories inventories, PresenceRegistry presence, BotSupplies supplies, Clock clock,
-                     RandomGenerator random) {
+                     Inventories inventories, PresenceRegistry presence, BotSupplies supplies,
+                     IntPredicate seasonal, Clock clock, RandomGenerator random) {
         this.auctions = Objects.requireNonNull(auctions, "auctions");
         this.houses = Objects.requireNonNull(houses, "houses");
         this.listings = Objects.requireNonNull(listings, "listings");
@@ -88,6 +94,7 @@ public final class BotTrader implements BotBusiness {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.supplies = Objects.requireNonNull(supplies, "supplies");
         this.prices = new BotPrices(listings);
+        this.seasonal = Objects.requireNonNull(seasonal, "seasonal");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
     }
@@ -120,6 +127,7 @@ public final class BotTrader implements BotBusiness {
         }
         supplies.craft(bot);
         dressUp(bot);
+        withdrawSeasonal(bot);
         if (habits.selling()) {
             sellLoot(bot, now);
         }
@@ -175,10 +183,22 @@ public final class BotTrader implements BotBusiness {
 
     // ------------------------------------------------------------------ vendre
 
-    private void sellLoot(CharacterId bot, Instant now) {
+    /** Ceux qu'un bot avait mis en vente reviennent dans son sac. */
+    private void withdrawSeasonal(CharacterId bot) {
+        listings.findBySeller(new AccountId(bot.value())).stream()
+                .filter(listing -> seasonal.test(listing.template().id()))
+                .forEach(listing -> auctions.withdrawListing(bot, listing.id()));
+    }
+
+    /** Ce qu'il peut vendre, à l'hôtel de vente ou sur son étal. */
+    private Stream<Item> goodsOf(CharacterId bot) {
         Set<Integer> kept = supplies.keptBy(bot);
-        List<Item> goods = new ArrayList<>(inventories.of(bot).items().stream()
-                .filter(item -> item.canLeaveBag() && !kept.contains(item.template().id())).toList());
+        return inventories.of(bot).items().stream().filter(item -> item.canLeaveBag()
+                && !kept.contains(item.template().id()) && !seasonal.test(item.template().id()));
+    }
+
+    private void sellLoot(CharacterId bot, Instant now) {
+        List<Item> goods = new ArrayList<>(goodsOf(bot).toList());
         Collections.shuffle(goods, random);
         int sold = 0;
         for (Item item : goods) {
@@ -223,9 +243,7 @@ public final class BotTrader implements BotBusiness {
         if (known.isEmpty()) {
             known = houses.findAll();
         }
-        Set<Integer> kept = supplies.keptBy(bot);
-        return inventories.of(bot).items().stream()
-                .filter(item -> item.canLeaveBag() && !kept.contains(item.template().id()))
+        return goodsOf(bot)
                 .collect(Collectors.toMap(Item::id, item -> usualHouse(bot, item.template())
                         .map(house -> prices.fairPrice(house, item.template(), now))
                         .orElseGet(() -> BotPrices.usualPrice(item.template()))));

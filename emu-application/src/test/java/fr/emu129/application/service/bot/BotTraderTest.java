@@ -72,6 +72,8 @@ class BotTraderTest {
     private static final ItemTemplate BIG_HAT = new ItemTemplate(8244, "Haute coiffe", 16, ItemSuperType.HAT, 60, 5, 1000,
             List.of());
     private static final ItemTemplate BREAD = new ItemTemplate(468, "Pain", 33, ItemSuperType.CONSUMABLE, 1, 1, 10, List.of());
+    private static final ItemTemplate PAGE = new ItemTemplate(20500, "Page cryptée", 57, ItemSuperType.CONSUMABLE, 1, 0, 0,
+            List.of());
     private static final AuctionHouse HOUSE = new AuctionHouse(MARKET, 546, Set.of(57, 16, 33), 5, 35, 5,
             Duration.ofHours(72));
     private static final BotHabits SELLING = BotHabits.DEFAULT.trading(true, false, 0);
@@ -88,7 +90,7 @@ class BotTraderTest {
             new Lives(characters, presence, clock));
     private final InMemoryAuctionRepository listings = new InMemoryAuctionRepository();
     private final InMemoryBankRepository banks = new InMemoryBankRepository();
-    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(WOOL, HAT, BIG_HAT, BREAD);
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(WOOL, HAT, BIG_HAT, BREAD, PAGE);
     private final AuctionHouseRepository houses = new AuctionHouseRepository() {
         @Override
         public Optional<AuctionHouse> findOnMap(int mapId) {
@@ -121,8 +123,8 @@ class BotTraderTest {
             return wanted;
         }
     };
-    private final BotTrader trader = new BotTrader(auctions, houses, listings, inventories, presence, supplies, clock,
-            new SplittableRandom(3));
+    private final BotTrader trader = new BotTrader(auctions, houses, listings, inventories, presence, supplies,
+            item -> item == PAGE.id(), clock, new SplittableRandom(3));
     private final CharacterId bot = newBot("Marchande", 5_000);
 
     private CharacterId newBot(String name, long kamas) {
@@ -170,6 +172,25 @@ class BotTraderTest {
         assertThat(items.load(bot).owned(WOOL.id())).as("too few to sell").isEqualTo(3);
         assertThat(kamas(bot)).isEqualTo(5_000 - HOUSE.taxOn(sold.price()));
         assertThat(kamas(bot)).isEqualTo(presence.find(bot).orElseThrow().character().kamas().amount());
+    }
+
+    @Test
+    void itNeverSellsWhatBelongsToTheSeason() {
+        give(bot, PAGE, 100);
+        give(bot, WOOL, 10);
+        visit(bot, SELLING, 3);
+        assertThat(onSale(PAGE)).isEmpty();
+        assertThat(onSale(WOOL)).hasSize(1);
+        assertThat(trader.pricesOf(bot, clock.instant())).as("nor on its stand").isEmpty();
+    }
+
+    @Test
+    void itTakesBackTheSeasonItemsItHadPutOnSale() {
+        AuctionListing own = offer(new AccountId(bot.value()), PAGE, LotSize.TEN, 70);
+        AuctionListing playersOwn = offer(PLAYER, PAGE, LotSize.TEN, 9_000);
+        visit(bot, BUYING, 1);
+        assertThat(onSale(PAGE)).containsExactly(playersOwn).doesNotContain(own);
+        assertThat(items.load(bot).owned(PAGE.id())).isEqualTo(10);
     }
 
     @Test

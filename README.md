@@ -695,7 +695,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   porte ce qu'il a trouvé de mieux, met jusqu'à trois lots en vente dans son hôtel de vente habituel, puis achète de quoi s'habiller
   et manger, avec les seuls kamas qu'il a gagnés. Il se fie au prix moyen des trente derniers jours, borné selon le niveau de
   l'objet, et ne paie jamais plus de 120 % de ce prix. Ventes (`selling`), achats (`buying`) et nombre d'achats par jour pour tous les
-  bots (`dailyPurchases`, compté en mémoire) se règlent. Un bot n'a pas de banque : ses ventes et ses invendus lui reviennent en
+  bots (`dailyPurchases`, compté en mémoire) se règlent. Il ne vend jamais les objets
+  propres à une saison (ceux d'un module), comme les pages de Parchomancie, et retire ceux qu'il avait mis en vente. Un bot n'a pas de banque : ses ventes et ses invendus lui reviennent en
   main propre. Ceux dont l'activité est « Métier » (`BotArtisan`) apprennent un métier de récolte praticable dans leur zone, puis un
   métier de fabrication au niveau 30, et progressent en pratiquant comme un joueur (table `bot_jobs`) : ils coupent, fauchent ou
   minent les ressources de leur niveau avec le geste visible, sans toucher à celles près desquelles se tient un joueur, qui

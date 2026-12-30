@@ -48,6 +48,7 @@ import fr.emu129.application.service.bot.StandingBots;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
@@ -133,10 +134,10 @@ class BotConfiguration {
 
     @Bean
     BotTrader botTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
-                        Inventories inventories, PresenceRegistry presence, BotSupplies supplies, Clock clock,
-                        RandomSource randoms) {
-        return new BotTrader(auctions, houses, listings, inventories, presence, supplies, clock.withZone(ZONE),
-                randoms.forUser(BotTrader.class));
+                        Inventories inventories, PresenceRegistry presence, BotSupplies supplies,
+                        ExtensionWorld extensions, Clock clock, RandomSource randoms) {
+        return new BotTrader(auctions, houses, listings, inventories, presence, supplies, extensions::addsItem,
+                clock.withZone(ZONE), randoms.forUser(BotTrader.class));
     }
 
     @Bean

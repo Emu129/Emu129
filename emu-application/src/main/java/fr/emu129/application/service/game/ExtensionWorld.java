@@ -76,6 +76,11 @@ public final class ExtensionWorld {
         useActions.put(item.id(), List.copyOf(itsUseActions));
     }
 
+    /** Vrai si cet objet vient d'un module, et non du jeu. */
+    public boolean addsItem(int itemId) {
+        return items.containsKey(itemId);
+    }
+
     public void addUseRule(int itemId, UseRule rule) {
         add(useRules, itemId, rule, "Use rule of item");
     }

@@ -399,6 +399,19 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void anyPlateOpensTheIncarnamDungeonGate() {
+        assertThat(new JdbcGateRepository(jdbc).findAll().stream().filter(gate -> gate.opensBySteppingOn(10352)))
+                .singleElement().satisfies(gate -> {
+                    assertThat(gate.passages()).containsExactly(new MapPosition(10352, 98));
+                    assertThat(gate.opening()).isEqualTo(Duration.ofSeconds(30));
+                    assertThat(gate.conditions()).as("a single player is enough").singleElement()
+                            .satisfies(condition -> assertThat(condition.cells()).containsExactlyInAnyOrder(
+                                    new MapPosition(10352, 299), new MapPosition(10352, 327),
+                                    new MapPosition(10352, 355)));
+                });
+    }
+
+    @Test
     void someSceneryOnlyHasToBeTouched() {
         JdbcSceneryTouchRepository touches = new JdbcSceneryTouchRepository(jdbc);
         assertThat(touches.findAt(new MapPosition(2109, 432))).get().isInstanceOfSatisfying(SceneryTouch.Travel.class,

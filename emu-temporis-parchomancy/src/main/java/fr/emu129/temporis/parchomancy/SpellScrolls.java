@@ -24,7 +24,7 @@ import fr.emu129.temporis.common.SeasonTable;
  */
 final class SpellScrolls {
 
-    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20658. */
+    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20686. */
     static final int SCROLL_OFFSET = 400;
     /** Le parchemin du sort caché, qu'aucune page ne donne. */
     static final int HIDDEN_SPELL = 20258;
@@ -36,7 +36,7 @@ final class SpellScrolls {
     private static final Map<String, Integer> CATEGORIES = Map.of("common", 11, "rare", 12, "epic", 13,
             "legendary", 14);
     private static final Map<String, Integer> TYPES = Map.of("water", 1, "air", 2, "fire", 3, "earth", 4, "neutral", 5,
-            "multi", 6, "boost", 7);
+            "multi", 6, "boost", 7, "summon", 8, "heal", 9);
     private static final int FROM_MONSTERS = 1;
     private static final int FROM_ELSEWHERE = 3;
     private static final String LEGENDARY = "legendary";

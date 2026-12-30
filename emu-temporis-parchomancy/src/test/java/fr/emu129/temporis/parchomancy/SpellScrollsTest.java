@@ -68,7 +68,10 @@ class SpellScrollsTest {
     private static final int JUMBLE = 20233;
     private static final int GLYPH = 20220;
     /** Le glyphe et les pièges : rien n'arrive tant que personne n'y marche. */
-    private static final Set<Integer> PLACED = Set.of(GLYPH, 20234, 20248);
+    private static final Set<Integer> PLACED = Set.of(GLYPH, 20234, 20248, 20263);
+    /** Personne n'est blessé ni envoûté dans ce combat : ils n'ont rien à y faire. */
+    private static final Set<Integer> IDLE = Set.of(20265, 20268);
+    private static final int SUMMON = 181;
 
     private final List<Spell> spells = SpellScrolls.read().spells();
 
@@ -121,12 +124,12 @@ class SpellScrollsTest {
 
     @Test
     void aSpellHasThreeRanksAndALegendaryOneASingleRank() {
-        assertThat(spells).hasSize(56).allSatisfy(spell -> {
+        assertThat(spells).hasSize(84).allSatisfy(spell -> {
             assertThat(spell.levels()).hasSize(
                     spell.id() >= WRATH && spell.id() <= FEAST || spell.id() == SpellScrolls.HIDDEN_SPELL ? 1 : 3);
             assertThat(spell.passive()).isFalse();
         });
-        assertThat(highest(20200).requiredLevel()).isEqualTo(3);
+        assertThat(highest(20200).requiredLevel()).isEqualTo(6);
     }
 
     @Test
@@ -139,10 +142,29 @@ class SpellScrollsTest {
     @Test
     void everySpellDoesSomethingWhateverTheClass() {
         assertThat(spells).allSatisfy(spell -> {
-            if (!PLACED.contains(spell.id()) && spell.id() != SpellScrolls.HIDDEN_SPELL) {
+            boolean summons = spell.levels().getFirst().effects().stream()
+                    .anyMatch(effect -> effect.effectId() == SUMMON);
+            if (!PLACED.contains(spell.id()) && !IDLE.contains(spell.id()) && !summons) {
                 assertThat(cast(spell.id(), 1).events()).as(spell.name()).isNotEmpty();
             }
         });
+    }
+
+    @Test
+    void everySummoningSpellCallsAKnownCreature() {
+        List<Integer> ours = SeasonSummons.read().monsters().keySet().stream().map(MonsterTemplate::id).toList();
+
+        assertThat(spells).flatExtracting(Spell::levels).flatExtracting(SpellLevel::effects)
+                .filteredOn(effect -> effect.effectId() == SUMMON).extracting(SpellEffect::param1)
+                .allSatisfy(monster -> assertThat(monster < 20000 || ours.contains(monster)).as("" + monster).isTrue())
+                .contains(43, 37, 42, 20507, 20512);
+    }
+
+    @Test
+    void theLastStandMultipliesTheDamageButOpensEveryWeakness() {
+        assertThat(highest(20239).effects()).extracting(SpellEffect::effectId)
+                .containsExactly(114, 215, 216, 217, 218, 219);
+        assertThat(highest(20239).actionPoints()).isEqualTo(4);
     }
 
     @Test
@@ -203,20 +225,20 @@ class SpellScrollsTest {
         Spellbook spellbook = new Spellbook(List.of(new SpellSlot(20200, 2, 5), new SpellSlot(20233, 1, 0),
                 new SpellSlot(20301, 1, 1)));
         assertThat(SpellScrolls.read().progress(spellbook))
-                .isEqualTo(new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS", 2, 56));
+                .isEqualTo(new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS", 2, 84));
     }
 
     @Test
     void theTextsTellHowToReadEachScroll() {
         assertThat(SpellScrolls.read().texts("spells")).contains("S[20200] = ", "n: \"Tsunami\"")
-                .contains("n: \"Lancer de pièce\", c: 11, o: 1, t: 3}",
+                .contains("n: \"Lancer de Pièces\", c: 11, o: 1, t: 3}",
                         "n: \"Tumulte de Shariva\", c: 13, o: 3, t: 6}");
         assertThat(ClassSpells.read().texts()).contains("n: \"Carquois magique\", b: 9, c: 10, p: true}",
                 "n: \"Ennemi juré\", b: 9, c: 10, p: false}");
-        assertThat(SpellScrolls.read().texts("items").lines()).hasSize(56)
-                .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Page de Parchomancie : Lancer de pièce\"")
-                        && line.contains("jusqu'au rang 3") && line.contains("g: 20600, l: 3,")
-                        && line.contains("c: \"PL>2\""))
+        assertThat(SpellScrolls.read().texts("items").lines()).hasSize(84)
+                .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Page de Parchomancie : Lancer de Pièces\"")
+                        && line.contains("jusqu'au rang 3") && line.contains("g: 20600, l: 6,")
+                        && line.contains("c: \"PL>5\""))
                 .anyMatch(line -> line.startsWith("I.u[20627] = ") && line.contains("Un seul exemplaire suffit"));
         assertThat(SpellScrolls.read().texts("maps")).isEmpty();
     }

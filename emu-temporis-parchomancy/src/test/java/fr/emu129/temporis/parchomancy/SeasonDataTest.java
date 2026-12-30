@@ -67,7 +67,7 @@ class SeasonDataTest {
     void everyLearnableSpellHasItsEffectsAndTheirOrigin() throws IOException {
         String classicSpells = Files.readString(CLASSIC_SPELLS);
 
-        assertThat(read("learnable_spells.csv")).hasSize(56).allSatisfy(row -> {
+        assertThat(read("learnable_spells.csv")).hasSize(84).allSatisfy(row -> {
             assertThat(row.get("rarity")).isIn("common", "rare", "epic", "legendary");
             assertThat(row.get("rarity_from")).isIn("official", "capture", "found", "deduced", "invented");
             assertThat(row.get("origin")).isIn("page", "unknown", "event", "animation", "secret");

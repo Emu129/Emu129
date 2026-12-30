@@ -350,7 +350,7 @@ class SeveralGameServersTest {
             player.client().send("BAITEM 20531", "YT2|spg");
             // Les étages ouverts par les joueurs des autres tests comptent aussi
             assertThat(readUntilPrefix(player.client(), "YT2|spg")).matches("YT2\\|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
-                    + "2;56~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;32~TR2_PROGRESS_FLOORS;0;42");
+                    + "2;84~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;32~TR2_PROGRESS_FLOORS;0;42");
             player.client().send("YT2|twr");
             assertThat(readUntilPrefix(player.client(), "YT2|twr")).matches("YT2\\|twr1[01]{3}0{38}(\\|[A-Za-z]*){4}\\|{38}");
             player.client().send("YT2|sqe1|Glace");

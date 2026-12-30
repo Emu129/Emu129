@@ -182,8 +182,8 @@ class ClassSpellsTest {
 
     @Test
     void theTextsGiveEverySpellItsNameAndDescription() {
-        assertThat(classSpells.texts().lines()).hasSize(146)
-                .allSatisfy(line -> assertThat(line).matches("S\\[20[234]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
+        assertThat(classSpells.texts().lines()).hasSize(153)
+                .allSatisfy(line -> assertThat(line).matches("S\\[20[2345]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
                         + "d: \".{20,}\", n: \".{4,}\".*};"));
     }
 
@@ -920,7 +920,7 @@ class ClassSpellsTest {
 
     @Test
     void theClientKnowsTheSummons() {
-        assertThat(SeasonSummons.read().texts().lines()).hasSize(12)
+        assertThat(SeasonSummons.read().texts().lines()).hasSize(18)
                 .contains("M[20421] = {g1: {r: [0, 0, 0, 0, 0, 0, 0], l: 1}, g2: {r: [0, 0, 0, 0, 0, 0, 0], l: 50}, "
                         + "g3: {r: [0, 0, 0, 0, 0, 0, 0], l: 100}, k: false, a: -1, b: 0, g: 1145, "
                         + "n: \"Totem de feu\"};");

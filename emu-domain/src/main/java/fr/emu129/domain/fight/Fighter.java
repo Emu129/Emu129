@@ -32,8 +32,9 @@ public record Fighter(long id, FightTeam team, Combatant combatant, int level, i
         }
     }
 
+    /** Le double d'un joueur lui ressemble, mais personne n'est derrière : comme toute invocation, son id est négatif. */
     public boolean isPlayer() {
-        return combatant instanceof Combatant.Player;
+        return id > 0 && combatant instanceof Combatant.Player;
     }
 
     /** Quarts de vie perdus : 0 au-dessus des trois quarts de sa vie maximale, 3 au dernier quart. */

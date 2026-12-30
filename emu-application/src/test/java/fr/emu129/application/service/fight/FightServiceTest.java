@@ -83,6 +83,7 @@ import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.LivingChest;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.fight.challenge.Ability;
@@ -586,6 +587,44 @@ class FightServiceTest {
         scheduler.runLatest();
         assertThat(received(witnessConnection, MapNotification.InhabitantsAppeared.class)).hasSize(1);
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).hasSize(1);
+    }
+
+    /** Entre en combat et invoque un Coffre animé de 10 points de vie. */
+    private void summonLivingChest() {
+        monsters.saveMonsters(List.of(new MonsterTemplate(LivingChest.MONSTER_ID, "Coffre Animé", 1083, "-1,-1,-1",
+                List.of(1))));
+        combatData.save(LivingChest.MONSTER_ID, List.of(new MonsterGradeStats(LivingChest.MONSTER_ID, 1, 1, 10, 5, 0,
+                0, 0, new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of())));
+        combatData.save(new Spell(60, "Coffre Animé", List.of(new SpellLevel(60, 1, 1, 1,
+                new SpellLevel.CastRange(0, 60, false, false, false, false), 0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(181, LivingChest.MONSTER_ID, 1, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)),
+                List.of(), Set.of(), Set.of()))));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(60, 1, 1))));
+        startOnStoredPlaces();
+        assertThat(fights.castSpell(player.id(), 60, 230)).isTrue();
+    }
+
+    @Test
+    void aLivingChestStillStandingLootsForItsOwner() {
+        combatData.save(new MonsterLoot(31, 1000, 1000, List.of(new MonsterLoot.Drop(500, 100, 0, 0))));
+        summonLivingChest();
+
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        List<FightNotification.FightResult> results = received(connection, FightNotification.FightEnded.class)
+                .getFirst().results();
+        assertThat(results).extracting(result -> result.fighter().id())
+                .as("the chest is listed right under its owner").containsExactly(player.id().value(), -3L, -1L, -2L);
+        FightRewards.Reward mine = results.getFirst().reward();
+        FightRewards.Reward chest = results.get(1).reward();
+        assertThat(results.get(1).winner()).isTrue();
+        assertThat(chest.experience()).isZero();
+        assertThat(chest.kamas()).as("101 of prospection against the 100 of its owner").isEqualTo(1005);
+        assertThat(mine.kamas()).isEqualTo(995);
+        assertThat(mine.items().getOrDefault(500, 0) + chest.items().getOrDefault(500, 0)).isEqualTo(2);
+        assertThat(inventories.kamasOf(player.id())).as("everything goes to the owner").contains(new Kamas(2000));
+        assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactly(Tuple.tuple(500, 2));
     }
 
     @Test

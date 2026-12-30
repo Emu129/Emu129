@@ -50,6 +50,14 @@ class ExtensionRulesTest {
         assertThatThrownBy(() -> rules.addPodsPerLevel(-1)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void aModuleKeepsSomeMapsOfTheDutyFreeOpen() {
+        rules.openDutyFreeMap(10114);
+
+        assertThat(rules.opensDutyFreeMap(10114)).isTrue();
+        assertThat(rules.opensDutyFreeMap(10117)).isFalse();
+    }
+
     private int costOfStrengthAt(int value) {
         return breeds.progressionOf(Breed.IOP).costs().tierFor(Characteristic.STRENGTH, value).cost();
     }

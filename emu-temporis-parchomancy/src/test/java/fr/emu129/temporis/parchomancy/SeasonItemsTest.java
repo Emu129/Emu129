@@ -143,6 +143,11 @@ class SeasonItemsTest {
         }
 
         @Override
+        public void removeNpc(MapPosition position) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void placeNpc(NpcSpawn spawn) {
             throw new UnsupportedOperationException();
         }

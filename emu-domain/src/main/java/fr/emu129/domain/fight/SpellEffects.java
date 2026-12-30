@@ -236,6 +236,7 @@ final class SpellEffects {
                 }
             }
             case EffectKind.DiscardCards _ -> {
+                events.add(new Event.HandPlayed(target.combatant().shownName(), fight.hand(target.id())));
                 if (fight.discardCards(target.id())) {
                     events.add(new Event.BuffsRefreshed(target.id(), fight.buffs(target.id())));
                 }

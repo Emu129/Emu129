@@ -191,6 +191,7 @@ final class LastingSpellEffects {
         int suit = 1 + random.nextInt(Buff.Effect.Card.SUITS);
         addBuff(caster, new Buff(caster.id(), spellId, new SpellEffect(Buff.Effect.Card.SHOWN + suit, 0, 0, 0, -1, 0,
                 "", AreaOfEffect.SINGLE_CELL), Buff.FOREVER, new Buff.Effect.Card(suit)));
+        events.add(new Event.CardDrawn(caster.combatant().shownName(), fight.hand(caster.id())));
     }
 
     /** Vol de caractéristique : un malus sur la cible, le même bonus sur le lanceur. */

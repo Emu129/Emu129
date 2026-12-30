@@ -534,10 +534,13 @@ class ExtensionEffectsTest {
             assertThat(card.effect()).isEqualTo(new Buff.Effect.Card(card.effectId() - 3030));
         });
 
+        List<Integer> hand = fight.hand(PLAYER);
         assertThat(((SpellCasting.Outcome.Cast) cast(fight, 3, PLAYER_CELL)).events())
-                .containsExactly(new SpellCasting.Event.BuffsRefreshed(PLAYER, fight.buffs(PLAYER)));
+                .containsExactly(new SpellCasting.Event.HandPlayed("Combattant", hand),
+                        new SpellCasting.Event.BuffsRefreshed(PLAYER, fight.buffs(PLAYER)));
         assertThat(fight.buffs(PLAYER)).hasSize(1);
-        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 3, PLAYER_CELL)).events()).as("empty hand").isEmpty();
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 3, PLAYER_CELL)).events()).as("empty hand")
+                .containsExactly(new SpellCasting.Event.HandPlayed("Combattant", List.of()));
     }
 
     @Test

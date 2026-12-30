@@ -852,8 +852,13 @@ public final class Fight {
 
     /** Ce que valent les cartes de ce combattant. */
     CardCombination cards(long fighterId) {
-        return CardCombination.of(buffs(fighterId).stream().map(Buff::effect)
-                .filter(Buff.Effect.Card.class::isInstance).map(card -> ((Buff.Effect.Card) card).suit()).toList());
+        return CardCombination.of(hand(fighterId));
+    }
+
+    /** La couleur de chacune de ses cartes, dans l'ordre où il les a tirées. */
+    List<Integer> hand(long fighterId) {
+        return buffs(fighterId).stream().map(Buff::effect).filter(Buff.Effect.Card.class::isInstance)
+                .map(card -> ((Buff.Effect.Card) card).suit()).toList();
     }
 
     /** Ses invocations encore debout, statiques comprises. */

@@ -326,6 +326,22 @@ public final class SpellCasting {
         record BuffsRemoved(long fighterId) implements Event {
         }
 
+        /** Ce joueur vient de tirer la dernière de ces cartes. */
+        record CardDrawn(String name, List<Integer> hand) implements Event {
+            public CardDrawn {
+                Objects.requireNonNull(name, "name");
+                hand = List.copyOf(hand);
+            }
+        }
+
+        /** Ce joueur a joué ces cartes, et n'en a plus ; vide s'il n'en avait pas. */
+        record HandPlayed(String name, List<Integer> hand) implements Event {
+            public HandPlayed {
+                Objects.requireNonNull(name, "name");
+                hand = List.copyOf(hand);
+            }
+        }
+
         /** Des effets sont partis avant la fin de leur durée : voici ceux qui restent. */
         record BuffsRefreshed(long fighterId, List<Buff> kept) implements Event {
             public BuffsRefreshed {

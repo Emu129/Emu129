@@ -24,6 +24,15 @@ public sealed interface Combatant {
         };
     }
 
+    /** Son nom ; vide pour un percepteur, que le client nomme lui-même. */
+    default String shownName() {
+        return switch (this) {
+            case Player player -> player.character().name().value();
+            case Monster monster -> monster.monster().name();
+            case Collector _ -> "";
+        };
+    }
+
     /**
      * Un personnage de joueur, avec les objets visibles qu'il porte.
      *

@@ -20,6 +20,7 @@ import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.RecordingSink;
+import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.FightResponse;
 import fr.emu129.protocol.outgoing.ServerMessage;
 
@@ -96,6 +97,24 @@ class FightEventTranslationTest {
         assertThat(after(new SpellCasting.Event.Thrown(4, 5, 212)))
                 .isEqualTo(encoded(new FightResponse.FighterThrown(4, 212)));
         assertThat(after(new SpellCasting.Event.KamasStolen(SOURCE, TARGET, 50))).isEmpty();
+    }
+
+    @Test
+    void theCardsOfAnEcaflipAreToldInTheChat() {
+        assertThat(after(new SpellCasting.Event.CardDrawn("Rawz", List.of(1, 4, 1))))
+                .isEqualTo(encoded(new ChatResponse.ServerNotice(
+                        "Rawz pioche : Coeur. Main : Coeur, Trèfle, Coeur (paire).", "888888")));
+        assertThat(after(new SpellCasting.Event.HandPlayed("Rawz", List.of(2, 3))))
+                .isEqualTo(encoded(new ChatResponse.ServerNotice(
+                        "Rawz joue ses cartes. Main : Pique, Carreau (aucune combinaison).", "888888")));
+        assertThat(after(new SpellCasting.Event.HandPlayed("Rawz", List.of())))
+                .isEqualTo(encoded(new ChatResponse.ServerNotice("Rawz joue ses cartes. Main vide.", "888888")));
+    }
+
+    @Test
+    void aRefreshedListComesFromItsOwner() {
+        assertThat(after(new SpellCasting.Event.BuffsRefreshed(TARGET, List.of())))
+                .isEqualTo(encoded(new FightResponse.BuffsRemoved(TARGET, TARGET)));
     }
 
     @Test

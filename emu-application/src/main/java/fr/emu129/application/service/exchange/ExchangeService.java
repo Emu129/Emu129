@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiPredicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -43,6 +44,7 @@ import fr.emu129.domain.exchange.TradeOffer;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
@@ -80,6 +82,7 @@ public final class ExchangeService implements ExchangeUseCase {
     private final FightScheduler scheduler;
     private final Map<CharacterId, Activity> activities = new HashMap<>();
     private Clock clock = Clock.systemUTC();
+    private BiPredicate<OnlinePlayer, ItemConditions> conditions = (player, asked) -> true;
 
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                            ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
@@ -115,6 +118,11 @@ public final class ExchangeService implements ExchangeUseCase {
         this.clock = Objects.requireNonNull(timekeeper, "timekeeper");
     }
 
+    /** @param check dit si un joueur remplit les conditions d'une vente contre des jetons */
+    public void checkConditionsWith(BiPredicate<OnlinePlayer, ItemConditions> check) {
+        this.conditions = Objects.requireNonNull(check, "check");
+    }
+
     // ------------------------------------------------------------------ étals des PNJ
 
     @Override
@@ -130,7 +138,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (npc.isEmpty()) {
             return new ShopOpening.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
         }
-        List<ShopOpening.Offer> offered = offeredBy(npc.get().template().id());
+        List<ShopOpening.Offer> offered = offeredBy(npc.get().template().id(), player.get());
         if (offered.isEmpty()) {
             return new ShopOpening.Refused("NPC " + npc.get().template().id() + " sells nothing");
         }
@@ -138,11 +146,12 @@ public final class ExchangeService implements ExchangeUseCase {
         return new ShopOpening.Opened(npcActorId, offered);
     }
 
-    private List<ShopOpening.Offer> offeredBy(int npcTemplateId) {
+    private List<ShopOpening.Offer> offeredBy(int npcTemplateId, OnlinePlayer player) {
         return Stream.concat(templates.findSoldBy(npcTemplateId).stream().map(ShopOpening.Offer::inKamas),
-                templates.findTokenSalesOf(npcTemplateId).stream().flatMap(sale -> templates.findById(sale.itemTemplateId())
-                        .map(item -> new ShopOpening.Offer(item, sale.price(), OptionalInt.of(sale.tokenTemplateId())))
-                        .stream())).toList();
+                templates.findTokenSalesOf(npcTemplateId).stream().filter(sale -> conditions.test(player, sale.condition()))
+                        .flatMap(sale -> templates.findById(sale.itemTemplateId())
+                                .map(item -> new ShopOpening.Offer(item, sale.price(), OptionalInt.of(sale.tokenTemplateId())))
+                                .stream())).toList();
     }
 
     /** Le PNJ que le joueur a devant lui, sur sa carte. */

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.plugin.api.PluginSettings;
@@ -35,7 +36,13 @@ final class ParchotonTrades {
                         .map(scroll -> new NpcBarter(PARCHOTON, parchotons(row, settings), Map.of(scroll, 1)))).toList());
         SELLERS.forEach((name, npc) -> world.addTokenSales(npc, rows.get(name).stream()
                 .map(row -> new NpcTokenSale(Integer.parseInt(row.get("subject")), PARCHOTON,
-                        Math.max(1, parchotons(row, settings)))).toList()));
+                        Math.max(1, parchotons(row, settings)), after(row.get("after")))).toList()));
+    }
+
+    /** Certains objets n'arrivent à l'étal qu'une fois un étage fini. */
+    private static ItemConditions after(String floor) {
+        return floor.isEmpty() ? ItemConditions.NONE
+                : ItemConditions.parse("Qf=" + TowerFloor.idOf(Integer.parseInt(floor)));
     }
 
     private static int parchotons(Map<String, String> row, PluginSettings settings) {

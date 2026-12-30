@@ -9,11 +9,19 @@ import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Allegiances;
+import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.inventory.Wearers;
+import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.ItemConditions;
+import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.quest.QuestProgress;
 import fr.emu129.plugin.api.PluginPlayers;
 
@@ -28,14 +36,21 @@ class KnownPlayers implements PluginPlayers {
     private final Inventories inventories;
     private final Lives lives;
     private final PresenceRegistry presence;
+    private final Jobs jobs;
+    private final Gifts gifts;
+    private final DialogConditions conditions;
 
     KnownPlayers(CharacterQuestRepository progress, Quests quests, Inventories inventories, Lives lives,
-                 PresenceRegistry presence) {
+                 PresenceRegistry presence, Jobs jobs, Gifts gifts, Wearers wearers, Allegiances allegiances,
+                 Spellbooks spellbooks) {
         this.progress = progress;
         this.quests = quests;
         this.inventories = inventories;
         this.lives = lives;
         this.presence = presence;
+        this.jobs = jobs;
+        this.gifts = gifts;
+        this.conditions = new DialogConditions(inventories, wearers, allegiances, spellbooks);
     }
 
     @Override
@@ -52,6 +67,31 @@ class KnownPlayers implements PluginPlayers {
     @Override
     public int carried(CharacterId character, int itemTemplateId) {
         return inventories.of(character).carried(itemTemplateId);
+    }
+
+    @Override
+    public int level(CharacterId character) {
+        return presence.find(character).orElseThrow().character().level().value();
+    }
+
+    @Override
+    public int jobLevels(CharacterId character) {
+        return jobs.of(character).all().stream().mapToInt(CharacterJob::level).sum();
+    }
+
+    @Override
+    public boolean meets(CharacterId character, ItemConditions asked) {
+        return presence.find(character).filter(player -> conditions.areMetBy(player, asked)).isPresent();
+    }
+
+    @Override
+    public void give(CharacterId character, int itemTemplateId, int quantity) {
+        gifts.giveItem(character, itemTemplateId, quantity, false);
+    }
+
+    @Override
+    public void take(CharacterId character, int itemTemplateId, int quantity) {
+        inventories.take(character, itemTemplateId, quantity);
     }
 
     @Override

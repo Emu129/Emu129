@@ -389,10 +389,10 @@ class SeveralGameServersTest {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         try (TestPlayer player = play(heroic, account("enigmes"), "Enigmes")) {
-            talk(player, goTo(player, 1907, 255), 20702, 206002);
+            talk(player, goTo(player, 7573, 290), 20702, 206002);
             leave(player, 206002, 205102);
             finish(player, 20531);
-            talk(player, goTo(player, 1907, 255), 20702, 206202);
+            talk(player, goTo(player, 7573, 290), 20702, 206202);
             leave(player, 206202, 206302);
             assertThat(carriedOn(heroic, player, 20532)).as("the key of the second floor").isEqualTo(1);
             int parchotons = carriedOn(heroic, player, 20504);
@@ -400,7 +400,7 @@ class SeveralGameServersTest {
             talk(player, follow(player, 205021, 205202), 20602, 205402);
             assertThat(carriedOn(heroic, player, 20532)).as("Kirdor keeps the key").isZero();
             assertThat(carriedOn(heroic, player, 20504)).as("the first to find it").isEqualTo(parchotons + 100);
-            talk(player, goTo(player, 1907, 255), 20702, 206702);
+            talk(player, goTo(player, 7573, 290), 20702, 206702);
 
             finish(player, 20532);
             player.client().send("BAITEM 20533", "BAITEM 384 500", "BD");
@@ -477,7 +477,7 @@ class SeveralGameServersTest {
         }
     }
 
-    /** EMU129-385 : le maître des clefs prend les reliques, une par une ou par dix, contre des jetons. */
+    /** EMU129-393 : le maître des clefs prend une relique de chaque gardien, contre des jetons. */
     @Test
     void theKeyMasterPaysForRelics() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
@@ -486,19 +486,20 @@ class SeveralGameServersTest {
             talk(player, goTo(player, 3573, 330), 20503, 205031);
             answer(player, 205031, 205131, 205032);
             answer(player, 205032, 205132, 205033);
-            player.command("ITEM 20525 11");
+            player.command("ITEM 20802 2");
+            player.command("ITEM 20806 1");
             talk(player, goTo(player, 3573, 330), 20503, 205032);
             answer(player, 205032, 205132, 205034);
-            answer(player, 205034, 205134, 205034);
-            assertThat(isFinished(player, 20504)).as("the first relic").isTrue();
-            assertThat(carriedOn(heroic, player, 20504)).as("ten, and twenty for the quest").isEqualTo(30);
-            answer(player, 205034, 205135, 205035);
-            assertThat(carriedOn(heroic, player, 20525)).isZero();
-            assertThat(carriedOn(heroic, player, 20505)).isEqualTo(130);
+            answer(player, 205034, 205134, 205035);
+            assertThat(carriedOn(heroic, player, 20802)).as("one of each is enough").isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20806)).isZero();
+            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(60);
+            assertThat(carriedOn(heroic, player, 20505)).isEqualTo(60);
+            assertThat(isFinished(player, 20504)).as("forty-four are missing").isFalse();
         }
     }
 
-    /** EMU129-385 : Mord juge le grimoire, et refuse d'ouvrir les coffres à qui ne connaît pas assez de sorts. */
+    /** EMU129-393 : Mord juge le grimoire ; un coffre s'ouvre à qui porte assez de Tempotons, et n'en prend aucun. */
     @Test
     void mordJudgesTheSpellbook() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
@@ -506,9 +507,15 @@ class SeveralGameServersTest {
         try (TestPlayer player = play(heroic, account("grimoire"), "Grimoire")) {
             talk(player, goTo(player, 20550, 374), 20504, 205041);
             player.client().send("DR205041|205145");
-            assertThat(readUntilPrefix(player.client(), "cs")).contains("quand vous en maîtriserez 20");
+            assertThat(readUntilPrefix(player.client(), "cs")).contains("quand vous en maîtriserez 10");
             QuestPlaythroughTest.assertAsked(player, 205043, "his verdict");
-            talk(player, goTo(player, 20551, 374), 20513, 215002);
+            talk(player, goTo(player, 20551, 374), 20513, 215001);
+            leave(player, 215001, 215041);
+            player.command("ITEM 20505 2000");
+            talk(player, goTo(player, 20551, 374), 20513, 215001);
+            answer(player, 215001, 215031, 215021);
+            assertThat(carriedOn(heroic, player, 12936)).as("the cape").isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20505)).as("the tokens are kept").isEqualTo(2000);
         }
     }
 
@@ -554,10 +561,9 @@ class SeveralGameServersTest {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         int bakerBehindHisCounter = 561;
-        List<Integer> maps = new ArrayList<>(List.of(10295, 3573, 20500, 20550, 1907, 7340, 589, 7470, 7558,
-                10171, 1304, 7832, 7510, 295, 7405, 3617, 5155, 174, 181, 7568,
-                2686, 1857, 314, 9453, 4222, 9513, 3106, 1213, 733, 207, 1143, 3355, 11864, 2905, 3115, 8618, 1705, 4748,
-                1504, 1200, 1654, 8765, 4895, 2032, 39));
+        List<Integer> maps = new ArrayList<>(List.of(
+                10295, 3573, 20500, 20550, 7573, 7558, 7510, 7405, 3617, 174, 181, 1857, 314, 4222,
+                9513, 1213, 733, 207, 11864, 2905, 3115, 4748, 8765, 4895, 2032));
         maps.addAll(TOWER_FLOORS);
         for (int map : maps) {
             MapLayout layout = layoutOf(map);

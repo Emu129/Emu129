@@ -166,7 +166,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
      */
     String windowTexts() {
         return "TR2_FLOOR_%d = \"%s|%d|%d|%s\";%n".formatted(number, name, trial.champion().orElse(0), TowerInhabitant.KIRDOR_GFX,
-                key.map(HiddenKey::clue).orElse(GIVEN_KEY));
+                key.map(HiddenKey::windowText).orElse(GIVEN_KEY));
     }
 
     String npcTexts() {

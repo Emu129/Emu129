@@ -79,7 +79,7 @@ class SoulVesselTest {
     }
 
     private static ConditionSubject subject(Item fragment) {
-        return Wearer.atLevel(new Level(60)).with(Stats.NONE, Set.of(FRAGMENT),
+        return Wearer.atLevel(new Level(60)).with(Stats.NONE, Map.of(FRAGMENT, 1),
                 Map.of(), SoulVessel.fullAmong(List.of(fragment)));
     }
 }

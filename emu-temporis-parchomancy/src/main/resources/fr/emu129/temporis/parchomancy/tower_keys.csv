@@ -1,45 +1,47 @@
-# Où se cache la clé de chaque étage : un coffre sur une carte du jeu. Il ne s'ouvre qu'à qui a fini l'étage d'avant.
-# Le gardien de l'étage d'avant dit clue. Les zones suivent, de loin, les indices de Gamosaurus ; pour les étages 9 et 10, il n'y
-# en a pas. Cartes, cellules et phrases sont inventées. La clé du premier étage vient de Lazarus.
-floor;map;cell;clue
-2;1907;240;Celle de l'étage 2 a suivi des marins assoiffés jusqu'à la taverne de Sufokia.
-3;7340;239;Celle de l'étage 3 dort sous ce qui est vert au printemps, jaune en automne et brun à terre, au nord d'Astrub.
-4;589;239;Celle de l'étage 4 est perdue dans la laine, là où broute le troupeau d'un roi cornu.
-5;7470;241;Celle de l'étage 5 est près de ce qui ne vit pas et qui porte tout le reste : la pierre que creusent les mineurs d'Astrub.
-6;7558;268;Celle de l'étage 6 n'est pas à l'horizon. Regarde sous tes pieds, sous les pavés d'Astrub.
-7;10171;236;Celle de l'étage 7 attend au bord du vide, là où la terre d'Astrub tombe dans la mer. Ne saute pas !
-8;1304;239;Celle de l'étage 8 est au milieu de ce qui tremble sans avoir froid, sur une presqu'île d'Amakna.
-9;7832;239;Celle de l'étage 9 est chez ceux qui se reposent pour toujours, au sud-ouest d'Astrub.
-10;7510;253;Celle de l'étage 10 sent le pain chaud. Cherche le four d'Astrub.
-11;295;239;Celle de l'étage 11 a changé de poche. Demande aux bandits d'Amakna, sur leur territoire.
-12;7405;239;Celle de l'étage 12 est posée à la vue de tous, au milieu des champs d'Astrub.
-13;3617;238;Celle de l'étage 13 est sous un sabot. Ceux des Porkass, dans leur plaine, ne regardent jamais où ils marchent.
-14;5155;238;Celle de l'étage 14 dérange le repos de ceux qui ont trop souffert, au cimetière que Brâkmar leur a laissé.
-15;174;239;Celle de l'étage 15 regarde partir les bateaux, au port de Madrestam.
-16;181;239;Celle de l'étage 16 est tombée d'un filet, au bord de la rivière Kawaii.
-17;7568;239;Celle de l'étage 17 est sous tes pieds, plus bas encore que le souterrain d'Astrub.
-18;2686;239;Celle de l'étage 18 prend l'air tout en haut du massif de Cania.
-19;1857;238;Celle de l'étage 19 est la première de toutes, là où commencent les aventures : au berceau.
-20;314;237;Celle de l'étage 20 est dans une forêt d'Amakna qui porte mal son nom, ou trop bien.
-21;9453;239;Celle de l'étage 21 attend une audience à la cour du roi, au château d'Amakna.
-22;4222;398;Celle de l'étage 22 est là où l'on fait la queue pour avouer ses fautes : le quartier de la milice, à Bonta.
-23;9513;239;Celle de l'étage 23 appartient à qui a les bonnes bottes, dans la baie de Cania.
-24;3106;239;Celle de l'étage 24 est dans un foyer qui ne bouge plus, plein d'idées noires et de plumes de la même couleur : les pénates du Corbac.
-25;1213;257;Celle de l'étage 25 est gardée par des dents pointues, sur la presqu'île des Dragoeufs.
-26;733;244;Celle de l'étage 26 est au pied de la pierre qui marche, dans la montagne des Craqueleurs.
-27;207;239;Celle de l'étage 27 est rangée avec tout le reste, bien droite, dans le champ des Ingalsses.
-28;1143;239;Celle de l'étage 28 écoute l'océan, sur le rivage du golfe sufokien.
-29;3355;239;Celle de l'étage 29 est à l'ombre d'un géant à feuilles, à l'orée de la forêt des Abraknydes.
-30;11864;239;Celle de l'étage 30 est au bout de la route, dans le passage vers Brâkmar.
-31;2905;239;Celle de l'étage 31 est derrière un rideau d'arbres, dans le bois de Litneg.
-32;3115;239;Celle de l'étage 32 demande du courage, dans les plaines rocheuses de Cania.
-33;8618;239;Celle de l'étage 33 pend à une vieille branche qui mérite le respect, dans la forêt des Abraknydes sombres.
-34;1705;236;Celle de l'étage 34 danse sous les noix de coco, dans la jungle profonde de Moon.
-35;4748;239;Celle de l'étage 35 repose avec les plus grands, au cimetière de Bonta.
-36;1504;241;Celle de l'étage 36 est dans le noir, avec ceux qui prient encore : les cryptes d'Amakna.
-37;1200;239;Celle de l'étage 37 trouble un repos bien mérité, au cimetière d'Amakna.
-38;1654;240;Celle de l'étage 38 est chez les peaux vertes, dans leur campement.
-39;8765;238;Celle de l'étage 39 galope avec les bêtes que personne n'a domptées, sur le territoire des dragodindes sauvages.
-40;4895;238;Celle de l'étage 40 est sous les pieds d'un village maudit : Gisgoul.
-41;2032;239;Celle de l'étage 41 est dans un souterrain que les cartes appellent mystérieux.
-42;39;239;Celle de l'étage 42 est là où l'on demande son chemin quand on débute : le village d'Amakna.
+# Où trouver la clé de chaque étage (EMU129-393). clue reprend, dans nos mots, le sens de l'énigme lue dans les vidéos : la fenêtre de
+# la saison et le gardien de l'étage d'avant la disent. Celles des étages 12, 39 et 40 n'ont pas été vues : inventées.
+# way, vu aussi : « chanceux », la clé tombe des monstres where, au réglage key-drop ; « rapide », elle attend dans un coffre, à la
+# carte et à la cellule where ; « mord », Mord la rend à qui la lui demande. Les monstres, les cartes et les cellules sont
+# inventés. Il faut toujours avoir fini l'étage d'avant. La clé du premier étage vient de Lazarus.
+floor;way;where;clue
+2;rapide;7573:269;Toutes les histoires d'aventuriers commencent au même endroit : une taverne. Celle d'Astrub en a entendu de belles.
+3;chanceux;159,103,61,59,104;C'est vert, puis jaune, puis brun, et ça recommence chaque année. Ceux qui vivent dessous, dans la forêt d'Astrub, l'ont ramassée.
+4;chanceux;101,149,134,148;C'est moelleux, rarement seul, et de fort mauvais caractère, surtout le chef. Va voir au coin des Bouftous.
+5;chanceux;54,108,110,396;Elle est sur ce qui te tient debout, et qui restera quand tu ne seras plus là. Au cimetière d'Amakna, les os se promènent.
+6;rapide;7558:268;Tout le monde passe dessus, personne ne baisse les yeux. Regarde sous les pavés d'Astrub.
+7;chanceux;920,921,922,923,927,63;Certains ont sauté en y croyant très fort, et ils ont raté la botte de foin. En bas des calanques d'Astrub, on a ramassé ce qu'ils ont perdu.
+8;chanceux;55,56,57,429;Douce, tremblante, froide ou chaude : une gourmandise qui n'est pas d'ici, et qui t'attend sur sa péninsule.
+9;chanceux;118,119,153;Des gens masqués, louches, et pourtant très attachés à leur métier. Leur atelier est sur le territoire des Bandits.
+10;rapide;7510:253;Suis les odeurs et les saveurs qui se mélangent, au milieu d'outils dont on se sert tous les jours. Un four chauffe, à Astrub.
+11;chanceux;98,796,808;Dix, onze, douze... jusqu'à dix-neuf. Mais pour une omelette, une douzaine suffit. Les Tofus en savent quelque chose.
+12;rapide;7405:239;Elle est posée à la vue de tous, au milieu des champs d'Astrub.
+13;rapide;3617:238;Sa demeure est hors du temps, sous un sabot qui croit à sa gloire éternelle. Les Porkass, dans leur plaine, ne regardent jamais où ils marchent.
+14;chanceux;290,291,292,127,124,378,379,380,932;Des esprits déchus la gardent là où l'on a trop souffert. Dérange-les, au cimetière des Torturés.
+15;rapide;174:239;Suis le chemin jusqu'au bord de l'eau, et ne va pas plus loin. Les bateaux de Madrestam, eux, continuent.
+16;rapide;181:239;Un beau coup de filet ! Dommage, le pêcheur préférait la lecture. Elle est restée au bord de la rivière Kawaii.
+17;chanceux;473,474,475;Il y a une partie de la ville que l'on cache et que l'on oublie. Ils y sont nombreux, juste sous tes pieds, malades et de mauvaise humeur.
+18;chanceux;293;Entends-tu les tambours dans le ciel ? Ce n'est pas l'orage : au grand air du massif de Cania, des pierres dansent.
+19;rapide;1857:238;Le premier, le premier, encore le premier... et ceux d'après. Retourne là où tout le monde a fait le premier pas.
+20;rapide;314:237;Une promenade, un sourire... et tout est gâché : l'endroit est obscur et maudit. La forêt maléfique porte bien son nom.
+21;chanceux;382,796,806,807,808;À la cour de ce roi, on ne porte que de belles plumes. Demande audience au donjon des Tofus.
+22;rapide;4222:398;Commets l'impardonnable, puis viens te repentir. À Bonta, le quartier de la milice a l'habitude.
+23;rapide;9513:239;Un seul est l'élu, et l'exploit lui est réservé. Il lui faudra au moins de bonnes bottes, dans la baie de Cania.
+24;chanceux;281;L'une de ses maisons bouge, l'autre non, et l'on rumine dans les deux. Les Corbacs ont les idées aussi noires que les plumes.
+25;rapide;1213:257;Une gueule aux dents acérées garde la frontière du monde. Elle est restée sur la presqu'île des Dragoeufs.
+26;rapide;733:244;Cherche à côté de celui qui s'élève, sous l'oeil de ses deux gardiens, dans la montagne des Craqueleurs.
+27;rapide;207:239;Ils sont rangés, bien droits, bien serrés, et ils contiennent tant de choses... Le champ des Ingalsses en est plein.
+28;chanceux;288;L'océan, des portes, des coins, et des serpents dans l'herbe : ceux de la plaine de Cania ont avalé la clé.
+29;chanceux;47,256;Plie-toi en quatre à l'ombre du géant et de ses feuilles : à l'orée de la forêt des Abraknydes, l'ombre se défend.
+30;rapide;11864:239;Au bout de la route, il y a un passage. Lève le voile, et tu verras les étoiles au-dessus de Brâkmar.
+31;rapide;2905:239;Leur protecteur s'est trompé, et les voilà privés de liberté. Lève le rideau d'arbres du bois de Litneg.
+32;rapide;3115:239;Seul, on n'avance pas : il faut pousser ensemble, et attendre derrière. Les plaines rocheuses de Cania en ont vu passer.
+33;chanceux;254,253,651;Une vieille branche respectable, et tout un domaine pour s'y perdre : la forêt des Abraknydes sombres.
+34;chanceux;1052,1053,1054,1055,1056;On y danse en hauteur, entre disciples, à l'heure de la noix de coco. Le village des Zoths n'aime pas les visites.
+35;rapide;4748:239;Même les plus grands ont un endroit où se reposer. À Bonta, il est fleuri.
+36;chanceux;566,578,579,607;Un endroit obscur, des êtres étranges, une divinité... et un Pandawa qui se moque de toi. Les Pandikazes ne rient jamais longtemps.
+37;chanceux;154,111,54,110;La terre est maudite, et le repos fragile. Trouble-le : les morts du cimetière d'Amakna ont les poches pleines.
+38;chanceux;876,74,53,62,178;Elle est cachée dans le repaire des peaux vertes. Les Bworks ne prêtent pas, ils perdent.
+39;rapide;8765:238;Elle galope avec les bêtes que personne n'a domptées, sur le territoire des dragodindes sauvages.
+40;rapide;4895:238;Elle est sous les pieds d'un village maudit : Gisgoul.
+41;rapide;2032:239;Des compagnons, un réceptacle que tous convoitaient, et un endroit secret. Les cartes parlent d'un souterrain mystérieux.
+42;mord;;Quelqu'un l'a eue entre les mains, et ne s'en souvient plus. Ses souvenirs lui reviennent petit à petit, à l'étage du hall.

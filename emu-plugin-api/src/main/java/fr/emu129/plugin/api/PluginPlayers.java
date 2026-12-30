@@ -3,6 +3,7 @@ package fr.emu129.plugin.api;
 import java.util.Set;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.ItemConditions;
 
 /** Ce qu'un plugin peut savoir d'un personnage. */
 public interface PluginPlayers {
@@ -15,6 +16,21 @@ public interface PluginPlayers {
 
     /** Combien d'objets de ce modèle il a sur lui. */
     int carried(CharacterId character, int itemTemplateId);
+
+    /** Son niveau. */
+    int level(CharacterId character);
+
+    /** La somme des niveaux de ses métiers. */
+    int jobLevels(CharacterId character);
+
+    /** Vrai s'il remplit ces conditions, écrites comme celles d'un dialogue. */
+    boolean meets(CharacterId character, ItemConditions conditions);
+
+    /** Lui donne ces objets. */
+    void give(CharacterId character, int itemTemplateId, int quantity);
+
+    /** Lui prend ces objets, autant qu'il en a sur lui. */
+    void take(CharacterId character, int itemTemplateId, int quantity);
 
     /** Le nom d'un personnage en jeu. */
     String nameOf(CharacterId character);

@@ -1,46 +1,50 @@
-# Combien de reliques laisse chaque maître de donjon, à chaque vainqueur (EMU129-385). Vu dans les vidéos : le maître des clefs
-# échange des jetons contre des reliques de créatures remarquables. Inventé : la liste des créatures et le nombre de reliques.
-monster;relics
-147;1
-799;1
-1001;1
-928;1
-797;1
-792;1
-800;1
-519;1
-113;2
-382;2
-1184;2
-1185;2
-1186;2
-1187;2
-669;2
-568;2
-943;2
-1188;2
-605;2
-1027;2
-1051;2
-121;3
-173;3
-478;3
-232;3
-1159;3
-670;3
-289;3
-612;3
-1071;3
-940;3
-939;3
-854;3
-780;3
-1072;3
-1085;3
-1086;3
-1087;3
-257;3
-1045;3
-827;3
-1170;3
-1195;3
+# « La galère du reliquaire » (EMU129-393) : une relique par gardien de donjon, dans l'ordre du journal de quêtes des vidéos.
+# monsters : les monstres du jeu qui portent ce nom. tokens : les Parchotons, et autant de Tempotons, que donne sa relique. Les
+# vidéos disent seulement qu'un donjon plus dur rapporte plus : les nombres sont inventés, avec le dessin des reliques du jeu.
+guardian;monsters;tokens
+du Milimilou;1001;20
+du Tournesol Affamé;799;20
+du Bouftou Royal;147;20
+du Batofu;800;20
+du Scarabosse Doré;797;20
+de la Bworkette;792;30
+du Craqueleur Légendaire;669;40
+du Corailleur Magistral;1027;30
+de la Gelée Royale Bleue;58;30
+de la Gelée Royale Menthe;85;30
+de la Gelée Royale Fraise;86;30
+de la Gelée Royale Citron;430;30
+du Blop Coco Royal;1184;30
+du Blop Griotte Royal;1185;30
+du Blop Reinette Royal;1187;30
+du Blop Indigo Royal;1186;30
+du Wa Wabbit;180;30
+de Gourlo le Terrible;1051;30
+de l'Abraknyde Ancestral;173;50
+du Meulou;232;50
+du Koulosse;670;50
+du Tofu Royal;382;50
+du Dragon Cochon;113;50
+de Maître Pandore;612;50
+du Crocabulia;854;60
+du Skeunk;780;60
+du Minotoror;121;60
+du Tanukouï San;568;60
+du Minotot;827;60
+du Bworker;478;60
+d'Ilyzaelle;1170;60
+du Kralamoure Géant;423;60
+de Moon;226;40
+de Mob l'Éponge;928;20
+du Chêne Mou;257;60
+du Kimbo;1045;60
+du Bulbig;519;40
+d'Ougah;1159;60
+du Péki Péki;605;60
+du Rat Blanc;940;50
+du Rat Noir;939;50
+de Shin Larve;457;20
+de Silf le Rasboul Majeur;1071;40
+du Sphincter Cell;943;50
+du Tynril;1072,1085,1086,1087;50
+de Maître Corbac;289;50

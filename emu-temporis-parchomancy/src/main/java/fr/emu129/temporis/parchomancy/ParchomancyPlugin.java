@@ -62,7 +62,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         TowerDoors doors = new TowerDoors(context.storage(), context.players(), context.settings());
         tower.install(context.world(), context.settings(), context.players(), doors,
                 player -> scrolls.known(context.spells().spellbookOf(player)));
-        tower.drop(context.monsters(), context.settings());
+        tower.drop(context.monsters(), context.settings(), context.players(), doors);
 
         SeasonRules.install(context);
         context.spells().limitFightsToBar(SpellDecks.CELLS);

@@ -1,10 +1,17 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
+import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.alignment.AllegianceView;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Stats;
+import fr.emu129.domain.item.ConditionSubject;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.plugin.api.PluginPlayers;
 
 /** Une joueuse seule : retient ce qui lui arrive. */
@@ -13,6 +20,7 @@ final class Climber implements PluginPlayers {
     final List<Integer> started = new ArrayList<>();
     final List<Integer> completed = new ArrayList<>();
     final List<String> told = new ArrayList<>();
+    final Map<Integer, Integer> bag = new HashMap<>();
     Set<Integer> finished = Set.of();
     int lifePercent = 100;
 
@@ -28,7 +36,34 @@ final class Climber implements PluginPlayers {
 
     @Override
     public int carried(CharacterId character, int itemTemplateId) {
+        return bag.getOrDefault(itemTemplateId, 0);
+    }
+
+    @Override
+    public int level(CharacterId character) {
+        return 1;
+    }
+
+    @Override
+    public int jobLevels(CharacterId character) {
         return 0;
+    }
+
+    @Override
+    public boolean meets(CharacterId character, ItemConditions conditions) {
+        Stats none = Stats.NONE;
+        return conditions.isMetBy(new ConditionSubject(1, 1, 1, 0, "Anna", none, none, bag.keySet(), Set.copyOf(started),
+                Set.copyOf(completed), finished, Set.of(), Map.of(), AllegianceView.of(Allegiance.NEUTRAL)));
+    }
+
+    @Override
+    public void give(CharacterId character, int itemTemplateId, int quantity) {
+        bag.merge(itemTemplateId, quantity, Integer::sum);
+    }
+
+    @Override
+    public void take(CharacterId character, int itemTemplateId, int quantity) {
+        bag.merge(itemTemplateId, -quantity, Integer::sum);
     }
 
     @Override

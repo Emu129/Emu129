@@ -49,6 +49,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
@@ -173,6 +174,21 @@ class ExchangeServiceTest {
         assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(ItemNotification.ItemAdded.class)
                 .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class)
                 .doesNotHaveAnyElementsOfTypes(ItemNotification.ItemsReceived.class);
+    }
+
+    private List<ItemTemplate> offersTo(PlayerCharacter customer) {
+        return ((ShopOpening.Opened) exchange.openShop(customer.id(), merchant)).offered().stream()
+                .map(ShopOpening.Offer::item).toList();
+    }
+
+    @Test
+    void aMerchantMayKeepASaleForSomeOfThem() {
+        ItemConditions finished = ItemConditions.parse("Qf=20550");
+        templates.sellForTokens(100, new NpcTokenSale(TROPHY.id(), NOT_SOLD.id(), 4, finished));
+        exchange.checkConditionsWith((player, asked) -> !asked.equals(finished) || player.character().id().equals(friend.id()));
+
+        assertThat(offersTo(buyer)).containsExactly(BREAD, HAT);
+        assertThat(offersTo(friend)).containsExactly(BREAD, HAT, TROPHY);
     }
 
     @Test

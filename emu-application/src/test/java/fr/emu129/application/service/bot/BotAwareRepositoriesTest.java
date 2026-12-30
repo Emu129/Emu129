@@ -7,10 +7,12 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.InMemoryBots;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
@@ -31,12 +33,13 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.MapPosition;
 
-/** Un bot se lit comme un joueur, mais rien de lui n'atteint la sauvegarde. */
+/** Un bot se lit comme un joueur, et sa sauvegarde reste à part de la leur. */
 class BotAwareRepositoriesTest {
 
     private static final MapPosition HOME = new MapPosition(7411, 311);
 
-    private final BotRoster roster = new BotRoster();
+    private final InMemoryBots saved = new InMemoryBots();
+    private final BotRoster roster = new BotRoster(saved);
     private final InMemoryCharacterRepository players = new InMemoryCharacterRepository();
     private final BotAwareCharacterRepository characters = new BotAwareCharacterRepository(players, roster);
     private final InMemoryInventoryRepository playerItems = new InMemoryInventoryRepository();
@@ -61,12 +64,12 @@ class BotAwareRepositoriesTest {
         assertThat(characters.existsByName(new CharacterName("Automate"))).isTrue();
         assertThat(characters.findByAccount(new AccountId(bot.value()))).as("no client can choose one").isEmpty();
         assertThat(players.findByName("Automate")).isEmpty();
-        roster.remove(bot);
+        roster.forgetEveryone();
         assertThat(characters.findById(bot)).isEmpty();
     }
 
     @Test
-    void whatHappensToThemStaysInMemory() {
+    void whatTheyGainIsSavedAtOnceButTheirStepsAreNot() {
         characters.updateKamas(bot, new Kamas(50));
         characters.updateLifeLost(bot, 4);
         characters.updatePosition(bot, new MapPosition(1, 2));
@@ -74,6 +77,12 @@ class BotAwareRepositoriesTest {
         assertThat(changed.kamas().amount()).isEqualTo(50);
         assertThat(changed.lifeLost()).isEqualTo(4);
         assertThat(changed.position()).isEqualTo(new MapPosition(1, 2));
+
+        PlayerCharacter kept = saved.findAll().getFirst().character();
+        assertThat(kept.kamas().amount()).isEqualTo(50);
+        assertThat(kept.position()).isEqualTo(HOME);
+        roster.save(bot);
+        assertThat(saved.findAll().getFirst().character()).isEqualTo(changed);
 
         characters.updateKamas(player.id(), new Kamas(7));
         assertThat(players.findById(player.id()).orElseThrow().kamas().amount()).isEqualTo(7);
@@ -84,7 +93,7 @@ class BotAwareRepositoriesTest {
     }
 
     @Test
-    void theirBagLivesInMemoryToo() {
+    void theirBagIsTheirOwn() {
         ItemDraft hat = new ItemDraft(new ItemTemplate(10, "Coiffe", 16, ItemSuperType.HAT, 1, 1, 1, List.of()), 1,
                 Optional.empty(), List.of());
         Item worn = inventories.add(bot, hat);
@@ -94,7 +103,11 @@ class BotAwareRepositoriesTest {
         inventories.move(worn.id(), Optional.empty());
         inventories.updateQuantity(worn.id(), 3);
         assertThat(inventories.load(bot).items().getFirst().quantity()).isEqualTo(3);
+        assertThat(new BotRoster(saved).find(bot).orElseThrow().inventory().items()).as("after a restart")
+                .isEqualTo(inventories.load(bot).items());
+        assertThat(new BotRoster(saved).newItemId().value()).isGreaterThan(worn.id().value());
         inventories.delete(worn.id());
+        assertThat(saved.findAll().getFirst().inventory().items()).isEmpty();
         assertThat(inventories.load(bot).items()).isEmpty();
         assertThat(playerItems.load(bot).items()).isEmpty();
         assertThat(playerItems.load(player.id()).find(real.id())).isPresent();

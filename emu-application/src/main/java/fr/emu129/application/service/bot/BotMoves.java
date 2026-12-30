@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.world.GameMap;

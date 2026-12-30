@@ -39,6 +39,11 @@ public final class ManageBotsService implements ManageBotsUseCase {
     }
 
     @Override
+    public void renew() {
+        engine.renew();
+    }
+
+    @Override
     public BotStatus status() {
         return engine.status();
     }

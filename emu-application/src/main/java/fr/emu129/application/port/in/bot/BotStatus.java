@@ -16,8 +16,9 @@ import fr.emu129.domain.world.MapCoordinates;
  *
  * @param target      combien les réglages en demandent à cette heure
  * @param realPlayers les vrais joueurs en jeu, maîtres du jeu compris
+ * @param population  tous ceux que le serveur connaît, en jeu ou non : ils se relaient
  */
-public record BotStatus(boolean enabled, int target, int realPlayers, List<OnlineBot> bots) {
+public record BotStatus(boolean enabled, int target, int realPlayers, int population, List<OnlineBot> bots) {
 
     public BotStatus {
         bots = List.copyOf(bots);

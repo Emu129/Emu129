@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryBotSettings;
+import fr.emu129.application.fake.InMemoryBots;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -40,6 +42,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotPopulation;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
@@ -53,6 +56,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -83,7 +87,8 @@ class BotEngineTest {
     private final InMemoryCharacterRepository players = new InMemoryCharacterRepository();
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates();
     private final InMemoryBotSettings saved = new InMemoryBotSettings();
-    private final BotRoster roster = new BotRoster();
+    private final InMemoryBots population = new InMemoryBots();
+    private final BotRoster roster = new BotRoster(population);
     private final BotAwareCharacterRepository characters = new BotAwareCharacterRepository(players, roster);
     private final BotSettingsStore store = new BotSettingsStore(saved);
     private final List<String> refused = new ArrayList<>();
@@ -197,7 +202,7 @@ class BotEngineTest {
         assertThat(online()).hasSizeBetween(1, 10);
         live(Duration.ofMinutes(10));
         assertThat(online()).hasSizeBetween(18, 20);
-        assertThat(players.countByAccounts()).as("nothing reaches the save").isEmpty();
+        assertThat(players.countByAccounts()).as("nothing reaches the players' save").isEmpty();
 
         BotStatus status = bots.status();
         assertThat(status.target()).isEqualTo(20);
@@ -206,7 +211,6 @@ class BotEngineTest {
 
         assertThat(bots.switchTo(false)).isEmpty();
         assertThat(online()).isEmpty();
-        assertThat(roster.all()).isEmpty();
         assertThat(logged.getFirst()).isEqualTo("started 20");
         assertThat(logged.getLast()).startsWith("stopped ");
         Set<CharacterId> visible = new HashSet<>();
@@ -265,6 +269,51 @@ class BotEngineTest {
                 .allSatisfy(moving -> assertThat(((MapNotification.PlayerMoving) moving).path().cells(
                         MapLayout.of(maps.findById(ASTRUB_ZAAP).orElseThrow())))
                         .doesNotContain(100));
+    }
+
+    @Test
+    void theSameOnesComeBackThenTakeTurns() {
+        bots.change(asking(10));
+        live(Duration.ofHours(6));
+        assertThat(bots.status().population()).as("twice as many as there are places").isEqualTo(20);
+        assertThat(online()).hasSizeBetween(8, 10);
+        CharacterId rich = online().getFirst().character().id();
+        characters.updateKamas(rich, new Kamas(5000));
+        bots.switchTo(false);
+        assertThat(population.findAll()).hasSize(20);
+        assertThat(characters.existsByName(roster.find(rich).orElseThrow().character().name())).as("still taken").isTrue();
+
+        bots.switchTo(true);
+        Set<CharacterId> seen = new HashSet<>();
+        for (int hour = 0; hour < 6; hour++) {
+            live(Duration.ofHours(1));
+            online().forEach(bot -> seen.add(bot.character().id()));
+        }
+        assertThat(seen).hasSizeGreaterThan(12).contains(rich);
+        assertThat(population.findAll()).hasSize(20);
+        assertThat(roster.find(rich).orElseThrow().character().kamas().amount()).isEqualTo(5000);
+    }
+
+    @Test
+    void nothingTheyAreGivenAtFirstCanBeSold() {
+        bots.change(asking(10));
+        live(Duration.ofMinutes(5));
+        assertThat(roster.all()).isNotEmpty().allSatisfy(bot -> {
+            assertThat(bot.character().kamas()).isEqualTo(Kamas.ZERO);
+            assertThat(bot.inventory().items()).allMatch(Item::isBound);
+        });
+    }
+
+    @Test
+    void theAdministratorCanStartOverWithNewOnes() {
+        bots.change(asking(5));
+        live(Duration.ofMinutes(5));
+        Set<CharacterName> known = roster.all().stream().map(bot -> bot.character().name()).collect(Collectors.toSet());
+        bots.renew();
+        assertThat(online()).isEmpty();
+        assertThat(population.findAll()).isEmpty();
+        live(Duration.ofMinutes(5));
+        assertThat(online()).isNotEmpty().noneMatch(bot -> known.contains(bot.character().name()));
     }
 
     @Test

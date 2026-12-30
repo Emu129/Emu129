@@ -15,5 +15,8 @@ public interface ManageBotsUseCase {
     /** Allumer ou couper tous les bots sans toucher au reste. Coupés, ils partent tout de suite. */
     Set<BotSettings.Problem> switchTo(boolean enabled);
 
+    /** Oublie tous les bots connus et ce qu'ils possèdent : les suivants seront nouveaux. */
+    void renew();
+
     BotStatus status();
 }

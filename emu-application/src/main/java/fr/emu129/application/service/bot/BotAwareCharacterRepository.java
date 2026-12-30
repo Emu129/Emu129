@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -20,7 +20,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.MapPosition;
 
 /**
- * Les personnages, bots compris : un bot se lit et se modifie en mémoire, la base ne connaît que les vrais joueurs.
+ * Les personnages, bots compris : chacun dans sa population, que la sauvegarde garde à part.
  */
 public final class BotAwareCharacterRepository implements CharacterRepository {
 
@@ -30,10 +30,6 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     public BotAwareCharacterRepository(CharacterRepository players, BotRoster bots) {
         this.players = Objects.requireNonNull(players, "players");
         this.bots = Objects.requireNonNull(bots, "bots");
-    }
-
-    private void update(CharacterId id, UnaryOperator<PlayerCharacter> change) {
-        bots.update(id, profile -> profile.with(change.apply(profile.character())));
     }
 
     /** Un bot n'a pas de compte : aucun client ne peut le choisir. */
@@ -82,7 +78,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     @Override
     public void updatePosition(CharacterId id, MapPosition position) {
         if (id.isBot()) {
-            update(id, character -> character.movedTo(position));
+            bots.update(id, character -> character.movedTo(position));
         } else {
             players.updatePosition(id, position);
         }
@@ -91,7 +87,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     @Override
     public void updateName(CharacterId id, CharacterName name) {
         if (id.isBot()) {
-            update(id, character -> character.renamed(name));
+            bots.updateAndSave(id, character -> character.renamed(name));
         } else {
             players.updateName(id, name);
         }
@@ -100,7 +96,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     @Override
     public void updateKamas(CharacterId id, Kamas kamas) {
         if (id.isBot()) {
-            update(id, character -> character.withKamas(kamas));
+            bots.updateAndSave(id, character -> character.withKamas(kamas));
         } else {
             players.updateKamas(id, kamas);
         }
@@ -109,7 +105,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     @Override
     public void updateProgression(PlayerCharacter character) {
         if (character.id().isBot()) {
-            update(character.id(), saved -> character);
+            bots.updateAndSave(character.id(), saved -> character);
         } else {
             players.updateProgression(character);
         }
@@ -118,7 +114,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     @Override
     public void updateLifeLost(CharacterId id, int lifeLost) {
         if (id.isBot()) {
-            update(id, character -> character.withLifeLost(lifeLost));
+            bots.update(id, character -> character.withLifeLost(lifeLost));
         } else {
             players.updateLifeLost(id, lifeLost);
         }
@@ -127,7 +123,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
     @Override
     public void updateEnergy(CharacterId id, Energy energy) {
         if (id.isBot()) {
-            update(id, character -> character.withEnergy(energy));
+            bots.update(id, character -> character.withEnergy(energy));
         } else {
             players.updateEnergy(id, energy);
         }

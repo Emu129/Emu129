@@ -48,7 +48,7 @@ class JdbcBotSettingsRepositoryTest {
         hours.set(4, 10);
         BotSettings chosen = new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 3, 150, 60, hours),
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
-                Set.of(Breed.IOP, Breed.PANDAWA), true);
+                Set.of(Breed.IOP, Breed.PANDAWA), true, 50);
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);
         assertThat(settings.load()).isEqualTo(chosen);

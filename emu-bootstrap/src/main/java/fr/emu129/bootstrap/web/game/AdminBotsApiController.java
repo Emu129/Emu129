@@ -51,10 +51,13 @@ class AdminBotsApiController {
     record Options(List<Choice> zones, List<Choice> activities, int maxBots, int maxPercent) {
     }
 
-    /** @param breeds identifiants de classe, de 1 (Féca) à 12 (Pandawa) */
+    /**
+     * @param breeds      identifiants de classe, de 1 (Féca) à 12 (Pandawa)
+     * @param helpPercent absent d'un site plus ancien : la valeur par défaut
+     */
     record Settings(boolean enabled, BotPopulation.Mode mode, Integer count, Integer percent, Integer cap,
                     List<Integer> hours, Map<BotZone, Integer> zones, Map<BotActivity, Integer> activities,
-                    Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline) {
+                    Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline, Integer helpPercent) {
     }
 
     record Share(String id, String label, long bots) {
@@ -127,7 +130,8 @@ class AdminBotsApiController {
                 new BotPopulation(body.mode(), body.count(), body.percent(), body.cap(), body.hours()),
                 body.zones(), body.activities(), body.minLevel(), body.maxLevel(),
                 body.breeds().stream().flatMap(id -> Breed.fromId(id).stream()).collect(Collectors.toSet()),
-                body.countedOnline());
+                body.countedOnline(),
+                body.helpPercent() == null ? BotSettings.DEFAULT.helpPercent() : body.helpPercent());
     }
 
     private static Settings toBody(BotSettings settings) {
@@ -136,7 +140,7 @@ class AdminBotsApiController {
                 population.cap(), population.hourlyPercents(), settings.zones(), settings.activities(),
                 settings.minLevel(), settings.maxLevel(),
                 settings.breeds().stream().map(Breed::id).collect(Collectors.toCollection(TreeSet::new)),
-                settings.countedOnline());
+                settings.countedOnline(), settings.helpPercent());
     }
 
     private static Status toBody(BotStatus status) {

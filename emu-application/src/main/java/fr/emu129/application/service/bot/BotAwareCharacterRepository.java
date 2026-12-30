@@ -168,7 +168,7 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
 
     @Override
     public Optional<MapPosition> findSavePoint(CharacterId id) {
-        return id.isBot() ? Optional.empty() : players.findSavePoint(id);
+        return id.isBot() ? bots.shelterOf(id) : players.findSavePoint(id);
     }
 
     @Override
@@ -178,10 +178,9 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
         }
     }
 
-    /** Il garde le niveau qu'on lui a donné. */
     @Override
     public boolean isExperienceLocked(CharacterId id) {
-        return id.isBot() || players.isExperienceLocked(id);
+        return id.isBot() ? bots.isExperienceLocked(id) : players.isExperienceLocked(id);
     }
 
     @Override

@@ -17,10 +17,11 @@ import fr.emu129.domain.character.Level;
  * @param zones         les régions où ils vivent, et le poids de chacune
  * @param activities    ce qu'ils y font, et le poids de chaque occupation
  * @param countedOnline comptés, ou non, dans le nombre de joueurs en ligne
+ * @param helpPercent   chances, pour chaque bot de la carte, de rejoindre le combat d'un joueur de son niveau
  */
 public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone, Integer> zones,
                           Map<BotActivity, Integer> activities, int minLevel, int maxLevel, Set<Breed> breeds,
-                          boolean countedOnline) {
+                          boolean countedOnline, int helpPercent) {
 
     public static final int MAX_WEIGHT = 100;
 
@@ -28,7 +29,7 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
     public static final BotSettings DEFAULT = new BotSettings(false,
             new BotPopulation(BotPopulation.Mode.FIXED, 20, 200, 40, BotPopulation.allDay()),
             Map.of(BotZone.INCARNAM, 20, BotZone.ASTRUB, 50, BotZone.AMAKNA, 10, BotZone.BONTA, 10, BotZone.BRAKMAR, 10),
-            Map.of(BotActivity.STROLL, 100), 1, 60, EnumSet.allOf(Breed.class), false);
+            Map.of(BotActivity.STROLL, 100), 1, 60, EnumSet.allOf(Breed.class), false, 50);
 
     /** Pourquoi des réglages ne peuvent pas être gardés. */
     public enum Problem {
@@ -36,6 +37,7 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         INVALID_HOURS,
         INVALID_WEIGHT,
         INVALID_LEVELS,
+        INVALID_HELP,
         NO_ZONE,
         NO_ACTIVITY,
         NO_BREED
@@ -60,7 +62,8 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
     }
 
     public BotSettings switched(boolean on) {
-        return new BotSettings(on, population, zones, activities, minLevel, maxLevel, breeds, countedOnline);
+        return new BotSettings(on, population, zones, activities, minLevel, maxLevel, breeds, countedOnline,
+                helpPercent);
     }
 
     /** Tout ce qui empêche de les garder. Coupés, ils peuvent rester incomplets. */
@@ -77,6 +80,9 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         }
         if (minLevel < Level.MIN || maxLevel > Level.MAX || minLevel > maxLevel) {
             problems.add(Problem.INVALID_LEVELS);
+        }
+        if (helpPercent < 0 || helpPercent > 100) {
+            problems.add(Problem.INVALID_HELP);
         }
         if (enabled && zones.isEmpty()) {
             problems.add(Problem.NO_ZONE);

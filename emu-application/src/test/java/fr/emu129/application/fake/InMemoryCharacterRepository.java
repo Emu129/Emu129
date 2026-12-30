@@ -66,6 +66,12 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
         return character;
     }
 
+    public PlayerCharacter addBot(CharacterDraft draft) {
+        PlayerCharacter bot = draft.withId(new CharacterId(CharacterId.FIRST_BOT + nextId++));
+        characters.add(bot);
+        return bot;
+    }
+
     @Override
     public void remove(CharacterId id) {
         characters.removeIf(character -> character.id().equals(id));

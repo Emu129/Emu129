@@ -83,6 +83,7 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("max_level", String.valueOf(settings.maxLevel()));
         rows.put("breeds", settings.breeds().stream().map(Breed::name).collect(Collectors.joining(SEPARATOR)));
         rows.put("counted_online", String.valueOf(settings.countedOnline()));
+        rows.put("help_percent", String.valueOf(settings.helpPercent()));
         return rows;
     }
 
@@ -94,7 +95,7 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         return new BotSettings(Boolean.parseBoolean(rows.get("enabled")), population,
                 weights(BotZone.class, rows.get("zones")), weights(BotActivity.class, rows.get("activities")),
                 number(rows, "min_level"), number(rows, "max_level"), breeds,
-                Boolean.parseBoolean(rows.get("counted_online")));
+                Boolean.parseBoolean(rows.get("counted_online")), number(rows, "help_percent"));
     }
 
     private static int number(Map<String, String> rows, String name) {

@@ -49,11 +49,30 @@ final class BotStrolls {
                 .map(cell -> new MapPosition(mapId, cell));
     }
 
+    MapPosition shelterIn(Territory territory) {
+        return pick(territory.landings());
+    }
+
+    /** Faux si un maître du jeu l'a emmené ailleurs. */
+    boolean isAtHome(Bot bot, OnlinePlayer player) {
+        return territories.of(bot.zone()).exits().containsKey(player.mapId());
+    }
+
+    /** Vers la carte voisine. */
+    void moveOn(Bot bot, OnlinePlayer player, Instant now) {
+        bot.travel(1);
+        leaveMap(bot, player, territories.of(bot.zone()), now);
+    }
+
+    void sit(OnlinePlayer player) {
+        moves.playEmote(player, SIT);
+    }
+
     /** Il a fini ce qu'il faisait : que fait-il maintenant ? */
     void act(Bot bot, OnlinePlayer player, Instant now) {
         Territory territory = territories.of(bot.zone());
         bot.waitUntil(now.plus(pause(4, 25)));
-        if (!territory.exits().containsKey(player.mapId())) {
+        if (!isAtHome(bot, player)) {
             // Un maître du jeu l'a emmené ailleurs, en prison peut-être : il y reste.
             return;
         }

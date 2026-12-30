@@ -1,6 +1,8 @@
 package fr.emu129.application.service.bot;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -22,6 +24,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCell;
 import fr.emu129.domain.world.MapLayout;
@@ -89,6 +92,22 @@ final class BotMoves {
         return maps.findById(bot.mapId()).map(MapLayout::of).flatMap(layout ->
                 new Pathfinder(layout).find(bot.cellId(), cellId, obstaclesOn(bot.mapId(), layout)::contains)
                         .map(path -> start(bot, path, layout)));
+    }
+
+    List<MonsterGroup> monstersOn(int mapId) {
+        return maps.findById(mapId).map(map -> populations.of(map).monsterGroups()).orElse(List.of());
+    }
+
+    /** Jusqu'à la cellule la plus proche qui touche celle-ci. */
+    Optional<Duration> approach(OnlinePlayer bot, int cellId) {
+        MapLayout layout = MapLayout.of(maps.findById(bot.mapId()).orElseThrow());
+        if (layout.areNeighbours(bot.cellId(), cellId)) {
+            return Optional.of(Duration.ZERO);
+        }
+        return Arrays.stream(Orientation.values()).map(side -> side.neighbourOf(cellId, layout.width()))
+                .filter(cell -> layout.areNeighbours(cellId, cell))
+                .sorted(Comparator.comparingDouble(cell -> layout.distance(bot.cellId(), cell)))
+                .map(cell -> walkTo(bot, cell)).flatMap(Optional::stream).findFirst();
     }
 
     private Duration start(OnlinePlayer bot, MovementPath path, MapLayout layout) {

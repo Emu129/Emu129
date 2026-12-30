@@ -25,6 +25,13 @@ final class Bot {
     private int mapsToCross;
     private OptionalInt previousMap = OptionalInt.empty();
     private Optional<Refusal> refusal = Optional.empty();
+    /** Quand il se dira prêt ; vide hors combat. */
+    private Optional<Instant> readyAt = Optional.empty();
+    private boolean helping;
+    private boolean resting;
+    private Optional<Help> plannedHelp = Optional.empty();
+    /** Le dernier combat de joueur auquel il a pensé, qu'il y soit allé ou non. */
+    private int lastCall;
 
     Bot(CharacterId id, String name, BotConnection connection, BotZone zone, BotActivity activity, Instant leavesAt,
         Instant nextActionAt) {
@@ -37,8 +44,23 @@ final class Bot {
         this.nextActionAt = Objects.requireNonNull(nextActionAt, "nextActionAt");
     }
 
-    /** @param exit le bord où mène ce chemin, si c'est pour changer de carte */
-    record Walk(Instant arrivesAt, Optional<Exit> exit) {
+    /**
+     * @param exit     le bord où mène ce chemin, si c'est pour changer de carte
+     * @param monsters il va attaquer un groupe
+     */
+    record Walk(Instant arrivesAt, Optional<Exit> exit, boolean monsters) {
+
+        Walk(Instant arrivesAt, Optional<Exit> exit) {
+            this(arrivesAt, exit, false);
+        }
+
+        static Walk towardsMonsters(Instant arrivesAt) {
+            return new Walk(arrivesAt, Optional.empty(), true);
+        }
+    }
+
+    /** Le coup de main qu'il va donner. */
+    record Help(Instant at, BotCombats.Call call) {
     }
 
     /** Ce qu'il va décliner, le temps de lire. */
@@ -117,5 +139,60 @@ final class Bot {
 
     void refused() {
         refusal = Optional.empty();
+    }
+
+    Optional<Instant> readyAt() {
+        return readyAt;
+    }
+
+    void fighting(Instant ready) {
+        readyAt = Optional.of(ready);
+    }
+
+    boolean wasFighting() {
+        return readyAt.isPresent();
+    }
+
+    /** Il se bat aux côtés d'un joueur, dans le combat de celui-ci. */
+    boolean isHelping() {
+        return helping;
+    }
+
+    /** De retour sur la carte. */
+    void fightOver() {
+        readyAt = Optional.empty();
+        helping = false;
+        plannedHelp = Optional.empty();
+        walk = Optional.empty();
+        mapsToCross = 0;
+    }
+
+    boolean isResting() {
+        return resting;
+    }
+
+    void resting(boolean seated) {
+        resting = seated;
+    }
+
+    boolean hasHeard(BotCombats.Call call) {
+        return call.fightId() <= lastCall;
+    }
+
+    void heard(BotCombats.Call call) {
+        lastCall = call.fightId();
+    }
+
+    Optional<Help> plannedHelp() {
+        return plannedHelp;
+    }
+
+    void helpLater(Help planned) {
+        plannedHelp = Optional.of(planned);
+    }
+
+    void helped(boolean joined) {
+        plannedHelp = Optional.empty();
+        helping = joined;
     }
 }

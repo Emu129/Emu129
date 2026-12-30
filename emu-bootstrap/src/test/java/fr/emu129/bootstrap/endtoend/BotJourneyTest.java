@@ -2,7 +2,9 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -37,7 +39,7 @@ class BotJourneyTest extends EndToEndTest {
         try (TestPlayer player = newPlayer("Badaude", 8)) {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 20, 60,
-                    EnumSet.allOf(Breed.class), false))).isEmpty();
+                    EnumSet.allOf(Breed.class), false, 50))).isEmpty();
             String[] bot = readUntilPrefix(player.client(), "GM|+").substring("GM|+".length()).split(";");
             String id = bot[3];
             assertThat(Long.parseLong(id)).isGreaterThanOrEqualTo(1_900_000_000L);
@@ -56,5 +58,35 @@ class BotJourneyTest extends EndToEndTest {
             assertThat(bots.status().bots()).isEmpty();
         }
         assertThat(save.queryForObject("SELECT COUNT(*) FROM characters", Integer.class)).isEqualTo(characters + 1);
+    }
+
+    @Test
+    void aBotJoinsTheFightOfAPlayer() throws Exception {
+        Dummy dummy = Dummy.create(database("world.db"), 60, 1000, 0);
+        try (TestPlayer player = newPlayer("Bagarreuse", 8).level(60)) {
+            assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
+                    BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 55, 65,
+                    EnumSet.allOf(Breed.class), false, 100))).isEmpty();
+            readUntilPrefix(player.client(), "GM|+");
+
+            player.meet(List.of(TestPlayer.PLAYER_CELL, TestPlayer.PLAYER_CELL - 1), dummy.monsterId());
+            List<String> fight = readUntilItComes(player, "GR119");
+            assertThat(fight).as("on his side of the placement").anyMatch(message -> message.startsWith("GM|+")
+                    && message.contains(";19000"));
+        }
+    }
+
+    /** Le bot prend son temps : le joueur demande l'heure en l'attendant, pour ne pas rester muet. */
+    private static List<String> readUntilItComes(TestPlayer player, String prefix) throws Exception {
+        List<String> read = new ArrayList<>();
+        for (int attempt = 0; attempt < 60; attempt++) {
+            player.client().send("BD");
+            read.addAll(player.readThrough("BT"));
+            if (read.stream().anyMatch(message -> message.startsWith(prefix))) {
+                return read;
+            }
+            Thread.sleep(500);
+        }
+        throw new AssertionError("no " + prefix + " in " + read);
     }
 }

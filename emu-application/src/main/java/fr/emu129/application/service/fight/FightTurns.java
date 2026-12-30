@@ -169,7 +169,7 @@ final class FightTurns {
             return;
         }
         Duration wait = FightService.TURN_TIME;
-        if (!fighter.isPlayer() || fight.isSummon(fighter.id())) {
+        if (!fighter.isPlayer() || fight.isSummon(fighter.id()) || new CharacterId(fighter.id()).isBot()) {
             wait = playMonster(running, fighter);
             if (!running.active() || fight.turnCount() != turn) {
                 return;
@@ -190,7 +190,7 @@ final class FightTurns {
     }
 
     /**
-     * Le monstre joue tout son tour d'un coup ; les joueurs voient ses actions dans l'ordre.
+     * Le monstre, l'invocation ou le bot joue tout son tour d'un coup ; les joueurs voient ses actions dans l'ordre.
      *
      * @return le temps à laisser avant de passer la main
      */

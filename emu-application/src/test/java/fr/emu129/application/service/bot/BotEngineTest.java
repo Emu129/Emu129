@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -49,6 +50,7 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
@@ -60,6 +62,8 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.GameMap;
@@ -93,7 +97,9 @@ class BotEngineTest {
     private final BotSettingsStore store = new BotSettingsStore(saved);
     private final List<String> refused = new ArrayList<>();
     private final List<String> logged = new ArrayList<>();
+    private final ScriptedCombats combats = new ScriptedCombats();
     private final RecordingConnection witness = new RecordingConnection();
+    private MapPopulations populations;
     private BotEngine engine;
     private ManageBotsService bots;
 
@@ -113,7 +119,7 @@ class BotEngineTest {
                 piece(22, ItemSuperType.BELT, 150));
         templates.saveSet(new ItemSet(1, "Bouftou", List.of(10, 11, 12)));
         templates.saveSet(new ItemSet(2, "Minotot", List.of(20, 21, 22)));
-        MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(),
+        populations = new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(),
                 teleporters, new MapPopulator(new SplittableRandom(1)), clock);
         BotRefusals refusals = new BotRefusals() {
             @Override
@@ -144,7 +150,7 @@ class BotEngineTest {
         };
         engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
-                        new SplittableRandom(5)), refusals, log, clock, new SplittableRandom(7));
+                        new SplittableRandom(5)), refusals, combats, log, clock, new SplittableRandom(7));
         bots = new ManageBotsService(store, engine);
     }
 
@@ -164,7 +170,7 @@ class BotEngineTest {
     private static BotSettings asking(int count) {
         return new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, count, 0, 300, BotPopulation.allDay()),
                 Map.of(BotZone.ASTRUB, 100), Map.of(BotActivity.STROLL, 100), 10, 40, EnumSet.of(Breed.CRA, Breed.IOP),
-                false);
+                false, 50);
     }
 
     private OnlinePlayer enter(long id, String name, int mapId) {
@@ -316,6 +322,118 @@ class BotEngineTest {
         assertThat(online()).isNotEmpty().noneMatch(bot -> known.contains(bot.character().name()));
     }
 
+    private static BotSettings fighting(int count, int helpPercent) {
+        BotSettings asked = asking(count);
+        return new BotSettings(true, asked.population(), asked.zones(), Map.of(BotActivity.FIGHT, 100), asked.minLevel(),
+                asked.maxLevel(), asked.breeds(), false, helpPercent);
+    }
+
+    private MonsterGroup monsters(int monsterId, int... levels) {
+        MonsterTemplate monster = new MonsterTemplate(monsterId, "Monstre " + monsterId, 1, "-1,-1,-1",
+                Arrays.stream(levels).boxed().toList());
+        return populations.addMonsterGroup(maps.findById(NEXT_DOOR).orElseThrow(), 150, Orientation.SOUTH_WEST,
+                Arrays.stream(levels).mapToObj(level -> new MonsterGroup.Member(monster, level)).toList(), false);
+    }
+
+    private void place(CharacterId bot, boolean fighting) {
+        presence.place(presence.find(bot).orElseThrow().inFight(fighting));
+    }
+
+    @Test
+    void theyAttackMonstersOfTheirLevelAndLetPlayersJoin() {
+        combats.onFight = bot -> place(bot, true);
+        monsters(31, 5);
+        bots.change(fighting(1, 0));
+        live(Duration.ofMinutes(20));
+        assertThat(combats.engaged).as("it waits for the end of its first fight").hasSize(1);
+        assertThat(combats.ready).as("says so only once").containsExactlyElementsOf(combats.engaged);
+
+        CharacterId bot = combats.engaged.getFirst();
+        combats.health.put(bot, 30);
+        place(bot, false);
+        live(Duration.ofSeconds(30));
+        assertThat(combats.recovered).as("it sits for a while").isEmpty();
+        live(Duration.ofMinutes(5));
+        assertThat(combats.recovered).contains(bot);
+    }
+
+    @Test
+    void theyLeaveAloneWhatIsTooStrongOrCoveted() {
+        monsters(31, 60);
+        monsters(32, 5, 5, 5, 5, 5, 5);
+        monsters(33, 5);
+        combats.coveted.add(33);
+        bots.change(fighting(5, 0));
+        live(Duration.ofMinutes(30));
+        assertThat(online()).isNotEmpty();
+        assertThat(combats.engaged).isEmpty();
+    }
+
+    @Test
+    void theyHelpAPlayerOfTheirLevelIfAllowed() {
+        combats.onFight = bot -> place(bot, true);
+        combats.calls.add(new BotCombats.Call(1, 1, 200));
+        bots.change(new BotSettings(true, asking(3).population(), asking(3).zones(), asking(3).activities(), 10, 12,
+                asking(3).breeds(), false, 100));
+        live(Duration.ofMinutes(5));
+        assertThat(combats.joined).as("far above their level").isEmpty();
+        combats.calls.set(0, new BotCombats.Call(2, 1, 15));
+        live(Duration.ofSeconds(1));
+        assertThat(combats.joined).as("nobody is that quick").isEmpty();
+        live(Duration.ofMinutes(1));
+        assertThat(combats.joined).isNotEmpty().doesNotHaveDuplicates();
+        assertThat(combats.ready).containsAll(combats.joined);
+    }
+
+    @Test
+    void theyNeverHelpWhenTheAdministratorSaysNo() {
+        combats.calls.add(new BotCombats.Call(1, 1, 20));
+        bots.change(fighting(3, 0));
+        live(Duration.ofMinutes(5));
+        assertThat(combats.joined).isEmpty();
+    }
+
+    @Test
+    void theyKeepWhatTheyLearnedInAFight() {
+        combats.onFight = bot -> place(bot, true);
+        monsters(31, 5);
+        bots.change(fighting(1, 0));
+        live(Duration.ofMinutes(20));
+        OnlinePlayer bot = presence.find(combats.engaged.getFirst()).orElseThrow();
+        CharacterId id = bot.character().id();
+        PlayerCharacter before = bot.character();
+        presence.place(bot.withCharacter(before.gainingPoints(10, 0)).inFight(false));
+        live(Duration.ofSeconds(1));
+        PlayerCharacter after = roster.find(id).orElseThrow().character();
+        assertThat(after.progress().characteristicPoints()).isZero();
+        assertThat(after.baseCharacteristics().get(Characteristic.VITALITY))
+                .isGreaterThan(before.baseCharacteristics().get(Characteristic.VITALITY));
+        assertThat(presence.find(id).orElseThrow().character()).isEqualTo(after);
+    }
+
+    @Test
+    void theyStopLearningAtTheHighestLevelAsked() {
+        bots.change(new BotSettings(true, asking(5).population(), asking(5).zones(), asking(5).activities(), 10, 10,
+                asking(5).breeds(), false, 0));
+        live(Duration.ofMinutes(5));
+        assertThat(online()).isNotEmpty().allMatch(bot -> characters.isExperienceLocked(bot.character().id()));
+        bots.change(asking(5));
+        live(Duration.ofSeconds(1));
+        assertThat(online()).isNotEmpty().noneMatch(bot -> characters.isExperienceLocked(bot.character().id()));
+        assertThat(online()).allSatisfy(bot -> assertThat(characters.findSavePoint(bot.character().id())).isPresent());
+    }
+
+    @Test
+    void whoLeavesInAFightAbandonsIt() {
+        combats.onFight = bot -> place(bot, true);
+        monsters(31, 5);
+        bots.change(fighting(1, 0));
+        live(Duration.ofMinutes(20));
+        bots.switchTo(false);
+        assertThat(combats.abandoned).containsExactlyElementsOf(combats.engaged).isNotEmpty();
+        assertThat(online()).isEmpty();
+    }
+
     @Test
     void theyDeclineWhateverPlayersPropose() {
         bots.change(asking(1));
@@ -353,7 +471,7 @@ class BotEngineTest {
     @Test
     void thePopulationFollowsThePlayersInGame() {
         bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 0, 300, 50, BotPopulation.allDay()),
-                Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 1, 10, Set.of(Breed.IOP), false));
+                Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 1, 10, Set.of(Breed.IOP), false, 50));
         live(Duration.ofMinutes(5));
         assertThat(online()).isEmpty();
         enter(1, "Premier", OTHER_AREA);
@@ -368,7 +486,7 @@ class BotEngineTest {
     @Test
     void impossibleSettingsChangeNothing() {
         BotSettings noZone = new BotSettings(true, asking(1).population(), Map.of(), Map.of(BotActivity.STROLL, 1), 1, 10,
-                Set.of(Breed.IOP), false);
+                Set.of(Breed.IOP), false, 50);
         assertThat(bots.change(noZone)).containsExactly(BotSettings.Problem.NO_ZONE);
         assertThat(bots.settings()).isEqualTo(BotSettings.DEFAULT);
     }

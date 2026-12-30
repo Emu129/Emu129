@@ -34,6 +34,11 @@ public record MonsterGroup(int actorId, int cellId, Orientation orientation, Lis
         }
     }
 
+    /** Le total des niveaux de ses monstres, comme l'affiche le client. */
+    public int level() {
+        return members.stream().mapToInt(Member::level).sum();
+    }
+
     /** Groupe libre de se promener sur la carte. */
     public MonsterGroup(int actorId, int cellId, Orientation orientation, List<Member> members, boolean temporary,
                         Instant spawnedAt) {

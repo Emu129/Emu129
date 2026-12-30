@@ -48,12 +48,14 @@ public final class Defeats {
     }
 
     /**
+     * Un bot ne perd pas d'énergie : personne ne le ressusciterait.
+     *
      * @param extraEnergy énergie perdue en plus de l'ordinaire
      * @return où se trouve maintenant le personnage, même hors ligne
      */
     public MapPosition suffer(CharacterId id, int extraEnergy) {
         Optional<PlayerCharacter> loser = energies.find(id);
-        if (loser.isEmpty()) {
+        if (loser.isEmpty() || id.isBot()) {
             return savePoints.sendBack(id);
         }
         Energy before = loser.get().energy();

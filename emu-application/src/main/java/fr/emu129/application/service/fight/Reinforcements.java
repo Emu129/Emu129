@@ -3,6 +3,7 @@ package fr.emu129.application.service.fight;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.IntSupplier;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -15,9 +16,12 @@ import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.TeamOption;
 
 /** Les joueurs qui rejoignent un combat en placement. */
 final class Reinforcements {
+
+    private static final int MAX_BOTS = 2;
 
     private final PresenceRegistry presence;
     private final RunningFights fights;
@@ -90,6 +94,26 @@ final class Reinforcements {
             running.siege().ifPresent(siege -> siege.attackerJoined(newcomer));
             return FightUseCase.Joining.JOINED;
         }
+    }
+
+    /** Jamais un combat fermé, réservé à un groupe, ni une scène de quête ; et deux bots au plus par combat. */
+    List<FightService.OpenFight> openToBotsOn(int mapId) {
+        return fights.running().filter(running -> running.map().id() == mapId).flatMap(running -> {
+            synchronized (running) {
+                Fight fight = running.fight();
+                Set<TeamOption> options = running.optionsOf(FightTeam.CHALLENGERS);
+                boolean open = running.active() && fight.type() == FightType.PVM && fight.group().isPresent()
+                        && fight.state() == Fight.State.PLACEMENT && !options.contains(TeamOption.CLOSED)
+                        && !options.contains(TeamOption.PARTY_ONLY) && !isBot(running.initiatorId())
+                        && fight.fighters().stream().filter(fighter -> isBot(fighter.id())).count() < MAX_BOTS;
+                return fight.fighter(running.initiatorId()).filter(leader -> open).stream()
+                        .map(leader -> new FightService.OpenFight(fight.id(), leader.id(), leader.level()));
+            }
+        }).toList();
+    }
+
+    private static boolean isBot(long fighterId) {
+        return fighterId >= CharacterId.FIRST_BOT;
     }
 
     private static long playersIn(Fight fight, FightTeam team) {

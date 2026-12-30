@@ -8,7 +8,7 @@ import java.util.function.BiConsumer;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 
-/** Fait savoir ce qu'un personnage vient de faire à ceux qui suivent ses succès. */
+/** Fait savoir ce qu'un personnage vient de faire à ceux qui suivent ses succès ; un bot n'en a pas. */
 public final class DeedAnnouncer {
 
     private final List<BiConsumer<CharacterId, Deed>> listeners = new CopyOnWriteArrayList<>();
@@ -18,6 +18,8 @@ public final class DeedAnnouncer {
     }
 
     public void announce(CharacterId characterId, Deed deed) {
-        listeners.forEach(listener -> listener.accept(characterId, deed));
+        if (!characterId.isBot()) {
+            listeners.forEach(listener -> listener.accept(characterId, deed));
+        }
     }
 }

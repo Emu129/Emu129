@@ -160,6 +160,25 @@ public final class FightService implements FightUseCase {
         fighterFactory.embodyWith(bodies);
     }
 
+    /** Les quêtes, les succès et les objets magiques ne suivent que les vrais joueurs. */
+    private static Consumer<CharacterId> ofPlayers(Consumer<CharacterId> listener) {
+        Objects.requireNonNull(listener, "listener");
+        return id -> {
+            if (!id.isBot()) {
+                listener.accept(id);
+            }
+        };
+    }
+
+    private static <T> BiConsumer<CharacterId, T> withPlayers(BiConsumer<CharacterId, T> listener) {
+        Objects.requireNonNull(listener, "listener");
+        return (id, news) -> {
+            if (!id.isBot()) {
+                listener.accept(id, news);
+            }
+        };
+    }
+
     private void begin(RunningFight running) {
         turns.beginFight(running);
     }
@@ -191,22 +210,22 @@ public final class FightService implements FightUseCase {
 
     /** Appelle listener pour chaque joueur qui perd un combat ou l'abandonne, sauf un défi. */
     public void onFightLost(Consumer<CharacterId> listener) {
-        losses.onFightLost(listener);
+        losses.onFightLost(ofPlayers(listener));
     }
 
     /** Appelle listener pour chaque joueur qui finit un combat, gagné, perdu ou abandonné, sauf un défi. */
     public void onFightFought(Consumer<CharacterId> listener) {
-        losses.onFightFought(listener);
+        losses.onFightFought(ofPlayers(listener));
     }
 
     /** Appelle listener pour chaque joueur qui finit de jouer le rôle d'un autre : ses sorts lui reviennent. */
     public void onRoleLeft(Consumer<CharacterId> listener) {
-        ending.onRoleLeft(listener);
+        ending.onRoleLeft(ofPlayers(listener));
     }
 
     /** Appelle listener pour chaque joueur revenu sur sa carte après un combat, quel qu'il soit. */
     public void onBackOnMap(Consumer<CharacterId> listener) {
-        ending.onBackOnMap(listener);
+        ending.onBackOnMap(ofPlayers(listener));
     }
 
     /** Prévient listener des monstres vaincus par chaque joueur vainqueur, et des challenges réussis. */
@@ -235,7 +254,7 @@ public final class FightService implements FightUseCase {
      * vaincus de chaque espèce (invocations exclues).
      */
     public void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
-        spoils.onMonstersDefeated(listener);
+        spoils.onMonstersDefeated(withPlayers(listener));
     }
 
     /**
@@ -243,7 +262,7 @@ public final class FightService implements FightUseCase {
      * jamais pour ceux qu'une pierre d'âme a relâchés dans une arène.
      */
     public void onSoulsFreed(BiConsumer<CharacterId, List<SoulStone.Soul>> listener) {
-        spoils.onSoulsFreed(listener);
+        spoils.onSoulsFreed(withPlayers(listener));
     }
 
     /** Un joueur n'attaque que les monstres que lui laisse ce choix. */
@@ -258,17 +277,17 @@ public final class FightService implements FightUseCase {
 
     /** @param listener prévenu de celui qui rejoint un monstre qu'il ne peut pas attaquer */
     public void onShielded(BiConsumer<CharacterId, Integer> listener) {
-        engagements.onShielded(listener);
+        engagements.onShielded(withPlayers(listener));
     }
 
     /** Appelle listener pour chaque joueur qui gagne un défi contre d'autres joueurs. */
     public void onDuelWon(Consumer<CharacterId> listener) {
-        spoils.onDuelWon(listener);
+        spoils.onDuelWon(ofPlayers(listener));
     }
 
     /** Appelle listener pour chaque joueur battu par des monstres, avec leurs espèces (invocations exclues). */
     public void onDefeat(BiConsumer<CharacterId, Set<Integer>> listener) {
-        spoils.onDefeat(listener);
+        spoils.onDefeat(withPlayers(listener));
     }
 
     /** Viandes et objets de quête ne reviennent qu'aux joueurs qui en remplissent la condition. */
@@ -351,6 +370,15 @@ public final class FightService implements FightUseCase {
     @Override
     public Joining joinFight(CharacterId characterId, int fightId, long teamId) {
         return reinforcements.joinFight(characterId, fightId, teamId);
+    }
+
+    /** Les combats de vrais joueurs contre les monstres de cette carte où un bot peut encore donner un coup de main. */
+    public List<OpenFight> openToBotsOn(int mapId) {
+        return reinforcements.openToBotsOn(mapId);
+    }
+
+    /** @param level celui du joueur qui l'a lancé */
+    public record OpenFight(int id, long leaderId, int level) {
     }
 
     @Override

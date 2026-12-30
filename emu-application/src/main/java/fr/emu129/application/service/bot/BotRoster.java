@@ -13,11 +13,13 @@ import java.util.function.UnaryOperator;
 import fr.emu129.application.port.out.BotRepository;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Toute la population de bots, en jeu ou non : lue une fois dans la sauvegarde, puis tenue en mémoire. Ce qu'un bot gagne
@@ -31,7 +33,10 @@ public final class BotRoster {
     private final BotRepository repository;
     private final AtomicLong nextCharacter = new AtomicLong(CharacterId.FIRST_BOT);
     private final AtomicLong nextItem = new AtomicLong(FIRST_ITEM);
+    /** Le zaap où chacun se réveille après une défaite. */
+    private final Map<CharacterId, MapPosition> shelters = new ConcurrentHashMap<>();
     private volatile Map<CharacterId, BotProfile> loaded;
+    private volatile int highestLevel = Level.MAX;
 
     public BotRoster(BotRepository repository) {
         this.repository = Objects.requireNonNull(repository, "repository");
@@ -95,6 +100,23 @@ public final class BotRoster {
         profiles().computeIfPresent(id, (key, profile) -> profile.with(change.apply(profile.character())));
     }
 
+    void shelter(CharacterId id, MapPosition zaap) {
+        shelters.put(id, zaap);
+    }
+
+    Optional<MapPosition> shelterOf(CharacterId id) {
+        return Optional.ofNullable(shelters.get(id));
+    }
+
+    /** À ce niveau, ils n'apprennent plus rien : ils sortiraient des réglages. */
+    void stopLearningAt(int level) {
+        highestLevel = level;
+    }
+
+    boolean isExperienceLocked(CharacterId id) {
+        return find(id).filter(bot -> bot.character().level().value() < highestLevel).isEmpty();
+    }
+
     /** Où il s'arrête, et tout ce qui le décrit. */
     void save(CharacterId id) {
         find(id).map(BotProfile::character).ifPresent(repository::updateCharacter);
@@ -148,5 +170,6 @@ public final class BotRoster {
     void forgetEveryone() {
         repository.removeAll();
         profiles().clear();
+        shelters.clear();
     }
 }

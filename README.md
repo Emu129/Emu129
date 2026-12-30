@@ -686,7 +686,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   qui gardent leur nom, leur niveau, leur bourse et leurs biens dans des tables à part (`bot_characters`, `bot_spells`, `bot_items`,
   tenues en mémoire par `BotRoster`), avec des identifiants à partir de 1 900 000 000 (`CharacterId.isBot()`) : sans compte et
   loin des personnages des joueurs, ils sont absents des classements. Ils arrivent sans un kama, dans un équipement lié. Ils se promènent sur les
-  cartes en plein air autour des zaaps de chaque zone, sans passer les portes. Ils déclinent échanges, groupes, guildes et défis,
+  cartes en plein air autour des zaaps de chaque zone, sans passer les portes. Ceux qui se battent
+  attaquent les groupes à leur mesure, sauf ceux d'un archimonstre, par les mêmes services que les joueurs (`BotCombats`) : épées
+  sur la carte, 20 à 35 secondes de placement pour qu'un joueur les rejoigne, tours joués par l'intelligence des monstres, gains et
+  butin gardés. Un bot au repos peut aussi rejoindre un joueur de son niveau contre des monstres (`helpPercent`), deux par combat au
+  plus, jamais si le combat est fermé ou réservé au groupe. Vaincu, il se réveille à un zaap de sa zone sans perdre d'énergie ; il
+  dépense ses points tout seul et cesse d'apprendre au niveau le plus haut des réglages. Ils déclinent échanges, groupes, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table

@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.FightNotification;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
@@ -48,7 +49,7 @@ final class FightResults {
                     case CHALLENGE, AGGRESSION, PRISM -> Map.of();
                 };
         Optional<FightNotification.FightResult> harvest = winner == FightTeam.CHALLENGERS
-                && fight.type() == FightType.PVM
+                && fight.type() == FightType.PVM && foughtByPlayers(fight)
                 ? sieges.watch().flatMap(collectors -> spoils.harvest(running, collectors)) : Optional.empty();
         if (winner == FightTeam.DEFENDERS && fight.type() == FightType.PVM) {
             spoils.announceDefeat(fight);
@@ -75,6 +76,12 @@ final class FightResults {
         fights.notifyPlayers(running, new FightNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
                 fight.round(), running.initiatorId(), fight.type(), results, harvest));
+    }
+
+    /** Entre bots seulement, le percepteur de la carte ne récolte rien : sa guilde n'y est pour rien. */
+    private static boolean foughtByPlayers(Fight fight) {
+        return fight.fighters().stream().anyMatch(fighter -> fighter.isPlayer() && !fight.isSummon(fighter.id())
+                && !new CharacterId(fighter.id()).isBot());
     }
 
     /** Une ligne par combattant ; d'une invocation, seule celle qui a pris part au butin en a une, sous son maître. */

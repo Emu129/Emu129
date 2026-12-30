@@ -1426,6 +1426,89 @@ class FightServiceTest {
         assertThat(fights.isFighting(witness.id())).isFalse();
     }
 
+    private CharacterId bot(String name) {
+        PlayerCharacter bot = characters.addBot(character(name, 402));
+        enterGame.enterGame(bot, new RecordingConnection());
+        return bot.id();
+    }
+
+    @Test
+    void aBotHelpsAPlayerAndItsTurnsArePlayedForIt() {
+        CharacterId bot = bot("Aide");
+        assertThat(fights.openToBotsOn(ASTRUB)).isEmpty();
+        int fightId = startWithTwoPlaces();
+        assertThat(fights.openToBotsOn(ASTRUB))
+                .containsExactly(new FightService.OpenFight(fightId, player.id().value(), 1));
+        assertThat(fights.openToBotsOn(ASTRUB + 1)).isEmpty();
+
+        assertThat(fights.joinFight(bot, fightId, player.id().value())).isEqualTo(FightUseCase.Joining.JOINED);
+        fights.setReady(player.id(), true);
+        fights.setReady(bot, true);
+        assertThat(fights.openToBotsOn(ASTRUB)).as("already started").isEmpty();
+        fights.passTurn(player.id());
+        for (int turn = 0; turn < 20 && fights.isFighting(player.id())
+                && received(connection, FightNotification.TurnStarted.class).size() < 6; turn++) {
+            scheduler.runLatest();
+        }
+        assertThat(received(connection, FightNotification.TurnStarted.class))
+                .extracting(FightNotification.TurnStarted::fighterId).contains(bot.value());
+        assertThat(received(connection, FightNotification.TurnEnded.class))
+                .extracting(FightNotification.TurnEnded::fighterId).contains(bot.value());
+
+        long before = characters.findById(bot).orElseThrow().progress().experience();
+        assertThat(fights.winFight(player.id())).isTrue();
+        assertThat(characters.findById(bot).orElseThrow().progress().experience()).as("it earns its share")
+                .isGreaterThan(before);
+    }
+
+    @Test
+    void botsStayOutOfAFightClosedOrFull() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201, 202, 203), List.of(10, 11)));
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+        FightService.OpenFight open = fights.openToBotsOn(ASTRUB).getFirst();
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+        assertThat(fights.openToBotsOn(ASTRUB)).isEmpty();
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+        fights.joinFight(bot("Un"), open.id(), open.leaderId());
+        assertThat(fights.openToBotsOn(ASTRUB)).hasSize(1);
+        fights.joinFight(bot("Deux"), open.id(), open.leaderId());
+        assertThat(fights.openToBotsOn(ASTRUB)).as("no more than two of them").isEmpty();
+    }
+
+    @Test
+    void aPlayerJoinsTheFightOfABotWhichNoOtherBotDoes() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
+        CharacterId bot = characters.addBot(character("Chasseur", 100)).id();
+        enterGame.enterGame(characters.findById(bot).orElseThrow(), new RecordingConnection());
+        List<CharacterId> told = new ArrayList<>();
+        fights.onMonstersDefeated((winner, defeated) -> told.add(winner));
+        assertThat(fights.engageMonsters(bot)).isTrue();
+        assertThat(fights.openToBotsOn(ASTRUB)).isEmpty();
+        int fightId = received(witnessConnection, FightFlagNotification.FightFlagShown.class).getFirst().fightId();
+
+        assertThat(fights.joinFight(witness.id(), fightId, bot.value())).isEqualTo(FightUseCase.Joining.JOINED);
+        fights.setReady(bot, true);
+        fights.setReady(witness.id(), true);
+        assertThat(fights.winFight(witness.id())).isTrue();
+        assertThat(told).as("no quest nor achievement for a bot").containsOnly(witness.id());
+        FightNotification.FightEnded ended = received(witnessConnection, FightNotification.FightEnded.class).getFirst();
+        assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer()).hasSize(2)
+                .allMatch(result -> result.reward().experience() > 0);
+    }
+
+    @Test
+    void aDefeatedBotWakesUpAtItsZaapWithoutLosingEnergy() {
+        PlayerCharacter bot = characters.addBot(character("Chasseur", 100));
+        savePoints.save(bot.id(), new MapPosition(ASTRUB, 250));
+        enterGame.enterGame(bot, new RecordingConnection());
+        assertThat(fights.engageMonsters(bot.id())).isTrue();
+        fights.setReady(bot.id(), true);
+        fights.flee(bot.id());
+        PlayerCharacter after = presence.find(bot.id()).orElseThrow().character();
+        assertThat(after.position()).isEqualTo(new MapPosition(ASTRUB, 250));
+        assertThat(after.energy()).isEqualTo(bot.energy());
+    }
+
     @Test
     void joiningIsRefusedOutsideThePlacementOrOnTheWrongTeam() {
         int fightId = startWithTwoPlaces();

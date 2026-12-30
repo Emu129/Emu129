@@ -52,6 +52,9 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotTerritories territories;
     private final BotMoves moves;
     private final BotStrolls strolls;
+    private final BotHunts hunts;
+    private final BotTraining training;
+    private final BotCombats combats;
     private final BotRefusals refusals;
     private final BotLog log;
     private final Clock clock;
@@ -64,13 +67,15 @@ public final class BotEngine implements RunBotsUseCase {
 
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                     BotRefusals refusals, BotLog log, Clock clock, RandomGenerator random) {
+                     BotRefusals refusals, BotCombats combats, BotLog log, Clock clock, RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(world, "world");
         this.presence = world.presence();
         this.maps = world.maps();
         this.roster = Objects.requireNonNull(roster, "roster");
         this.factory = Objects.requireNonNull(factory, "factory");
+        this.training = factory.training();
+        this.combats = Objects.requireNonNull(combats, "combats");
         this.refusals = Objects.requireNonNull(refusals, "refusals");
         this.log = Objects.requireNonNull(log, "log");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -78,6 +83,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.territories = new BotTerritories(maps, world.teleporters(), world.zaaps());
         this.moves = new BotMoves(presence, maps, world.teleporters(), world.populations(), world.characters(), random);
         this.strolls = new BotStrolls(moves, territories, random);
+        this.hunts = new BotHunts(combats, moves, strolls, random);
     }
 
     @Override
@@ -94,8 +100,9 @@ public final class BotEngine implements RunBotsUseCase {
             running = true;
             log.started(target(current));
         }
+        roster.stopLearningAt(current.maxLevel());
         for (Bot bot : List.copyOf(bots.values())) {
-            animate(bot, now);
+            animate(bot, current, now);
         }
         if (!now.isBefore(nextTurnoverAt)) {
             turnOver(current, now);
@@ -124,30 +131,61 @@ public final class BotEngine implements RunBotsUseCase {
         }
     }
 
-    private void animate(Bot bot, Instant now) {
+    private void animate(Bot bot, BotSettings current, Instant now) {
         try {
             Optional<OnlinePlayer> player = presence.find(bot.id());
             if (player.isEmpty()) {
                 remove(bot);
                 return;
             }
-            if (!answer(bot, now) || player.get().fighting()) {
+            if (!answer(bot, now)) {
                 return;
             }
-            if (bot.walk().isPresent()) {
-                if (!now.isBefore(bot.walk().get().arrivesAt())) {
-                    strolls.finish(bot, player.get(), now);
-                }
-            } else if (bot.isDueToLeave(now)) {
-                remove(bot);
-            } else if (bot.isReady(now)) {
-                strolls.act(bot, player.get(), now);
+            if (player.get().fighting()) {
+                hunts.prepare(bot, now);
+            } else if (bot.wasFighting()) {
+                comeBack(bot, player.get(), now);
+            } else {
+                live(bot, player.get(), current, now);
             }
         } catch (RuntimeException failure) {
             // Un bot qui échoue ne doit priver ni les autres de leur battement, ni les joueurs de leur carte.
             log.failed(bot.name(), failure);
             remove(bot);
         }
+    }
+
+    private void live(Bot bot, OnlinePlayer player, BotSettings current, Instant now) {
+        if (bot.walk().isPresent()) {
+            Bot.Walk walk = bot.walk().get();
+            if (!now.isBefore(walk.arrivesAt())) {
+                strolls.finish(bot, player, now);
+                if (walk.monsters()) {
+                    hunts.strike(bot);
+                }
+            }
+        } else if (bot.isDueToLeave(now)) {
+            remove(bot);
+        } else if (!hunts.help(bot, player, current.helpPercent(), now) && bot.isReady(now)
+                && !hunts.rest(bot, player, now)) {
+            if (bot.activity() == BotActivity.FIGHT) {
+                hunts.act(bot, player, now);
+            } else {
+                strolls.act(bot, player, now);
+            }
+        }
+    }
+
+    /** Le combat est fini : il retient ce qu'il y a appris, et souffle un peu. */
+    private void comeBack(Bot bot, OnlinePlayer player, Instant now) {
+        bot.fightOver();
+        bot.waitUntil(now.plusSeconds(random.nextInt(2, 8)));
+        roster.find(bot.id()).map(profile -> profile.with(player.character())).flatMap(training::train)
+                .ifPresent(trained -> {
+                    roster.updateAndSave(bot.id(), saved -> trained.character());
+                    roster.teach(bot.id(), trained.spellbook());
+                    presence.place(player.withCharacter(trained.character()));
+                });
     }
 
     /** Il décline ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
@@ -181,6 +219,9 @@ public final class BotEngine implements RunBotsUseCase {
         try {
             bot.refusal().ifPresent(pending -> refuse(bot, pending));
             refusals.refuseInvitations(bot.id());
+            if (presence.find(bot.id()).filter(OnlinePlayer::fighting).isPresent()) {
+                combats.abandon(bot.id());
+            }
         } catch (RuntimeException failure) {
             log.failed(bot.name(), failure);
         }
@@ -216,6 +257,7 @@ public final class BotEngine implements RunBotsUseCase {
         BotProfile profile = regular.map(bot -> wakeUp(bot, place.get()))
                 .orElseGet(() -> factory.create(current, zone, place.get()));
         CharacterId id = profile.character().id();
+        roster.shelter(id, strolls.shelterIn(territories.of(zone)));
         BotConnection connection = new BotConnection(id);
         bots.put(id, new Bot(id, profile.character().name().value(), connection, zone, activity,
                 now.plus(Duration.ofMinutes(random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES + 1))),

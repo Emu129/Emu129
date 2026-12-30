@@ -27,7 +27,6 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
-import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.world.MapPosition;
 
@@ -42,8 +41,6 @@ public final class BotFactory {
     /** Points par niveau : comme un joueur qui monte une caractéristique et sa vitalité. */
     private static final int MAIN_POINTS = 3;
     private static final int VITALITY_POINTS = 2;
-    private static final List<Characteristic> MAIN = List.of(Characteristic.STRENGTH, Characteristic.INTELLIGENCE,
-            Characteristic.CHANCE, Characteristic.AGILITY);
 
     private final BotRoster roster;
     private final CharacterRepository characters;
@@ -65,6 +62,10 @@ public final class BotFactory {
         this.names = new BotNames(random);
     }
 
+    BotTraining training() {
+        return new BotTraining(breeds);
+    }
+
     /** Un nouveau personnage, inscrit parmi les bots. */
     BotProfile create(BotSettings settings, BotZone zone, MapPosition position) {
         CharacterId id = roster.newCharacterId();
@@ -72,12 +73,12 @@ public final class BotFactory {
         Level level = levelIn(settings, zone);
         BreedProgression progression = breeds.progressionOf(breed);
         BaseCharacteristics characteristics = BaseCharacteristics.of(Map.of(
-                pick(MAIN), level.value() * MAIN_POINTS, Characteristic.VITALITY, level.value() * VITALITY_POINTS));
+                pick(BotTraining.MAIN), level.value() * MAIN_POINTS, Characteristic.VITALITY, level.value() * VITALITY_POINTS));
         PlayerCharacter character = new PlayerCharacter(id, new AccountId(id.value()), freeName(), breed,
                 pick(List.of(Gender.values())), level, new Progress(experience.load().floorOf(level), 0, 0), colors(),
                 Kamas.ZERO, position, characteristics);
         BotProfile profile = new BotProfile(character, wardrobe.dress(level.value(), roster::newItemId),
-                spellbookOf(progression, level));
+                BotTraining.spellbookOf(progression, Spellbook.EMPTY, level));
         roster.add(profile);
         return profile;
     }
@@ -99,14 +100,6 @@ public final class BotFactory {
         return random.nextInt(DEFAULT_COLORS_ONE_IN) == 0 ? Colors.DEFAULT
                 : new Colors(Color.of(random.nextInt(COLORS)), Color.of(random.nextInt(COLORS)),
                         Color.of(random.nextInt(COLORS)));
-    }
-
-    /** Tous ses sorts de classe, au meilleur rang de son niveau. */
-    private static Spellbook spellbookOf(BreedProgression progression, Level level) {
-        Spellbook learned = Spellbook.EMPTY.learnAvailable(progression, level).spellbook();
-        return new Spellbook(learned.slots().stream().map(slot -> progression.spell(slot.spellId())
-                .map(spell -> new SpellSlot(slot.spellId(), spell.highestLevelAt(level), slot.position()))
-                .orElse(slot)).toList());
     }
 
     private <T> T pick(List<T> choices) {

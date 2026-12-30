@@ -23,7 +23,7 @@ class BotSettingsTest {
     private static final BotSettings ON = BotSettings.DEFAULT.switched(true);
 
     private static BotSettings with(BotPopulation population) {
-        return new BotSettings(true, population, ON.zones(), ON.activities(), 1, 60, ON.breeds(), false, 50);
+        return new BotSettings(true, population, ON.zones(), ON.activities(), 1, 60, ON.breeds(), false, BotHabits.DEFAULT);
     }
 
     private static BotPopulation fixed(int count, int cap, List<Integer> hours) {
@@ -45,14 +45,14 @@ class BotSettingsTest {
         assertThat(with(fixed(1, 1, List.of(100))).problems()).containsExactly(Problem.INVALID_HOURS);
         assertThat(with(fixed(1, 1, Collections.nCopies(24, 101))).problems()).containsExactly(Problem.INVALID_HOURS);
         assertThat(new BotSettings(true, ON.population(), Map.of(BotZone.ASTRUB, -5), ON.activities(), 30, 20,
-                ON.breeds(), false, 101).problems()).containsExactly(Problem.INVALID_WEIGHT, Problem.INVALID_LEVELS,
-                Problem.INVALID_HELP);
+                ON.breeds(), false, new BotHabits(101, true, true, -1)).problems()).containsExactly(
+                Problem.INVALID_WEIGHT, Problem.INVALID_LEVELS, Problem.INVALID_HELP, Problem.INVALID_TRADE);
     }
 
     @Test
     void onlyEnabledBotsNeedAZoneAnActivityAndABreed() {
         BotSettings empty = new BotSettings(true, ON.population(), Map.of(BotZone.ASTRUB, 0), Map.of(), 1, 60, Set.of(),
-                false, 50);
+                false, BotHabits.DEFAULT);
         assertThat(empty.problems()).containsExactly(Problem.NO_ZONE, Problem.NO_ACTIVITY, Problem.NO_BREED);
         assertThat(empty.switched(false).problems()).isEmpty();
     }

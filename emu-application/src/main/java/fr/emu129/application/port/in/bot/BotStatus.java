@@ -17,8 +17,17 @@ import fr.emu129.domain.world.MapCoordinates;
  * @param target      combien les réglages en demandent à cette heure
  * @param realPlayers les vrais joueurs en jeu, maîtres du jeu compris
  * @param population  tous ceux que le serveur connaît, en jeu ou non : ils se relaient
+ * @param economy     ce qu'ils possèdent et achètent
  */
-public record BotStatus(boolean enabled, int target, int realPlayers, int population, List<OnlineBot> bots) {
+public record BotStatus(boolean enabled, int target, int realPlayers, int population, Economy economy,
+                        List<OnlineBot> bots) {
+
+    /**
+     * @param kamas          la somme de leurs bourses
+     * @param purchasesToday leurs achats du jour à l'hôtel de vente
+     */
+    public record Economy(long kamas, int purchasesToday) {
+    }
 
     public BotStatus {
         bots = List.copyOf(bots);

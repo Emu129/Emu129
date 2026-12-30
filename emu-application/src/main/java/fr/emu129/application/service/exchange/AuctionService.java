@@ -107,14 +107,19 @@ public final class AuctionService implements AuctionUseCase {
             if (visit.isEmpty()) {
                 return new SaleOutcome.Refused(SaleRefusal.NOT_SELLING);
             }
-            Optional<LotSize> lot = LotSize.ofRank(lotRank);
+            return LotSize.ofRank(lotRank).map(lot -> sellIn(visit.get().house(), characterId, itemId, lot, price))
+                    .orElseGet(() -> new SaleOutcome.Refused(SaleRefusal.INVALID));
+        }
+    }
+
+    /** Aux mêmes conditions, sans la fenêtre du client : les bots n'en ont pas. */
+    public SaleOutcome sellIn(AuctionHouse house, CharacterId characterId, long itemId, LotSize lot, long price) {
+        synchronized (exchanges) {
             Inventory inventory = inventories.of(characterId);
             Optional<Item> item = inventories.findToHandOver(characterId, inventory, itemId);
-            if (lot.isEmpty() || item.isEmpty() || price <= 0 || price > MAX_PRICE
-                    || item.get().quantity() < lot.get().quantity()) {
+            if (item.isEmpty() || price <= 0 || price > MAX_PRICE || item.get().quantity() < lot.quantity()) {
                 return new SaleOutcome.Refused(SaleRefusal.INVALID);
             }
-            AuctionHouse house = visit.get().house();
             ItemTemplate template = item.get().template();
             if (!house.acceptsType(template) || !house.acceptsLevel(template)) {
                 return new SaleOutcome.Refused(SaleRefusal.NOT_ACCEPTED);
@@ -132,9 +137,9 @@ public final class AuctionService implements AuctionUseCase {
             exchanges.atomically(List.of(characterId), () -> {
                 inventories.setKamas(characterId, kamas.minus(tax));
                 inventories.apply(characterId, inventory,
-                        inventory.remove(item.get().id(), lot.get().quantity()).orElseThrow());
+                        inventory.remove(item.get().id(), lot.quantity()).orElseThrow());
                 listed[0] = auctions.add(new AuctionListing(0, house.mapId(), seller, template,
-                        item.get().effects(), lot.get(), price, clock.instant().plus(house.listingTime())));
+                        item.get().effects(), lot, price, clock.instant().plus(house.listingTime())));
             });
             showAppeared(listed[0]);
             return new SaleOutcome.Listed(listed[0]);
@@ -225,7 +230,20 @@ public final class AuctionService implements AuctionUseCase {
             if (cheapest.isEmpty()) {
                 return PurchaseOutcome.NO_LONGER_AVAILABLE;
             }
-            AuctionListing bought = cheapest.get();
+            return buy(characterId, cheapest.get());
+        }
+    }
+
+    /** Un lot précis, sans la fenêtre du client : les bots n'en ont pas. */
+    public PurchaseOutcome buyListing(CharacterId characterId, long listingId) {
+        synchronized (exchanges) {
+            return auctions.findById(listingId).filter(listing -> listing.expiresAt().isAfter(clock.instant()))
+                    .map(listing -> buy(characterId, listing)).orElse(PurchaseOutcome.NO_LONGER_AVAILABLE);
+        }
+    }
+
+    private PurchaseOutcome buy(CharacterId characterId, AuctionListing bought) {
+        synchronized (exchanges) {
             Kamas kamas = inventories.kamasOf(characterId).orElseThrow();
             if (kamas.amount() < bought.price()) {
                 return PurchaseOutcome.NOT_ENOUGH_KAMAS;
@@ -235,7 +253,7 @@ public final class AuctionService implements AuctionUseCase {
                 auctions.recordSale(bought, clock.instant());
                 inventories.setKamas(characterId, kamas.minus(bought.price()));
                 receive(characterId, bought);
-                exchanges.creditBank(bought.seller(), bought.price());
+                pay(bought.seller(), bought.price());
                 leaveNotice(bought.seller(), AuctionNotice.sold(bought));
             });
             tellSeller(bought, AuctionNotice.sold(bought));
@@ -268,8 +286,7 @@ public final class AuctionService implements AuctionUseCase {
                 AuctionNotice notice = AuctionNotice.expired(listing);
                 exchanges.atomically(List.of(), () -> {
                     auctions.delete(listing.id());
-                    exchanges.storeInBank(listing.seller(), listing.template(), listing.lot().quantity(),
-                            listing.effects());
+                    giveBack(listing);
                     leaveNotice(listing.seller(), notice);
                 });
                 tellSeller(listing, notice);
@@ -279,9 +296,28 @@ public final class AuctionService implements AuctionUseCase {
         }
     }
 
+    private void pay(AccountId seller, long price) {
+        CharacterId bot = new CharacterId(seller.value());
+        if (bot.isBot()) {
+            inventories.giveKamas(bot, price);
+        } else {
+            exchanges.creditBank(seller, price);
+        }
+    }
+
+    /** Un bot n'a pas de compte, donc pas de banque : tout lui revient dans son sac. */
+    private void giveBack(AuctionListing listing) {
+        CharacterId bot = new CharacterId(listing.seller().value());
+        if (!bot.isBot()) {
+            exchanges.storeInBank(listing.seller(), listing.template(), listing.lot().quantity(), listing.effects());
+        } else if (inventories.kamasOf(bot).isPresent()) {
+            inventories.give(bot, listing.template(), listing.lot().quantity(), listing.effects());
+        }
+    }
+
     /** Un vendeur hors jeu l'apprendra à sa prochaine connexion. */
     private void leaveNotice(AccountId seller, AuctionNotice notice) {
-        if (playersOf(seller).isEmpty()) {
+        if (!new CharacterId(seller.value()).isBot() && playersOf(seller).isEmpty()) {
             auctions.addNotice(seller, notice);
         }
     }

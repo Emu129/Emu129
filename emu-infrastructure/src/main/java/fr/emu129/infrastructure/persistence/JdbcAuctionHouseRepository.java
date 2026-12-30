@@ -35,6 +35,12 @@ public final class JdbcAuctionHouseRepository implements AuctionHouseRepository 
         return found.stream().findFirst();
     }
 
+    @Override
+    public List<AuctionHouse> findAll() {
+        return jdbc.queryForList("SELECT map_id FROM auction_houses ORDER BY map_id", Integer.class).stream()
+                .flatMap(mapId -> findOnMap(mapId).stream()).toList();
+    }
+
     private Set<Integer> itemTypesOf(int mapId) {
         return new HashSet<>(jdbc.queryForList("SELECT item_type_id FROM auction_house_item_types WHERE map_id = ?",
                 Integer.class, mapId));

@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotZone;
@@ -83,7 +84,10 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("max_level", String.valueOf(settings.maxLevel()));
         rows.put("breeds", settings.breeds().stream().map(Breed::name).collect(Collectors.joining(SEPARATOR)));
         rows.put("counted_online", String.valueOf(settings.countedOnline()));
-        rows.put("help_percent", String.valueOf(settings.helpPercent()));
+        rows.put("help_percent", String.valueOf(settings.habits().helpPercent()));
+        rows.put("selling", String.valueOf(settings.habits().selling()));
+        rows.put("buying", String.valueOf(settings.habits().buying()));
+        rows.put("daily_purchases", String.valueOf(settings.habits().dailyPurchases()));
         return rows;
     }
 
@@ -95,7 +99,12 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         return new BotSettings(Boolean.parseBoolean(rows.get("enabled")), population,
                 weights(BotZone.class, rows.get("zones")), weights(BotActivity.class, rows.get("activities")),
                 number(rows, "min_level"), number(rows, "max_level"), breeds,
-                Boolean.parseBoolean(rows.get("counted_online")), number(rows, "help_percent"));
+                Boolean.parseBoolean(rows.get("counted_online")), habits(rows));
+    }
+
+    private static BotHabits habits(Map<String, String> rows) {
+        return new BotHabits(number(rows, "help_percent"), Boolean.parseBoolean(rows.get("selling")),
+                Boolean.parseBoolean(rows.get("buying")), number(rows, "daily_purchases"));
     }
 
     private static int number(Map<String, String> rows, String name) {

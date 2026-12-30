@@ -29,6 +29,7 @@ final class Bot {
     private Optional<Instant> readyAt = Optional.empty();
     private boolean helping;
     private boolean resting;
+    private Instant nextMarketAt = Instant.MAX;
     private Optional<Help> plannedHelp = Optional.empty();
     /** Le dernier combat de joueur auquel il a pensé, qu'il y soit allé ou non. */
     private int lastCall;
@@ -173,6 +174,14 @@ final class Bot {
 
     void resting(boolean seated) {
         resting = seated;
+    }
+
+    boolean isMarketDay(Instant now) {
+        return !now.isBefore(nextMarketAt);
+    }
+
+    void nextMarketAt(Instant next) {
+        nextMarketAt = next;
     }
 
     boolean hasHeard(BotCombats.Call call) {

@@ -56,7 +56,8 @@ class BotCommandsTest {
 
         @Override
         public BotStatus status() {
-            return new BotStatus(true, 5, 2, 10, List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)));
+            return new BotStatus(true, 5, 2, 10, new BotStatus.Economy(0, 0),
+                    List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)));
         }
     });
 

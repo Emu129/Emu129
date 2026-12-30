@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Bean;
@@ -86,7 +87,9 @@ class LoginInfrastructureConfiguration {
                 .flatMap(server -> server.plugins().stream()).collect(Collectors.toSet());
         List<GamePlugin> seasons = ServiceLoader.load(GamePlugin.class).stream().map(ServiceLoader.Provider::get)
                 .filter(plugin -> enabled.contains(plugin.id())).sorted(Comparator.comparing(GamePlugin::id)).toList();
-        return new TemporisLang(lang.completedWith((file, language) -> seasons.stream()
-                .map(season -> season.texts(file, language)).collect(Collectors.joining())));
+        // Livrés avec les plugins, ces textes ne changent pas tant que le serveur tourne : ils ne sont lus qu'une fois
+        Map<List<String>, String> texts = new ConcurrentHashMap<>();
+        return new TemporisLang(lang.completedWith((file, language) -> texts.computeIfAbsent(List.of(file, language),
+                key -> seasons.stream().map(season -> season.texts(file, language)).collect(Collectors.joining()))));
     }
 }

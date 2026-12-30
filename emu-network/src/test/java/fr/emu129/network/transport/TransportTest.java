@@ -3,13 +3,19 @@ package fr.emu129.network.transport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.protocol.outgoing.LoginResponse;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.TooLongFrameException;
@@ -153,6 +159,63 @@ class TransportTest {
         write(floodedChannel, "a".repeat(MAX_LENGTH + 1));
         assertThat(floodedChannel.isOpen()).isFalse();
         assertThat(flooded.events).containsExactly("connected", "disconnected");
+    }
+
+    @Test
+    void theEndOfAnIdentifiedConnectionSaysWhoClosedItAndWhatThePlayerDidLast() {
+        assertThat(logsOf("Alice", (channel, sink) -> {
+            write(channel, "GA903\u0000");
+            channel.close();
+        })).contains("[game] Alice disconnected from", "closed by the client or its relay; last message 'GA903'");
+        assertThat(logsOf("Alice", (channel, sink) -> sink.close())).contains("closed by the server;");
+        assertThat(logsOf("Alice",
+                (channel, sink) -> sink.sendAndClose(new LoginResponse.GameServerDown()))).contains("closed by the server;");
+        assertThat(logsOf("Alice", (channel, sink) -> channel.pipeline()
+                .fireUserEventTriggered(IdleStateEvent.READER_IDLE_STATE_EVENT))).contains("s, idle for too long;");
+        assertThat(logsOf("Alice", (channel, sink) -> channel.pipeline()
+                .fireExceptionCaught(new IOException("Connection reset")))).contains("Connection reset; last message");
+    }
+
+    @Test
+    void theEndOfAConnectionNeverShowsATicketNorCountsVisitorsWhoDidNotLogIn() {
+        assertThat(logsOf("Alice", (channel, sink) -> {
+            write(channel, "ATsecret\u0000");
+            channel.close();
+        })).contains("Alice disconnected").doesNotContain("secret");
+        assertThat(logsOf(null, (channel, sink) -> channel.close())).doesNotContain("disconnected");
+    }
+
+    /** Ce que slf4j-simple écrit pendant la vie d'une connexion. */
+    private static String logsOf(String player, BiConsumer<EmbeddedChannel, MessageSink> life) {
+        PrintStream original = System.err;
+        ByteArrayOutputStream logs = new ByteArrayOutputStream();
+        System.setErr(new PrintStream(logs, true, StandardCharsets.UTF_8));
+        try {
+            List<MessageSink> sinks = new ArrayList<>();
+            EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
+                    new SessionChannelHandler("game", TrustedRelays.NONE, sink -> {
+                        sinks.add(sink);
+                        return new ConnectionSession() {
+                            @Override
+                            public void onConnected() {
+                            }
+
+                            @Override
+                            public void onMessage(String rawMessage) {
+                            }
+
+                            @Override
+                            public Optional<String> player() {
+                                return Optional.ofNullable(player);
+                            }
+                        };
+                    }));
+            life.accept(channel, sinks.getFirst());
+            channel.runPendingTasks();
+        } finally {
+            System.setErr(original);
+        }
+        return logs.toString(StandardCharsets.UTF_8);
     }
 
     @Test

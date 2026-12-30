@@ -6,10 +6,12 @@ import static org.assertj.core.api.InstanceOfAssertFactories.LIST;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,6 +96,24 @@ class LangFilesTest {
                 .doesNotContain("${", "GU.x[1]", "EX = 1");
         assertThat(LangSource.toText(lang.additionsSwf("fr").orElseThrow())).isEmpty();
         assertThat(lang.additionsSwf("../fr")).isEmpty();
+    }
+
+    @Test
+    void theAdditionsOfABankAreCompiledAgainOnlyWhenATextChanges() throws IOException {
+        Path guilds = text.resolve("guilds_fr.txt");
+        Files.writeString(guilds, "GU = new Object();\n");
+        AtomicReference<String> added = new AtomicReference<>("GU.a = 1;");
+        LangFiles bank = lang.completedWith((file, language) -> file.equals("guilds") ? added.get() : "");
+
+        byte[] first = bank.additionsSwf("fr").orElseThrow();
+        assertThat(bank.additionsSwf("fr").orElseThrow()).isSameAs(first);
+
+        added.set("GU.a = 2;");
+        assertThat(LangSource.toText(bank.additionsSwf("fr").orElseThrow())).contains("GU.a = 2;");
+
+        Files.writeString(guilds, "GU = new Array();\n");
+        Files.setLastModifiedTime(guilds, FileTime.fromMillis(1));
+        assertThat(LangSource.toText(bank.additionsSwf("fr").orElseThrow())).contains("GU = new Array();");
     }
 
     @Test

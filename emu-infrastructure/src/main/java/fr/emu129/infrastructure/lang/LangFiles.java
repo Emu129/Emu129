@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,6 +70,7 @@ public final class LangFiles {
     private final Map<String, Supplier<String>> generated;
     private final BinaryOperator<String> additions;
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
+    private final Map<String, CompiledAdditions> compiledAdditions = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     /** @param directory dossier qui contient lang/versions_fr.txt et lang/text/ */
@@ -143,22 +145,38 @@ public final class LangFiles {
     /**
      * Les seules lignes que cette banque ajoute, en un SWF : notre client les lit par-dessus les textes du jeu, sans
      * télécharger une seconde banque entière. Chaque table y est déclarée vide, comme au début du fichier d'origine.
+     * Le client le redemande à chaque entrée sur un serveur : il n'est refait que si un des textes a changé.
      */
     public Optional<byte[]> additionsSwf(String language) {
         if (!LANGUAGE.matcher(language).matches() || !Files.isDirectory(textDirectory())) {
             return Optional.empty();
         }
+        List<Addition> current = names(language).stream().filter(name -> !generated.containsKey(name))
+                .map(name -> new Addition(textFile(language, name), additions.apply(name, language)))
+                .filter(addition -> !addition.lines().isEmpty()).toList();
+        List<FileTime> dates = current.stream().map(addition -> lastModified(addition.completed())).toList();
+        return Optional.of(compiledAdditions.compute(language, (key, cached) -> cached != null
+                && cached.additions().equals(current) && cached.dates().equals(dates) ? cached
+                : new CompiledAdditions(current, dates, compileAdditions(current))).bytes());
+    }
+
+    private byte[] compileAdditions(List<Addition> additions) {
         StringBuilder source = new StringBuilder();
-        names(language).stream().filter(name -> !generated.containsKey(name)).forEach(name -> {
-            String lines = additions.apply(name, language);
-            if (!lines.isEmpty()) {
-                new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8).lines()
-                        .filter(line -> DECLARATION.matcher(line).matches())
-                        .forEach(line -> source.append(line).append('\n'));
-                source.append(lines).append('\n');
-            }
-        });
-        return Optional.of(compile("additions", withServer(source.toString()), 0));
+        for (Addition addition : additions) {
+            new String(readBytes(addition.completed()), StandardCharsets.UTF_8).lines()
+                    .filter(line -> DECLARATION.matcher(line).matches())
+                    .forEach(line -> source.append(line).append('\n'));
+            source.append(addition.lines()).append('\n');
+        }
+        return compile("additions", withServer(source.toString()), 0);
+    }
+
+    private static FileTime lastModified(Path file) {
+        try {
+            return Files.getLastModifiedTime(file);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Cannot read " + file, exception);
+        }
     }
 
     private static byte[] compile(String name, String source, int version) {
@@ -270,5 +288,13 @@ public final class LangFiles {
     }
 
     private record Compiled(int version, byte[] bytes) {
+    }
+
+    /** Les lignes que cette banque ajoute à la fin d'un fichier du jeu. */
+    private record Addition(Path completed, String lines) {
+    }
+
+    /** @param dates dernière modification de chaque fichier complété, dans le même ordre */
+    private record CompiledAdditions(List<Addition> additions, List<FileTime> dates, byte[] bytes) {
     }
 }

@@ -144,6 +144,11 @@ public final class LoginSession implements ConnectionSession {
         }
     }
 
+    @Override
+    public Optional<String> player() {
+        return Optional.ofNullable(account).map(known -> known.username().value());
+    }
+
     private void handle(ClientMessage message) {
         switch (message) {
             case LoginRequest.QueueStatus queue -> sink.send(new LoginResponse.QueuePosition(1, 1, 0, true, 1));
@@ -167,8 +172,13 @@ public final class LoginSession implements ConnectionSession {
             LOGGER.warn("Unknown server {} requested", serverId);
             return;
         }
-        sink.send(chosen.get().admit(account.id()).map(this::addressOf)
-                .orElseGet(LoginResponse.GameServerDown::new));
+        Optional<GameAdmission> admission = chosen.get().admit(account.id());
+        if (admission.isPresent()) {
+            LOGGER.info("Account {} is sent to server {}", account.username().value(), serverId);
+        } else {
+            LOGGER.warn("Account {} cannot enter server {}: it does not answer", account.username().value(), serverId);
+        }
+        sink.send(admission.map(this::addressOf).orElseGet(LoginResponse.GameServerDown::new));
     }
 
     private List<LoginResponse.CharacterCount> characterCounts() {

@@ -18,12 +18,12 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.FightPlacement;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
-import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.SummonedMonster;
@@ -145,7 +145,8 @@ final class MonsterEngagements {
         // Ce groupe n'est pas posé sur la carte : il n'y revient ni après une défaite, ni après une victoire.
         MonsterGroup group = new MonsterGroup(SUMMONED_GROUP_ACTOR_ID, player.get().cellId(), Orientation.DEFAULT,
                 members, true);
-        Optional<FightPlaces> places = placesFor(map.get(), layout, player.get().cellId(), group)
+        Optional<FightPlaces> places = arranged.scene().flatMap(ArrangedFight.Scene::places)
+                .or(() -> placesFor(map.get(), layout, player.get().cellId(), group))
                 .filter(chosen -> chosen.challengers().size() > allies.size());
         places.ifPresent(chosen -> start(player.get(), map.get(), group, chosen, Optional.empty(),
                 Optional.of(new Arrangement(arranged, allies))));
@@ -218,6 +219,7 @@ final class MonsterEngagements {
             player.connection().notify(new FightNotification.FightJoined(FightTeam.CHALLENGERS, places,
                     (int) FightService.PLACEMENT_TIME.toMillis(), FightType.PVM));
             player.connection().notify(new FightNotification.FightersShown(running.fight().fighters()));
+            RoleSpells.show(fighters.getFirst(), player);
             spectators.showFightCount(map.id());
             running.plantFlags(player.cellId(), group.actorId(), group.cellId());
             fights.notifyMap(running, flags.flagsOf(running));

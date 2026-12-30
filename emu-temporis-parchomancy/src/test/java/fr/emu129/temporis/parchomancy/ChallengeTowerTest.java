@@ -26,6 +26,8 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
@@ -35,7 +37,6 @@ import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.StatEffect;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
-import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
@@ -431,7 +432,7 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(40);
+        assertThat(TowerBosses.read()).hasSize(47);
         TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
                 assertThat(barrier.gfxId()).isBetween(9340, 9343));
         assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {
@@ -463,6 +464,12 @@ class ChallengeTowerTest {
         });
         AnswerAction.StartFight second = (AnswerAction.StartFight) world.answers.get(205602).actions().getLast();
         assertThat(second.fight().scene()).isEmpty();
+        AnswerAction.StartFight duel = (AnswerAction.StartFight) world.answers.get(205614).actions().getLast();
+        assertThat(duel.fight().allies()).isEmpty();
+        assertThat(duel.fight().scene()).hasValueSatisfying(scene -> {
+            assertThat(scene.place()).isEqualTo(new MapPosition(TowerRoom.ofFloor(14).mapId(), 197));
+            assertThat(scene.places()).contains(new FightPlaces(List.of(197), List.of(281)));
+        });
     }
 
     @Test

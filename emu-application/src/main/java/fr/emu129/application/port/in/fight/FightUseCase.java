@@ -3,8 +3,8 @@ package fr.emu129.application.port.in.fight;
 import java.util.List;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.TeamOption;
-import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 

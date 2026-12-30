@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.npc.DialogStep;
-import fr.emu129.domain.monster.ArrangedFight;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.DialogResponse;

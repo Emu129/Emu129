@@ -70,12 +70,13 @@ final class SpellSheets {
         String cell = ofRank(row, "cell", rank);
         boolean placed = normal.stream().anyMatch(effect -> PLACED_EFFECTS.contains(effect.effectId()));
         int criticalRate = number(row, "critical_rate", rank);
+        int failure = number(row, "failure", rank);
         return new SpellLevel(id, rank, requiredLevel, number(row, "ap", rank),
                 new SpellLevel.CastRange(number(row, "min_range", rank), maxRange, says(row, "boostable", rank, maxRange > 1),
                         cell.contains("line"), says(row, "sight", rank, maxRange > 0 && !placed),
                         placed || cell.contains("free")),
                 critical.isEmpty() ? 0 : criticalRate == 0 ? CRITICAL_HIT_RATE : criticalRate,
-                passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
+                passive(row) ? 0 : failure == 0 ? CRITICAL_FAILURE_RATE : failure, failure != 0,
                 new SpellLevel.CastLimits(number(row, "per_turn", rank), number(row, "per_target", rank),
                         number(row, "cooldown", rank)),
                 normal, critical, requiredStates(row), passive(row) ? Set.of() : FORBIDDEN_STATES);

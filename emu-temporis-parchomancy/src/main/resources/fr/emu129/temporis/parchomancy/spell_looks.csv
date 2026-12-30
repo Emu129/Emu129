@@ -142,3 +142,7 @@ spell;like;sprite;sprite_infos;description
 20250;;-1;0,0,0;Ce que fait le glyphe noyé : dommages Eau.
 20251;;-1;0,0,0;Ce que fait le mur de feu : dommages Feu.
 20252;;-1;0,0,0;Ce que fait le mur Scus : dommages Eau, et retire des PM.
+20440;;-1;0,0,0;Une chance sur dix d'appeler Chafer Trémal. Sinon, 10 PA de plus pour un tour.
+20441;;-1;0,0,0;Passif : personne ne voit le Trooll, tant il est loin.
+20442;;-1;0,0,0;Occasionne des dommages Terre, de très loin.
+20443;;-1;0,0,0;La partie est finie : l'adversaire tombe, quelle que soit sa vie.

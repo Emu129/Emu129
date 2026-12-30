@@ -1,9 +1,10 @@
-package fr.emu129.domain.monster;
+package fr.emu129.domain.fight;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.MapPosition;
 
 /**
@@ -30,17 +31,19 @@ public record ArrangedFight(List<SummonedMonster> monsters, List<SummonedMonster
     }
 
     /**
-     * Une scène où le joueur tient le rôle d'un autre : son allure, sa vie et ses forces, le temps du combat.
+     * Une scène où le joueur tient le rôle d'un autre : son allure, sa vie, ses forces et ses sorts, le temps du combat.
      *
-     * @param place où l'on emmène le joueur avant le combat
-     * @param role  monstre dont il tient le rôle
-     * @param back  où il revient s'il a gagné
+     * @param place  où l'on emmène le joueur avant le combat
+     * @param role   monstre dont il tient le rôle
+     * @param back   où il revient après le combat
+     * @param places les cases de départ ; vide pour celles de la carte
      */
-    public record Scene(MapPosition place, SummonedMonster role, MapPosition back) {
+    public record Scene(MapPosition place, SummonedMonster role, MapPosition back, Optional<FightPlaces> places) {
         public Scene {
             Objects.requireNonNull(place, "place");
             Objects.requireNonNull(role, "role");
             Objects.requireNonNull(back, "back");
+            Objects.requireNonNull(places, "places");
         }
     }
 }

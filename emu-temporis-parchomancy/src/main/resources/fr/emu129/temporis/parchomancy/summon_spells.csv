@@ -1,16 +1,22 @@
 # Sorts des invocations de la saison, avec les colonnes de class_spells.csv. slot 0 : un passif.
 # Noms, PA, portées maximales et rôles des sorts des démons : devblog officiel. Le reste est inventé.
-id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell
-20416;0;Terre sacrée;;;;;;
-20417;0;Feu sacré;;;;;;
-20418;0;Eau sacrée;;;;;;
-20419;0;Vent sacré;;;;;;
-20430;0;Vie brève;;;;;;
-20431;1;Rituel obscur;1;0;0;0;1;
-20432;1;Shucrifix;4;1;1;0;1;
-20433;1;Flux démoniaque;3;1;6;0;0;
-20434;1;Sombres murmures;3;1;6;2;1;
-20435;1;Frappe de goût;3;1;3;0;0;
-20436;1;Corruption de l'âme;4;1;3;0;1;
-20437;1;Menace fantôme;4;1;3;0;1;free
-20438;1;Crocus;3;1;1;0;0;
+# failure : une chance sur ce nombre d'échouer, et de finir son tour ; vide pour l'échec habituel.
+# Sorts des étages 14 et 16 (EMU129-389) : relevés dans les vidéos, sauf Tu l'as dit.
+id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sight
+20416;0;Terre sacrée;;;;;;;;;
+20417;0;Feu sacré;;;;;;;;;
+20418;0;Eau sacrée;;;;;;;;;
+20419;0;Vent sacré;;;;;;;;;
+20430;0;Vie brève;;;;;;;;;
+20431;1;Rituel obscur;1;0;0;0;1;;;;
+20432;1;Shucrifix;4;1;1;0;1;;;;
+20433;1;Flux démoniaque;3;1;6;0;0;;;;
+20434;1;Sombres murmures;3;1;6;2;1;;;;
+20435;1;Frappe de goût;3;1;3;0;0;;;;
+20436;1;Corruption de l'âme;4;1;3;0;1;;;;
+20437;1;Menace fantôme;4;1;3;0;1;free;;;
+20438;1;Crocus;3;1;1;0;0;;;;
+20440;1;« Chafer Trémal ? »;4;1;4;0;1;free;no;10;
+20441;0;Dissimulation Troollesque;;;;;;;;;
+20442;1;Lancer de Marteau;4;1;40;0;3;;no;;
+20443;1;Tu l'as dit;1;1;40;0;1;;no;;no

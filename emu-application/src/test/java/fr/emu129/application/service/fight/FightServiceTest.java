@@ -72,6 +72,8 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlaces;
@@ -94,7 +96,6 @@ import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.Wearer;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.MonsterGradeStats;
-import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -277,6 +278,39 @@ class FightServiceTest {
         fights.setReady(player.id(), true);
         assertThat(fights.winFight(player.id())).isTrue();
         assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(before);
+    }
+
+    /** EMU129-389 : le temps d'un souvenir, le joueur a l'allure, la vie et les sorts du héros, puis retrouve les siens. */
+    @Test
+    void whoPlaysARoleFightsWithItsSpells() {
+        monsters.saveMonsters(List.of(LARVA, new MonsterTemplate(32, "Héros", 9301, "-1,-1,-1", List.of(50))));
+        SpellLevel arrow = new SpellLevel(997, 1, 1, 3, new SpellLevel.CastRange(0, 60, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(100, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(), Set.of());
+        combatData.save(new Spell(997, "Flèche", List.of(arrow))).save(32, List.of(new MonsterGradeStats(32, 1, 50, 4500,
+                14, 6, 0, 0, new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE,
+                List.of(new MonsterGradeStats.MonsterSpell(997, 1)))));
+        List<CharacterId> left = new ArrayList<>();
+        fights.onRoleLeft(left::add);
+        MapPosition here = new MapPosition(ASTRUB, 311);
+        ArrangedFight.Scene scene = new ArrangedFight.Scene(here, new SummonedMonster(32, 1), here,
+                Optional.of(new FightPlaces(List.of(200), List.of(230))));
+
+        assertThat(fights.fightMonsters(player.id(), new ArrangedFight(List.of(new SummonedMonster(31, 1)), List.of(),
+                Optional.of(scene), false))).isTrue();
+
+        Fighter hero = received(connection, FightNotification.FightersShown.class).getFirst().fighters().getFirst();
+        assertThat(hero.cellId()).isEqualTo(200);
+        assertThat(hero.life()).isEqualTo(4500);
+        assertThat(((Combatant.Player) hero.combatant()).skin()).isEqualTo(9301);
+        assertThat(hero.spells()).containsOnlyKeys(997);
+        assertThat(connection.received()).contains(new CharacterNotification.SpellsChanged(
+                new Spellbook(List.of(new SpellSlot(997, 1, 1)))));
+
+        fights.setReady(player.id(), true);
+        assertThat(left).isEmpty();
+        assertThat(fights.winFight(player.id())).isTrue();
+        assertThat(left).containsExactly(player.id());
     }
 
     @Test

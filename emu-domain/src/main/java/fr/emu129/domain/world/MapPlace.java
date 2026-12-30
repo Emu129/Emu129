@@ -13,6 +13,8 @@ public record MapPlace(GameMap map, String subArea, String area, String superAre
     /** Super-zone d'Incarnam. */
     private static final String BEGINNER_SUPER_AREA = "Zone de départ";
 
+    private static final String DUTY_FREE_SUPER_AREA = "Duty Free";
+
     public MapPlace {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(subArea, "subArea");
@@ -23,6 +25,11 @@ public record MapPlace(GameMap map, String subArea, String area, String superAre
     /** Incarnam, où commencent les nouveaux personnages. */
     public boolean inBeginnerArea() {
         return superArea.equals(BEGINNER_SUPER_AREA);
+    }
+
+    /** La zone des vendeurs où mène « !shop ». */
+    public boolean inDutyFree() {
+        return superArea.equals(DUTY_FREE_SUPER_AREA);
     }
 
     /** Vrai si l'un des trois noms contient le texte, sans tenir compte des majuscules ni des accents. */

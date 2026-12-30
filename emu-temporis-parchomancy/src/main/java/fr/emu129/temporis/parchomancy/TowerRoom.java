@@ -57,10 +57,11 @@ record TowerRoom(int mapId) {
                 new MapPosition(above.mapId, TOP_OF_THE_PIT))));
     }
 
-    /** La porte de la salle des portails donne sur le toit. */
+    /** La porte de la salle des portails donne sur le toit ; la trappe y ramène celui qui n'a pas de défi en cours. */
     static void reachRoof(PluginWorld world) {
         LANDING.forEach(cell -> world.addExit(new Teleporter(new MapPosition(PORTALS.mapId, cell),
                 new MapPosition(HATCH.mapId(), BESIDE_THE_HATCH))));
+        world.addExit(new Teleporter(HATCH, PORTALS.entrance()));
     }
 
     /** Le bas de la salle, au pied de l'escalier qui descend : qui y arrive a traversé. */

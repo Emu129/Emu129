@@ -100,6 +100,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   boucliers, familiers, dragodindes, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants
   et les 616 objets d'apparat Retro ; les objets 1.29 sans effet restent sur les étals ordinaires). Au plus 150 objets par étal : au-delà, deux vendeurs (1-50 et 51 et plus).
+  `emu.duty-free.enabled: false` (variable `EMU_DUTYFREE_ENABLED`, vrai par défaut, réglable serveur par serveur) ferme la zone :
+  `!shop` ne marche plus et disparaît de `!help`, qui s'y était déconnecté revient à son point de sauvegarde, et s'être sauvegardé
+  à son zaap ne compte plus (retour à la statue de sa classe). Les maîtres du jeu y vont encore par la console (`DutyFreeAccess`).
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
 - Banque : « Consulter son coffre personnel » chez un banquier ouvre le coffre du compte, partagé par tous ses
   personnages. Chaque consultation coûte un kama par objet différent rangé dans le coffre (le banquier annonce le
@@ -299,7 +302,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   s'il n'a pas échoué entre-temps, et les bonus s'additionnent. Les 46 challenges du client sont suivis
   (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; Jardinier,
   Fossoyeur, Casino Royal et Araknophile ne sont tirés que si un joueur connaît le sort demandé, Contamination qu'à
-  plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Le bonus des
+  plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Un challenge
+  impossible pour l'équipe ou gagné d'avance n'est pas tiré non plus (`TeamAbilities`, d'après les sorts que les joueurs
+  ont les PA de lancer, leur arme et leurs invocations) : Mains propres demande des dégâts indirects, Le temps qui court
+  un retrait de PA, Incurable un soin… Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
 - Archimonstres : les 286 archimonstres ne sortent plus comme des monstres ordinaires. Un groupe qui apparaît hors
   donjon a 2 % de chances d'en compter un, à la place d'un de ses congénères et au même niveau (tables
@@ -569,7 +575,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
 | `/wa <personnage> <message>` (envoyé par le client sous la forme `!mp`) | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message » |
-| `!shop` | tous | aller au Duty Free (table `chat_commands`) |
+| `!shop` | tous | aller au Duty Free (table `chat_commands`), sauf si le serveur l'a fermé |
 
 - Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés. La case rose du tchat l'affiche ou le masque.
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
@@ -989,7 +995,7 @@ emu:
 - `emu.server.name` reste le nom commun, dans les textes du client (« Compte Alaxar ») et les news. Un serveur sans `name` le
   porte aussi.
 - `rules` accepte les mêmes noms que sous `emu` : `characters`, `fights`, `drops`, `jobs`, `guilds`, `archmonsters`,
-  `zaaps`, `vip`, `events`, `plugins` et `game.welcome-message` / `welcome-color`. Ce qui n'y est pas vient des réglages généraux.
+  `zaaps`, `vip`, `duty-free`, `events`, `plugins` et `game.welcome-message` / `welcome-color`. Ce qui n'y est pas vient des réglages généraux.
 - Rien ne démarre si deux serveurs ont le même identifiant, le même port ou la même sauvegarde, ou si une règle est mal
   écrite.
 - Personnages, banques, amis, guildes et ventes sont propres à chaque serveur ; les comptes sont communs.

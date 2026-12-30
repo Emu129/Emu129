@@ -48,6 +48,7 @@ public record EmuProperties(
         @Valid @DefaultValue Archmonsters archmonsters,
         @Valid @DefaultValue Zaaps zaaps,
         @Valid @DefaultValue Vip vip,
+        @Valid @DefaultValue DutyFree dutyFree,
         @Valid @DefaultValue Events events,
         @Valid @DefaultValue Plugins plugins,
         @Valid @DefaultValue Community community,
@@ -327,6 +328,14 @@ public record EmuProperties(
      * @param zaapAnywhere la liste des zaaps, au même prix que devant un zaap
      */
     public record Vip(@DefaultValue("true") boolean bankAnywhere, @DefaultValue("true") boolean zaapAnywhere) {
+    }
+
+    /**
+     * Le Duty Free, la zone des vendeurs où mène « !shop ».
+     *
+     * @param enabled faux pour le fermer : « !shop » n'y mène plus, et qui s'y trouvait revient à son point de sauvegarde
+     */
+    public record DutyFree(@DefaultValue("true") boolean enabled) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

@@ -125,6 +125,19 @@ class GameServicesTest {
         assertThat(characters.savedPosition(new CharacterId(1))).contains(new MapPosition(START_MAP_ID, 311));
     }
 
+    /** EMU129-407 : la carte existe toujours, mais ce serveur l'a fermée. */
+    @Test
+    void characterOnAClosedMapIsBroughtBackToItsRefuge() {
+        MapPosition refuge = new MapPosition(OTHER_MAP_ID, 250);
+        enterGame.closeMaps(mapId -> mapId == MAP_ID, id -> refuge);
+
+        EnterGameResult result = enterGame.enterGame(character(1, "Acheteur", MAP_ID), new RecordingConnection());
+
+        assertThat(result).isInstanceOfSatisfying(EnterGameResult.Entered.class, entered ->
+                assertThat(entered.entry().sheet().character().position()).isEqualTo(refuge));
+        assertThat(characters.savedPosition(new CharacterId(1))).contains(refuge);
+    }
+
     @Test
     void unknownMapIsReportedWhenTheStartMapIsMissingToo() {
         maps.remove(START_MAP_ID);

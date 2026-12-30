@@ -1,6 +1,7 @@
 package fr.emu129.domain.fight.challenge;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -11,7 +12,8 @@ import java.util.Set;
  * de l'équipe : une base, plus un peu par monstre du groupe.
  *
  * <p>Jardinier, Fossoyeur, Casino Royal et Araknophile demandent de lancer un sort précis dès qu'il est
- * disponible : ils ne sont tirés que si un joueur de l'équipe le connaît.
+ * disponible : ils ne sont tirés que si un joueur de l'équipe peut le lancer. De même, un challenge impossible pour
+ * l'équipe ou gagné d'avance n'est pas tiré (voir {@link Ability}).
  */
 public enum ChallengeType {
 
@@ -23,24 +25,24 @@ public enum ChallengeType {
     VERSATILE(6, 75, 5, Family.ACTION),
     GARDENER(7, 15, 1, 367),
     NOMAD(8, 25, 2, Family.MOVEMENT),
-    BARBARIAN(9, 60, 3, Family.ACTION),
-    CRUEL(10, 35, 10, Family.TARGET, Requirement.SEVERAL_ENEMIES),
-    MYSTIC(11, 60, 5, Family.ACTION),
+    BARBARIAN(9, 60, 3, Family.ACTION, Requirement.WEAPON),
+    CRUEL(10, 35, 10, Family.TARGET, Requirement.SEVERAL_ENEMY_LEVELS),
+    MYSTIC(11, 60, 5, Family.ACTION, Requirement.WEAPON, Requirement.SPELL),
     GRAVEDIGGER(12, 10, 0, 373),
     CASINO_ROYAL(14, 15, 1, 101),
     ARACHNOPHILE(15, 15, 1, 370),
     UNTOUCHABLE(17, 40, 5, Family.NONE),
-    INCURABLE(18, 25, 5, Family.HEAL),
-    CLEAN_HANDS(19, 105, 5, Family.ACTION),
-    ELEMENTAL(20, 55, 5, Family.ACTION),
-    MOVE_ALONG(21, 20, 5, Family.NONE),
-    RUNNING_TIME(22, 20, 5, Family.NONE),
-    OUT_OF_SIGHT(23, 20, 5, Family.NONE),
+    INCURABLE(18, 25, 5, Family.HEAL, Requirement.HEAL),
+    CLEAN_HANDS(19, 105, 5, Family.ACTION, Requirement.INDIRECT_DAMAGE),
+    ELEMENTAL(20, 55, 5, Family.ACTION, Requirement.SEVERAL_ELEMENTS),
+    MOVE_ALONG(21, 20, 5, Family.NONE, Requirement.MOVEMENT_POINT_REMOVAL),
+    RUNNING_TIME(22, 20, 5, Family.NONE, Requirement.ACTION_POINT_REMOVAL),
+    OUT_OF_SIGHT(23, 20, 5, Family.NONE, Requirement.RANGE_REMOVAL),
     STUBBORN(24, 70, 5, Family.ACTION),
-    ORDERED(25, 10, 10, Family.TARGET, Requirement.SEVERAL_ENEMIES),
+    ORDERED(25, 10, 10, Family.TARGET, Requirement.SEVERAL_ENEMY_LEVELS),
     NO_MEN_KILLING(28, 35, 2, Family.KILLER, Requirement.BOTH_SEXES),
     NO_WOMEN_KILLING(29, 35, 2, Family.KILLER, Requirement.BOTH_SEXES),
-    LITTLE_ONES_FIRST(30, 40, 2, Family.KILLER, Requirement.SEVERAL_ALLIES),
+    LITTLE_ONES_FIRST(30, 40, 2, Family.KILLER, Requirement.SEVERAL_ALLY_LEVELS),
     FOCUS(31, 20, 5, Family.TARGET, Requirement.SEVERAL_ENEMIES),
     ELITIST(32, 40, 2, Family.TARGET, Requirement.SEVERAL_ENEMIES),
     SURVIVOR(33, 15, 2, Family.SURVIVAL, Requirement.SEVERAL_ALLIES),
@@ -51,9 +53,9 @@ public enum ChallengeType {
     BLITZKRIEG(38, 70, 5, Family.TARGET),
     HERMIT(39, 30, 3, Family.MOVEMENT, Requirement.SEVERAL_ALLIES),
     FAINTHEARTED(40, 20, 5, Family.MOVEMENT),
-    PETULANT(41, 15, 3, Family.NONE),
+    PETULANT(41, 15, 3, Family.NONE, Requirement.FULL_TURNS),
     TWO_FOR_ONE(42, 50, 3, Family.NONE, Requirement.EVEN_ENEMIES),
-    SELF_DENIAL(43, 25, 5, Family.HEAL),
+    SELF_DENIAL(43, 25, 5, Family.HEAL, Requirement.SELF_HEAL),
     SHARING(44, 30, 3, Family.KILLER, Requirement.SEVERAL_ALLIES, Requirement.ENOUGH_ENEMIES),
     DUEL(45, 35, 5, Family.KILLER, Requirement.SEVERAL_ALLIES),
     EACH_HIS_OWN_MONSTER(46, 65, 10, Family.KILLER, Requirement.SEVERAL_ALLIES, Requirement.ENOUGH_ENEMIES),
@@ -132,11 +134,11 @@ public enum ChallengeType {
 
     /** Le challenge a un sens dans ce combat. */
     public boolean fits(Teams teams) {
-        if (requiredSpell.isPresent() && !teams.knownSpells().contains(requiredSpell.getAsInt())) {
+        if (requiredSpell.isPresent() && !teams.castableSpells().contains(requiredSpell.getAsInt())) {
             return false;
         }
-        int allies = teams.allies();
-        int enemies = teams.enemies();
+        int allies = teams.allyLevels().size();
+        int enemies = teams.enemyLevels().size();
         for (Requirement requirement : requirements) {
             boolean met = switch (requirement) {
                 case SEVERAL_ENEMIES -> enemies > 1;
@@ -145,6 +147,18 @@ public enum ChallengeType {
                 case EVEN_ENEMIES -> enemies > 1 && enemies % 2 == 0;
                 case ENOUGH_ENEMIES -> enemies >= allies;
                 case MULE -> allies > 1 && teams.mule();
+                case SEVERAL_ENEMY_LEVELS -> teams.enemyLevels().stream().distinct().count() > 1;
+                case SEVERAL_ALLY_LEVELS -> teams.allyLevels().stream().distinct().count() > 1;
+                case ACTION_POINT_REMOVAL -> teams.abilities().contains(Ability.REMOVE_ACTION_POINTS);
+                case MOVEMENT_POINT_REMOVAL -> teams.abilities().contains(Ability.REMOVE_MOVEMENT_POINTS);
+                case RANGE_REMOVAL -> teams.abilities().contains(Ability.REMOVE_RANGE);
+                case HEAL -> teams.abilities().contains(Ability.HEAL);
+                case SELF_HEAL -> teams.abilities().contains(Ability.HEAL_ONESELF);
+                case SPELL -> teams.abilities().contains(Ability.HURT_WITH_SPELL);
+                case WEAPON -> teams.abilities().contains(Ability.HURT_WITH_WEAPON);
+                case INDIRECT_DAMAGE -> teams.abilities().contains(Ability.HURT_INDIRECTLY);
+                case SEVERAL_ELEMENTS -> teams.abilities().contains(Ability.CHANGE_ELEMENT);
+                case FULL_TURNS -> teams.abilities().contains(Ability.SPEND_ALL_ACTION_POINTS);
                 case TRIAL -> false;
             };
             if (!met) {
@@ -167,16 +181,21 @@ public enum ChallengeType {
     /**
      * Les équipes d'un combat, vues par le tirage des challenges.
      *
-     * @param allies      nombre de personnages joueurs
-     * @param enemies     nombre de monstres du groupe
-     * @param bothSexes   il y a des hommes et des femmes parmi les joueurs
-     * @param mule        un joueur est nettement en dessous du niveau des autres
-     * @param knownSpells sorts connus d'au moins un joueur
+     * @param allyLevels     niveau de chaque personnage joueur
+     * @param enemyLevels    niveau de chaque monstre du groupe
+     * @param bothSexes      il y a des hommes et des femmes parmi les joueurs
+     * @param mule           un joueur est nettement en dessous du niveau des autres
+     * @param castableSpells sorts qu'au moins un joueur connaît et a les PA de lancer
+     * @param abilities      ce que les joueurs savent faire
      */
-    public record Teams(int allies, int enemies, boolean bothSexes, boolean mule, Set<Integer> knownSpells) {
+    public record Teams(List<Integer> allyLevels, List<Integer> enemyLevels, boolean bothSexes, boolean mule,
+                        Set<Integer> castableSpells, Set<Ability> abilities) {
 
         public Teams {
-            knownSpells = Set.copyOf(knownSpells);
+            allyLevels = List.copyOf(allyLevels);
+            enemyLevels = List.copyOf(enemyLevels);
+            castableSpells = Set.copyOf(castableSpells);
+            abilities = Set.copyOf(abilities);
         }
     }
 
@@ -206,6 +225,23 @@ public enum ChallengeType {
         ENOUGH_ENEMIES,
         /** Un joueur nettement moins haut niveau que les autres. */
         MULE,
+        /** Des monstres de niveaux différents : sinon, tout ordre conviendrait. */
+        SEVERAL_ENEMY_LEVELS,
+        /** Des joueurs de niveaux différents : sinon, chacun est le plus petit. */
+        SEVERAL_ALLY_LEVELS,
+        ACTION_POINT_REMOVAL,
+        MOVEMENT_POINT_REMOVAL,
+        RANGE_REMOVAL,
+        HEAL,
+        SELF_HEAL,
+        /** Un sort qui blesse. */
+        SPELL,
+        /** Une arme portée qui blesse. */
+        WEAPON,
+        INDIRECT_DAMAGE,
+        SEVERAL_ELEMENTS,
+        /** Chaque joueur peut dépenser tous ses PA à chaque tour. */
+        FULL_TURNS,
         /** Jamais tiré : proposé seulement pour un succès. */
         TRIAL
     }

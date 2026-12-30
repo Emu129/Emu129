@@ -831,6 +831,25 @@ class ConsumablesTest {
     }
 
     @Test
+    void onlyATravelKeyLeavesIncarnam() {
+        maps.place(MAP, "Champs", "Incarnam", "Zone de départ");
+        maps.restrict(MAP, new MapCapabilities(14));
+
+        assertThat(use(give(BONTA_POTION, 1)))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP));
+        assertThat(use(give(TRAVEL_KEY, 1))).isEqualTo(new InventoryResult.Read());
+        assertThat(current().position().mapId()).isEqualTo(BONTA);
+    }
+
+    @Test
+    void aTravelKeyStaysShutWhereNoOneTravels() {
+        maps.restrict(MAP, new MapCapabilities(14));
+
+        assertThat(use(give(TRAVEL_KEY, 1)))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP));
+    }
+
+    @Test
     void anItemReadInOnePlaceOnlySaysWhyItStaysShut() {
         templates.useRule(GIFT, new UseRule(Set.of(BONTA), "Pas ici.", ""));
         Item gift = give(GIFT, 1);

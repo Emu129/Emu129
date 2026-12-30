@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BiPredicate;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 import fr.emu129.application.port.in.chat.ChatCommandReply;
@@ -36,25 +37,31 @@ public final class CustomChatCommands {
     private final Inventories inventories;
     private final BiPredicate<OnlinePlayer, ItemConditions> conditions;
     private final Predicate<CharacterId> exchanging;
+    private final IntPredicate closedMaps;
 
     /**
      * @param conditions dit si un joueur remplit des conditions
      * @param exchanging dit si un joueur a un échange, une boutique ou un coffre ouvert
+     * @param closedMaps les cartes du Duty Free quand ce serveur l'a fermé : aucune commande n'y mène
      */
     public CustomChatCommands(CustomCommandRepository commands, TeleportUseCase teleport, MapRepository maps,
                               Inventories inventories, BiPredicate<OnlinePlayer, ItemConditions> conditions,
-                              Predicate<CharacterId> exchanging) {
+                              Predicate<CharacterId> exchanging, IntPredicate closedMaps) {
         this.commands = Objects.requireNonNull(commands, "commands");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.conditions = Objects.requireNonNull(conditions, "conditions");
         this.exchanging = Objects.requireNonNull(exchanging, "exchanging");
+        this.closedMaps = Objects.requireNonNull(closedMaps, "closedMaps");
     }
 
-    /** Les commandes dont ce joueur remplit les conditions. */
+    /** Les commandes dont ce joueur remplit les conditions, sauf celles qui mènent au Duty Free fermé. */
     List<CustomCommand> offeredTo(OnlinePlayer player) {
-        return commands.findAll().stream().filter(command -> conditions.test(player, command.conditions())).toList();
+        return commands.findAll().stream()
+                .filter(command -> conditions.test(player, command.conditions()))
+                .filter(command -> !leadsToClosedMap(command))
+                .toList();
     }
 
     /** @return vide si aucune commande ne porte ce nom */
@@ -84,6 +91,9 @@ public final class CustomChatCommands {
 
     /** Pourquoi ce joueur ne peut pas utiliser cette commande maintenant ; vide s'il le peut. */
     private Optional<String> refusal(OnlinePlayer player, CustomCommand command, Kamas kamas) {
+        if (leadsToClosedMap(command)) {
+            return Optional.of("Le Duty Free est fermé sur ce serveur.");
+        }
         if (!conditions.test(player, command.conditions())) {
             return Optional.of("Tu ne remplis pas les conditions pour utiliser cette commande.");
         }
@@ -91,6 +101,10 @@ public final class CustomChatCommands {
                 .or(() -> kamas.amount() < command.price()
                         ? Optional.of("Cette commande coûte " + command.price() + " kamas.")
                         : Optional.empty());
+    }
+
+    private boolean leadsToClosedMap(CustomCommand command) {
+        return command.destination().filter(destination -> closedMaps.test(destination.mapId())).isPresent();
     }
 
     private Optional<String> travelRefusal(OnlinePlayer player, MapPosition destination) {

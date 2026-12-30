@@ -48,6 +48,7 @@ import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.MapPosition;
 
 /**
@@ -305,7 +306,8 @@ public final class Consumables {
             case UseAction.RestoreEnergy energy -> character.energy().isAlive()
                     && character.energy().points() < Energy.MAX ? Verdict.USEFUL : Verdict.USELESS;
             case UseAction.ReturnToSavePoint back -> teleportVerdict(player, savePoints.of(character.id()).mapId());
-            case UseAction.Teleport destination -> teleportVerdict(player, destination.mapId());
+            case UseAction.Teleport destination -> destination.kept() && inBeginnerArea(player)
+                    ? Verdict.USEFUL : teleportVerdict(player, destination.mapId());
             case UseAction.ReturnHome home -> homes.of(character.accountId())
                     .map(inside -> teleportVerdict(player, inside.mapId())).orElse(Verdict.USELESS);
             case UseAction.LearnSpell learn ->
@@ -377,6 +379,10 @@ public final class Consumables {
             return Verdict.FORBIDDEN_ON_MAP;
         }
         return player.mapId() == destinationMapId ? Verdict.USELESS : Verdict.USEFUL;
+    }
+
+    private boolean inBeginnerArea(OnlinePlayer player) {
+        return maps.findPlace(player.mapId()).filter(MapPlace::inBeginnerArea).isPresent();
     }
 
     private Verdict conquestVerdict(OnlinePlayer player) {

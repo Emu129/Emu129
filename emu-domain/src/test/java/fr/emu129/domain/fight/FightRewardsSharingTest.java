@@ -184,8 +184,8 @@ class FightRewardsSharingTest {
                 new MonsterLoot.Drop(WHEAT, 0.5, 0, 0, new DropCondition.HunterLevel(1), Set.of())));
         List<Fighter> winners = List.of(winner(1, 10, 0, 50), winner(2, 10, 0, 50), winner(3, 10, 0, 0));
 
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), CLASSIC,
-                0, (winner, drop) -> winner.id() != 3, winner -> 0, new Dice().rolls(0.0049, 0.005));
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, List.of(), larva(1, 0),
+                Map.of(31, loot), CLASSIC, 0, (winner, drop) -> winner.id() != 3, winner -> 0, new Dice().rolls(0.0049, 0.005));
         Map<Long, FightRewards.Reward> nobody = FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), CLASSIC,
                 0, new Dice());
 
@@ -224,5 +224,20 @@ class FightRewardsSharingTest {
         assertThat(reward.with(WHEAT).with(300).items()).isEqualTo(Map.of(WHEAT, 2, 287, 2, 300, 1));
         assertThat(reward.sortedItems()).containsExactly(Map.entry(287, 2), Map.entry(WHEAT, 1));
         assertThat(FightRewards.Reward.NONE).isEqualTo(new FightRewards.Reward(0, 0, 0, 0, Map.of()));
+    }
+
+    @Test
+    void aLivingChestTakesItsShareOfTheLootButNoExperience() {
+        MonsterLoot loot = new MonsterLoot(31, 100, 100, List.of(new MonsterLoot.Drop(WHEAT, 100, 400, 0)));
+        List<Fighter> solo = List.of(winner(1, 10, 0, 100));
+        List<LivingChest> chests = List.of(new LivingChest(-3, 1, 300));
+
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(solo, chests, larva(10, 1000),
+                Map.of(31, loot), CLASSIC, 0, (winner, drop) -> false, winner -> 0, new Dice().rolls(0).picks(100));
+
+        assertThat(rewards.get(1L)).as("the experience of a lone winner, whatever the chest")
+                .isEqualTo(new FightRewards.Reward(soloExperience(10, 10), 25, Map.of()));
+        assertThat(rewards.get(-3L)).as("its prospection opens the threshold and wins the ticket")
+                .isEqualTo(new FightRewards.Reward(0, 75, Map.of(WHEAT, 1)));
     }
 }

@@ -433,6 +433,19 @@ class ChallengeTowerTest {
     }
 
     @Test
+    void aSmallServerMayLowerTheLifeOfTheBosses() {
+        assertThat(lifeOfTheDoor(Map.of())).isEqualTo(200_000);
+        assertThat(lifeOfTheDoor(Map.of("tower-life", "40"))).isEqualTo(80_000);
+        assertThat(lifeOfTheDoor(Map.of("tower-life", "0"))).isEqualTo(1);
+    }
+
+    private static int lifeOfTheDoor(Map<String, String> settings) {
+        return TowerBosses.read(new PluginSettings(settings)).entrySet().stream()
+                .filter(boss -> boss.getKey().name().equals("Mordsdoor")).findFirst().orElseThrow()
+                .getValue().getFirst().life();
+    }
+
+    @Test
     void theRoomOfLettersIsPlayedOnFoot() {
         assertThat(world.answers).doesNotContainKey(205622);
         assertThat(world.questions.get(205422).get().answers()).containsExactly(205165);
@@ -440,7 +453,7 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(54);
+        assertThat(TowerBosses.read()).hasSize(60);
         TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
                 assertThat(barrier.gfxId()).isBetween(9340, 9343));
         assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {
@@ -494,8 +507,8 @@ class ChallengeTowerTest {
         Map<String, Resistances> resistances = new HashMap<>();
         TowerBosses.read().forEach((boss, grades) -> resistances.put(boss.name(), grades.getFirst().resistances()));
 
-        assertThat(resistances).containsEntry("Parchomancien Ignis", new Resistances(20, 20, 90, -10, 20, 245, 225))
-                .containsEntry("Jiva la Sage", new Resistances(23, 23, 23, 33, 23, 150, 150))
+        assertThat(resistances).containsEntry("Parchomancien Ignis", new Resistances(35, 20, 90, -10, 20, 245, 225))
+                .containsEntry("Jiva la Sage", new Resistances(35, 35, 35, 45, 35, 150, 150))
                 .containsEntry("Bouftoufou", Resistances.NONE);
         assertThat(TowerBosses.read().keySet()).filteredOn(boss -> boss.name().startsWith("Parchomancien"))
                 .extracting(MonsterTemplate::colors).hasSize(4).doesNotHaveDuplicates();

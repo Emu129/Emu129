@@ -22,3 +22,43 @@ id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sig
 20443;1;Tu l'as dit;1;1;40;0;1;;no;;no
 20444;0;UnDeuxTrois Soleil;;;;;;;;;
 20445;0;Soleil;;;;;;;;;
+# Les gardiens des saisons, Péki Garou et les pirates (EMU129-391) : noms, coûts, portées et relances officiels.
+# De 20473 à 20483 : passifs officiels simplifiés, et sorts de Mordsdoor, inventés sauf Rituel Obscur.
+20446;1;Éclaircie;3;1;6;0;1;;no;;no
+20447;1;Lignetek;3;1;4;0;0;line;no;;
+20449;0;Croissance effrénée;;;;;;;;;
+20448;1;Séverum;3;1;7;0;1;;no;;
+20450;1;Jardin des âmes;4;1;5;0;1;;no;;
+20451;1;Moisson des âmes;3;1;4/5/6;0;0;;no;;
+20452;1;Ossuaire;3;1;1;4;0;free;no;;
+20454;1;Totem Stabilisateur;4;1;1;5;0;free;no;;
+20455;1;Sérénité;4;1;2;0;1;;no;;
+20456;1;Détente;3;1;3/4/5;4;0;;no;;
+20457;1;Brouillard;3;0;0;2;0;;no;;no
+20458;1;Froid Mordant;4;1;4/5/6;0;2;;no;;
+20460;1;Invisibilité;2;0;0;5;0;;no;;
+20461;1;Eclats glacés;3;1;4/5/6;0;2;line;no;;
+20462;1;Blizzard;3;1;5;0;1;;no;;
+20463;1;Renouveau;3;0;0;5;0;;no;;no
+20464;1;Racines féroces;3;0;4/5/6;0;1;line;no;;
+20465;1;Regard trouble;3;1;5/6/7;0;3;;no;;
+20466;1;Alliés sylvestres;3;1;1;2;0;free;no;;
+20467;1;Appel de la Meute;3;1;1;3;0;free;no;;no
+20468;1;Eclipse;3;0;0;3;1;;no;;no
+20469;1;Griffes acérées;3;1;1;0;2;;no;;
+20470;1;Flaque de Rhum;3;1;4/5/6;0;1;;no;;
+20471;1;Proutection;3;0;0;0;1;;no;;
+20472;1;Coup de Sabre;3;1;1;0;2;;no;;
+20453;0;Nécromancie;;;;;;;;;
+20459;0;Fureur;;;;;;;;;
+20473;0;Intangibilité;;;;;;;;;
+20474;0;Havre de Paix;;;;;;;;;
+20475;0;Cercle Lunaire;;;;;;;;;
+20476;0;Lunatik;;;;;;;;;
+20477;0;Rituel Obscur;;;;;;;;;
+20478;0;Charnières rouillées;;;;;;;;;
+20479;1;Claquement;3;1;2;0;1;;no;;
+20480;1;Courant d'air;3;1;12;0;2;;no;;
+20481;1;Porte dérobée;2;2;8;2;1;;no;;no
+20482;0;Stabilité;;;;;;;;;
+20483;0;Vie réduite;;;;;;;;;

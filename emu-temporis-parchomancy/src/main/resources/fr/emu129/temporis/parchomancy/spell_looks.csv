@@ -148,3 +148,42 @@ spell;like;sprite;sprite_infos;description
 20443;;-1;0,0,0;La partie est finie : l'adversaire tombe, quelle que soit sa vie.
 20444;;-1;0,0,0;Passif : au début de chaque tour, ses ennemis subissent 10% de dégâts permanents de plus, et chaque PA dépensé leur coûte 50 points de vie.
 20445;;-1;0,0,0;Ce que fait UnDeuxTrois Soleil au début de chaque tour.
+# Les descriptions sont de notre main : les gardiens n'en ont pas dans le jeu.
+20446;;-1;0,0,0;Un éclair frappe une croix, aux dommages Air.
+20447;;-1;0,0,0;Un trait de foudre, aux dommages Air, en ligne.
+20449;;-1;0,0,0;Passif : 3 PA de plus.
+20448;;-1;0,0,0;Un poison Eau de deux tours.
+20450;;-1;0,0,0;Fait perdre des PM à qui marche dans ce jardin.
+20451;;-1;0,0,0;Prend de la vitalité jusqu'à la fin du combat, et un peu de vie.
+20452;;-1;0,0,0;Appelle un des chafers maudits de l'ossuaire.
+20454;;-1;0,0,0;Dresse un totem immobile, qui protège ses alliés.
+20455;;-1;0,0,0;Rend de la vie à un allié.
+20456;;-1;0,0,0;Trop détendue, la cible subit plus de dommages pendant un tour.
+20457;;-1;0,0,0;Un brouillard épais raccourcit la portée de tous.
+20458;;-1;0,0,0;Un froid qui mord tout de suite, et encore deux tours.
+20460;;-1;0,0,0;Disparaît deux tours, avec plus de PM.
+20461;;-1;0,0,0;Des éclats Air, en ligne.
+20462;;-1;0,0,0;Un blizzard Eau, qui prend aussi des PM.
+20463;;-1;0,0,0;Désenvoûte tout le monde.
+20464;;-1;0,0,0;Des racines Terre sortent du sol, en ligne.
+20465;;-1;0,0,0;Vole de la vie, en Terre et en Neutre.
+20466;;-1;0,0,0;Appelle un des grands arbres sombres.
+20467;;-1;0,0,0;Appelle un loup, et donne 200 points de vitalité.
+20468;;-1;0,0,0;Disparaît le temps d'un tour.
+20469;;-1;0,0,0;Des griffes Neutre, dont la plaie saigne deux tours.
+20470;;-1;0,0,0;Une flaque brûlante, qui prend de la vie et de la vitalité.
+20471;;-1;0,0,0;Rend un peu de vie à tous les alliés. L'odeur reste.
+20472;;-1;0,0,0;Un coup de sabre, aux dommages Neutre.
+20453;;-1;0,0,0;Passif : tant que Raval est là, 5% de dégâts permanents de plus à chaque tour, pour tous les autres.
+20459;;-1;0,0,0;Passif : des dommages en plus, à chaque coup.
+20473;;-1;0,0,0;Passif : personne ne peut tacler Jiva, qui a un PM de plus.
+20474;;-1;0,0,0;Passif : renvoie des dommages à qui le frappe.
+20475;;-1;0,0,0;Passif : tant que ce pylône est debout, il protège Péki Garou.
+20476;;-1;0,0,0;Ce que donne chaque pylône : 75 dommages de moins à chaque coup.
+20477;;-1;0,0,0;Passif : 2 PA de plus, mais 10% de faiblesse en plus à chaque tour, dans tous les éléments.
+20478;;-1;0,0,0;Ce que coûte le Rituel Obscur : la porte s'affaiblit à chaque tour.
+20479;;-1;0,0,0;La porte claque : dommages Neutre, et la cible vole en arrière.
+20480;;-1;0,0,0;Un courant d'air passe sous la porte : dommages Air, de loin.
+20481;;-1;0,0,0;La porte prend la place de sa cible, et la cible prend la sienne.
+20482;;-1;0,0,0;Passif : protège ceux qui se tiennent près du totem.
+20483;;-1;0,0,0;Ce que fait la Nécromancie au début de chaque tour.

@@ -69,3 +69,13 @@ id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sig
 20487;1;Porte des Temps;2;2;14;2;1;;no;;no
 20488;1;Morsure des Heures;5;1;1;0;2;;no;;
 20489;1;Ouverture;6;1;3;4;1;free;no;;no
+# Les Boufmouths de l'étage 6 (EMU129-394) : noms, coûts, portées, relances et effets officiels. Qui a quel sort : guide JeuxOnLine.
+20490;1;Krouth;5;1;1;0;2;;no;;
+20491;1;Klougmouth;5;1;6;0;2;line;yes;;
+20492;1;Moumouth;5;1;5;4;1;;yes;;
+20493;1;Koudblouze;5;1;6;0;1;;yes;;
+20494;1;Boufbaffe;5;1;7;0;2;line;no;;
+20495;1;Hubermouth;5;0;0;3;1;;no;;
+20496;1;Koudkorn;5;1;1;0;2;;no;;
+20497;1;Moutharde;5;4;5;0;2;line;yes;;
+20498;1;Moubilité;5;1;5;3;1;;yes;;

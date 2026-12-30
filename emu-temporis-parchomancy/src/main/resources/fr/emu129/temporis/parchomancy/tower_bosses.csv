@@ -4,7 +4,7 @@
 # drops : les Dofus qu'il laisse à chaque vainqueur qui n'en a pas sur lui (Gamosaurus) ; le taux est un réglage.
 # Retrouvés dans les langs officiels, race « Monstre de Temporis » : dessin, niveau et résistances de Momie Nova, des quatre
 # Parchomanciens, des douze gardiens des mois, des trois percepteurs et des deux coffres ; vie, PA et PM d'Intimimicro ;
-# résistances du Chef de Guerre Boufmouth (niveau 102, baissé ici). Les noms des autres viennent des guides de la
+# niveaux, résistances et sorts des trois Boufmouths (vie, PA, PM et caractéristiques à nous). Les noms des autres viennent des guides de la
 # saison. Vie, PA, PM, caractéristiques, expérience, sorts et couleurs sont inventés.
 # Les héros des souvenirs, un par rôle : dessins, niveaux, vie, PA et PM de ceux qu'on joue vus dans les vidéos, comme Flèche
 # d'entrave et Trait Répulsif de Lithiniel, et ce que ses autres icônes laissent reconnaître. Leurs autres sorts sont inventés.
@@ -30,7 +30,9 @@ id;name;gfx;colors;level;life;ap;mp;initiative;characteristic;resistances;experi
 20455;Momie Nova;1199;;145;8000;14;8;0;260;20:20:-5:20:20:145:225;60000;20509;48:5,227:5,288:5
 20456;Minotoboule de Nowel;1254;;440;6400;13;5;0;420;60:20:10:50:40:150:150;600000;7043;616:5,1943:5,1944:5,1945:5
 20457;Behef;9325;;1000;100000;20;0;9999;300;100:25:25:25:25:390:390;0;20511,7112;20484:3,20486:3,20487:3,20488:3
-20458;Chef de Guerre Boufmouth;1091;;26;300;7;4;0;90;50:20:-38:30:15:15:15;4500;;855:2,856:3
+20458;Chef de Guerre Boufmouth;1091;;102;1700;7;4;0;60;50:20:-38:30:15:50:50;14000;;20493:1,20494:1,20495:1
+20459;Boufmouth;1091;;94;1400;7;5;0;60;15:15:5:-32:45:50:50;10000;;20490:1,20491:1,20492:1
+20505;Boufmouth légendaire;1091;;108;1700;7;5;0;60;15:-35:51:10:19:50:50;14000;;20496:1,20497:1,20498:1
 20460;Parchomancien Ignis;1723;d8481c,ffb040,-1;150;5000;8;4;0;150;35:20:90:-10:20:245:225;20000;;163:5,21:5
 20461;Parchomancien Aqua;1723;2870c8,a0d8ff,-1;150;5000;8;4;0;150;25:25:-10:90:25:245:225;20000;;195:5,81:5
 20462;Parchomancien Terra;1723;6b7a2a,b08040,-1;150;5000;8;4;0;150;25:90:25:25:-10:245:225;20000;;175:4,141:6

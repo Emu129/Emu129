@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
@@ -66,6 +67,7 @@ public final class ExtensionWorld {
     private final Map<MapPosition, ExitGuard> guards = new ConcurrentHashMap<>();
     private final Map<Integer, StepWatcher> watchers = new ConcurrentHashMap<>();
     private final Map<MapPosition, TouchWatcher> touches = new ConcurrentHashMap<>();
+    private final Set<MapPosition> removedNpcs = ConcurrentHashMap.newKeySet();
     private final Map<Integer, NpcVeil> veils = new ConcurrentHashMap<>();
     private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
 
@@ -84,6 +86,11 @@ public final class ExtensionWorld {
 
     public void placeNpc(NpcSpawn spawn) {
         spawns.add(Objects.requireNonNull(spawn, "spawn"));
+    }
+
+    /** Retire le PNJ que le jeu place ici. */
+    public void removeNpc(MapPosition position) {
+        removedNpcs.add(position);
     }
 
     public void addBarters(int npcTemplateId, List<NpcBarter> added) {
@@ -273,12 +280,13 @@ public final class ExtensionWorld {
 
         @Override
         public int countSpawns() {
-            return world.countSpawns() + spawns.size();
+            return world.countSpawns() - removedNpcs.size() + spawns.size();
         }
 
         @Override
         public List<NpcSpawn> findSpawnsOn(int mapId) {
-            return Stream.concat(world.findSpawnsOn(mapId).stream(),
+            return Stream.concat(
+                    world.findSpawnsOn(mapId).stream().filter(spawn -> !removedNpcs.contains(spawn.position())),
                     spawns.stream().filter(spawn -> spawn.position().mapId() == mapId)).toList();
         }
 

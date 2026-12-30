@@ -39,6 +39,9 @@ public interface PluginWorld {
     /** Place un PNJ, du plugin ou du jeu, sur une carte. */
     void placeNpc(NpcSpawn spawn);
 
+    /** Retire le PNJ que le jeu place ici ; il garde ses autres places. */
+    void removeNpc(MapPosition position);
+
     /** Ce que ce PNJ échange à sa table de troc, en plus de ce que le jeu lui fait proposer. */
     void addBarters(int npcTemplateId, List<NpcBarter> barters);
 

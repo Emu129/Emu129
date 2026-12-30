@@ -1079,7 +1079,9 @@ emu:
 En variables d'environnement, avec le serveur en deuxième position : `EMU_SERVERS_1_RULES_PLUGINS_ENABLED_0=parchomancy`,
 `EMU_SERVERS_1_RULES_FIGHTS_DROPRATE=3`…
 
-La saison fixe elle-même le reste : quatre joueurs au plus contre des monstres, caractéristiques sans paliers.
+La saison fixe elle-même le reste : quatre joueurs au plus contre des monstres, caractéristiques sans paliers. Du Duty Free, elle
+ne garde que la salle de `!shop` et ses vendeurs de cosmétiques, que `emu.duty-free.enabled` soit vrai ou faux
+(`CosmeticsShop`, dans `emu-temporis-common`).
 
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.

@@ -213,6 +213,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             }
 
             @Override
+            public void removeNpc(MapPosition position) {
+                extensionWorld.removeNpc(position);
+            }
+
+            @Override
             public void addBarters(int npcTemplateId, List<NpcBarter> barters) {
                 extensionWorld.addBarters(npcTemplateId, barters);
             }
@@ -289,6 +294,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void removeCharacteristicTiers() {
                 extensionRules.removeCharacteristicTiers();
+            }
+
+            @Override
+            public void openDutyFreeMap(int mapId) {
+                extensionRules.openDutyFreeMap(mapId);
             }
         };
     }

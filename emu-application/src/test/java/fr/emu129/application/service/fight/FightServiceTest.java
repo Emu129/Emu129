@@ -518,6 +518,28 @@ class FightServiceTest {
     }
 
     @Test
+    void theDoubleOfAPlayerDoesNotStopTheFight() {
+        SpellLevel twin = new SpellLevel(74, 1, 1, 3, new SpellLevel.CastRange(0, 60, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(180, 0, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        combatData.save(new Spell(74, "Double", List.of(twin)));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(74, 1, 1))));
+        startOnStoredPlaces();
+
+        assertThat(fights.castSpell(player.id(), 74, 201)).isTrue();
+        fights.passTurn(player.id());
+        for (int step = 0; step < 6; step++) {
+            scheduler.runLatest();
+        }
+
+        assertThat(received(connection, FightNotification.TurnStarted.class)).as("his turn comes back")
+                .extracting(FightNotification.TurnStarted::fighterId).contains(-2L)
+                .filteredOn(id -> id == player.id().value()).hasSizeGreaterThan(1);
+        assertThat(fights.winFight(player.id())).isTrue();
+    }
+
+    @Test
     void theRatesOfThisServerApplyToTheVictory() {
         combatData.save(new MonsterLoot(31, 10, 10, List.of()));
         FightService generous = new FightService(presence, maps, populations, combatData, monsters, inventories,

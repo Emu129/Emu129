@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
+import fr.emu129.domain.fight.Fighter;
 
 /** Le bilan d'un combat : gains, honneur et tableau de fin. */
 final class FightResults {
@@ -64,8 +67,7 @@ final class FightResults {
         }
         Map<Long, FightNotification.HonourResult> shown = honours;
         Map<Long, FightRewards.Reward> shared = rewards;
-        List<FightNotification.FightResult> results = fight.fighters().stream()
-                .filter(fighter -> !fight.isSummon(fighter.id()))
+        List<FightNotification.FightResult> results = listed(fight, rewards.keySet()).stream()
                 .map(fighter -> spoils.result(fighter, fighter.team() == winner,
                         shared.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
                         Optional.ofNullable(shown.get(fighter.id()))))
@@ -73,5 +75,15 @@ final class FightResults {
         fights.notifyPlayers(running, new FightNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
                 fight.round(), running.initiatorId(), fight.type(), results, harvest));
+    }
+
+    /** Une ligne par combattant ; d'une invocation, seule celle qui a pris part au butin en a une, sous son maître. */
+    private static List<Fighter> listed(Fight fight, Set<Long> rewarded) {
+        List<Fighter> looting = fight.fighters().stream()
+                .filter(fighter -> fight.isSummon(fighter.id()) && rewarded.contains(fighter.id())).toList();
+        return fight.fighters().stream().filter(fighter -> !fight.isSummon(fighter.id()))
+                .flatMap(fighter -> Stream.concat(Stream.of(fighter), looting.stream()
+                        .filter(summon -> fight.summonerOf(summon.id()).orElseThrow() == fighter.id())))
+                .toList();
     }
 }

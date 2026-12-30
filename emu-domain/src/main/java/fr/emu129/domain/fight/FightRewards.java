@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.guild.GuildExperienceShare;
 import fr.emu129.domain.monster.MonsterLoot;
@@ -33,6 +34,9 @@ import fr.emu129.domain.monster.MonsterLoot;
  * l'équipe (augmentée du même bonus des étoiles et des challenges) atteint son seuil ; la chance grandit avec
  * cette prospection, et l'objet va à un joueur tiré selon sa prospection. La viande et les objets de quête sont
  * personnels : chaque gagnant qui remplit la condition tente sa chance.
+ *
+ * <p>Un Coffre animé ({@link LivingChest}) prend part aux kamas et aux objets avec sa propre prospection, sans rien
+ * changer à l'expérience.
  */
 public final class FightRewards {
 
@@ -56,12 +60,13 @@ public final class FightRewards {
     public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
                                                Map<Integer, MonsterLoot> loot, FightRates rates,
                                                int experienceBonus, RandomGenerator random) {
-        return distribute(winners, defeated, loot, rates, experienceBonus, (winner, drop) -> false, winner -> 0,
-                random);
+        return distribute(winners, List.of(), defeated, loot, rates, experienceBonus, (winner, drop) -> false,
+                winner -> 0, random);
     }
 
     /**
      * @param winners   joueurs de l'équipe gagnante, morts compris
+     * @param chests    coffres animés qui prennent leur part des kamas et des objets, mais pas de l'expérience
      * @param defeated  monstres vaincus et l'expérience que rapporte chacun
      * @param loot      ce que laisse chaque espèce, par numéro de monstre
      * @param rates     multiplicateurs du serveur
@@ -70,9 +75,9 @@ public final class FightRewards {
      * @param entitled        vrai si ce gagnant remplit la condition de ce butin personnel
      * @param zoneBonus       ce que la zone ajoute à l'expérience et à la prospection de ce gagnant, en pour cent ;
      *                        négatif si elle lui est hostile
-     * @return le gain de chaque joueur, par identifiant de combattant, dans l'ordre des gagnants
+     * @return le gain de chaque joueur puis de chaque coffre, par identifiant de combattant
      */
-    public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
+    public static Map<Long, Reward> distribute(List<Fighter> winners, List<LivingChest> chests, List<Defeated> defeated,
                                                Map<Integer, MonsterLoot> loot, FightRates rates, int experienceBonus,
                                                BiPredicate<Fighter, MonsterLoot.Drop> entitled,
                                                ToIntFunction<Fighter> zoneBonus, RandomGenerator random) {
@@ -92,13 +97,16 @@ public final class FightRewards {
         Map<Long, Integer> prospections = new HashMap<>();
         winners.forEach(winner -> prospections.put(winner.id(),
                 (int) with(zoneBonus.applyAsInt(winner), Math.max(0, winner.stats().prospection()))));
+        chests.forEach(chest -> prospections.put(chest.id(), chest.prospection()));
+        List<Long> looters = Stream.concat(winners.stream().map(Fighter::id), chests.stream().map(LivingChest::id))
+                .toList();
         int teamProspection = prospections.values().stream().mapToInt(Integer::intValue).sum();
         // Les étoiles et les challenges grossissent aussi la prospection de l'équipe pour le butin.
         int dropProspection = (int) (teamProspection * bonus);
 
         long kamas = 0;
         Map<Long, Map<Integer, Integer>> items = new LinkedHashMap<>();
-        winners.forEach(winner -> items.put(winner.id(), new LinkedHashMap<>()));
+        looters.forEach(looter -> items.put(looter, new LinkedHashMap<>()));
         for (Defeated monster : defeated) {
             MonsterLoot found = loot.getOrDefault(monster.monsterId(), MonsterLoot.none(monster.monsterId()));
             kamas += between(found.minKamas(), found.maxKamas(), random);
@@ -116,25 +124,37 @@ public final class FightRewards {
                 }
                 if (random.nextDouble() * PERCENT < chance) {
                     dropped.merge(drop.itemTemplateId(), 1, Integer::sum);
-                    long receiver = pickByProspection(winners, prospections, teamProspection, random);
+                    long receiver = pickByProspection(looters, prospections, teamProspection, random);
                     items.get(receiver).merge(drop.itemTemplateId(), 1, Integer::sum);
                 }
             }
         }
-        kamas = (long) (kamas * rates.kamas());
-        long kamasLeft = kamas;
-        for (int i = 0; i < winners.size(); i++) {
-            Fighter winner = winners.get(i);
+        Map<Long, Long> purses = shareKamas((long) (kamas * rates.kamas()), looters, prospections, teamProspection);
+        for (Fighter winner : winners) {
             long share = groupExperience * Math.min(winner.level(), levelsCap) / levels;
             long withWisdom = share * (HUNDRED + Math.max(0, winner.stats().wisdom())) / HUNDRED;
             long experience = with(zoneBonus.applyAsInt(winner), (long) (withWisdom * bonus * rates.experience()));
-            long kamasShare = i == winners.size() - 1 ? kamasLeft
-                    : teamProspection == 0 ? kamas / winners.size()
-                    : kamas * prospections.get(winner.id()) / teamProspection;
-            kamasLeft -= kamasShare;
-            rewards.put(winner.id(), new Reward(Math.max(0, experience), kamasShare, items.get(winner.id())));
+            rewards.put(winner.id(), new Reward(Math.max(0, experience), purses.get(winner.id()),
+                    items.get(winner.id())));
         }
+        chests.forEach(chest -> rewards.put(chest.id(),
+                new Reward(0, purses.get(chest.id()), items.get(chest.id()))));
         return rewards;
+    }
+
+    /** Chacun reçoit selon sa prospection ; le dernier prend ce que les arrondis ont laissé. */
+    private static Map<Long, Long> shareKamas(long kamas, List<Long> looters, Map<Long, Integer> prospections,
+                                              int teamProspection) {
+        Map<Long, Long> shares = new HashMap<>();
+        long left = kamas;
+        for (Long looter : looters) {
+            long share = teamProspection == 0 ? kamas / looters.size()
+                    : kamas * prospections.get(looter) / teamProspection;
+            shares.put(looter, share);
+            left -= share;
+        }
+        shares.merge(looters.getLast(), left, Long::sum);
+        return shares;
     }
 
     private static void tryPersonalDrop(MonsterLoot.Drop drop, double chance, Map<Integer, Integer> won,
@@ -168,19 +188,19 @@ public final class FightRewards {
         return Math.max(0, amount * (HUNDRED + percent) / HUNDRED);
     }
 
-    private static long pickByProspection(List<Fighter> winners, Map<Long, Integer> prospections, int teamProspection,
+    private static long pickByProspection(List<Long> looters, Map<Long, Integer> prospections, int teamProspection,
                                           RandomGenerator random) {
         if (teamProspection <= 0) {
-            return winners.get(random.nextInt(winners.size())).id();
+            return looters.get(random.nextInt(looters.size()));
         }
         int ticket = random.nextInt(teamProspection);
-        for (Fighter winner : winners) {
-            ticket -= prospections.get(winner.id());
+        for (Long looter : looters) {
+            ticket -= prospections.get(looter);
             if (ticket < 0) {
-                return winner.id();
+                return looter;
             }
         }
-        return winners.getLast().id();
+        return looters.getLast();
     }
 
     private static long between(long min, long max, RandomGenerator random) {

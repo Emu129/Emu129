@@ -10,6 +10,7 @@ import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.job.Recipe;
 
 /** Les métiers du jeu, leurs compétences, leurs outils et leur table d'expérience (base monde). */
 public interface JobCatalog {
@@ -37,6 +38,9 @@ public interface JobCatalog {
      */
     OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients);
 
+    /** Tout ce que fabrique cette compétence d'atelier, par numéro d'objet. */
+    List<Recipe> recipesOf(int skillId);
+
     /** Vrai pour un atelier où n'importe qui travaille, sans métier ni outil : éplucher, concasser des ressources. */
     boolean isOpenToAll(int skillId);
 
@@ -53,6 +57,9 @@ public interface JobCatalog {
     Optional<ForgePotion> potion(int templateId);
 
     JobExperienceTable experience();
+
+    /** Les outils du métier (modèles d'objet), par numéro. */
+    List<Integer> toolsOf(int jobId);
 
     /** Vrai si cette arme est un outil du métier. */
     boolean isTool(int jobId, int itemTemplateId);

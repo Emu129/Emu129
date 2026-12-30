@@ -53,7 +53,9 @@ final class BotHunts {
             strolls.moveOn(bot, player, now);
             return;
         }
-        moves.approach(player, quarry.get().cellId()).ifPresent(time -> bot.walking(Bot.Walk.towardsMonsters(now.plus(time))));
+        // Le groupe peut s'éloigner entre-temps : il aura marché pour rien.
+        moves.approach(player, quarry.get().cellId()).ifPresent(time -> bot.walking(
+                Bot.Walk.then(now.plus(time), arrival -> combats.engage(bot.id()))));
     }
 
     private boolean isWithinReach(MonsterGroup group, OnlinePlayer player) {
@@ -62,11 +64,6 @@ final class BotHunts {
                 && group.members().stream().allMatch(member -> member.level() <= level + level / MIN_LEVEL_GAP + 1)
                 && group.level() * WHOLE <= Math.max(level, MIN_LEVEL_GAP) * GROUP_PERCENT
                 && !combats.isCoveted(player.mapId(), group);
-    }
-
-    /** Arrivé contre le groupe, s'il ne s'est pas éloigné entre-temps. */
-    void strike(Bot bot) {
-        combats.engage(bot.id());
     }
 
     /** En placement, il attend un moment : des joueurs peuvent vouloir le rejoindre. */

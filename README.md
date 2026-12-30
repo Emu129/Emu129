@@ -693,7 +693,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   et manger, avec les seuls kamas qu'il a gagnés. Il se fie au prix moyen des trente derniers jours, borné selon le niveau de
   l'objet, et ne paie jamais plus de 120 % de ce prix. Ventes (`selling`), achats (`buying`) et nombre d'achats par jour pour tous les
   bots (`dailyPurchases`, compté en mémoire) se règlent. Un bot n'a pas de banque : ses ventes et ses invendus lui reviennent en
-  main propre. Ils déclinent échanges, groupes, guildes et défis,
+  main propre. Ceux dont l'activité est « Métier » (`BotArtisan`) apprennent un métier de récolte praticable dans leur zone, puis un
+  métier de fabrication au niveau 30, et progressent en pratiquant comme un joueur (table `bot_jobs`) : ils coupent, fauchent ou
+  minent les ressources de leur niveau avec le geste visible, sans toucher à celles près desquelles se tient un joueur, qui
+  s'épuisent et repoussent normalement. Leurs recettes suivent les chances de réussite de leur niveau ; comme ils n'entrent dans
+  aucun bâtiment, on ne les voit pas à l'atelier. Ils gardent et achètent ce qu'il faut à leur ouvrage, le reste part à l'hôtel de
+  vente. Leur outil leur est donné, lié, donc invendable. Ils déclinent échanges, groupes, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table

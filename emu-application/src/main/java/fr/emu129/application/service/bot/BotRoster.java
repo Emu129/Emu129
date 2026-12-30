@@ -19,6 +19,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.world.MapPosition;
 
 /**
@@ -130,6 +131,13 @@ public final class BotRoster {
     void teach(CharacterId id, Spellbook spellbook) {
         if (profiles().computeIfPresent(id, (key, profile) -> profile.knowing(spellbook)) != null) {
             repository.updateSpellbook(id, spellbook);
+        }
+    }
+
+    void practise(CharacterId id, CharacterJob job) {
+        BotProfile changed = profiles().computeIfPresent(id, (key, profile) -> profile.practising(job));
+        if (changed != null) {
+            repository.saveJob(id, job, changed.jobs().indexOf(job.jobId()).orElseThrow());
         }
     }
 

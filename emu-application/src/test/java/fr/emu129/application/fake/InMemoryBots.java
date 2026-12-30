@@ -14,6 +14,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.job.CharacterJob;
 
 /** La population de bots telle que la sauvegarde la garderait. */
 public final class InMemoryBots implements BotRepository {
@@ -38,6 +39,11 @@ public final class InMemoryBots implements BotRepository {
     @Override
     public void updateSpellbook(CharacterId bot, Spellbook spellbook) {
         bots.computeIfPresent(bot, (id, saved) -> saved.knowing(spellbook));
+    }
+
+    @Override
+    public void saveJob(CharacterId bot, CharacterJob job, int position) {
+        bots.computeIfPresent(bot, (id, saved) -> saved.practising(job));
     }
 
     @Override

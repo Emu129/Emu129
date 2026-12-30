@@ -21,6 +21,7 @@ final class Climber implements PluginPlayers {
 
     final List<Integer> started = new ArrayList<>();
     final List<Integer> completed = new ArrayList<>();
+    final List<Integer> learned = new ArrayList<>();
     final List<String> told = new ArrayList<>();
     final Map<Integer, Integer> bag = new HashMap<>();
     final Map<EquipmentSlot, Integer> worn = new EnumMap<>(EquipmentSlot.class);
@@ -77,6 +78,11 @@ final class Climber implements PluginPlayers {
     @Override
     public String nameOf(CharacterId character) {
         return "Anna";
+    }
+
+    @Override
+    public void teach(CharacterId character, int spellId) {
+        learned.add(spellId);
     }
 
     @Override

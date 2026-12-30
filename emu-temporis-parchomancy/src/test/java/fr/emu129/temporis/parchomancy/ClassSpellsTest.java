@@ -182,7 +182,7 @@ class ClassSpellsTest {
 
     @Test
     void theTextsGiveEverySpellItsNameAndDescription() {
-        assertThat(classSpells.texts().lines()).hasSize(153)
+        assertThat(classSpells.texts().lines()).hasSize(154)
                 .allSatisfy(line -> assertThat(line).matches("S\\[20[2345]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
                         + "d: \".{20,}\", n: \".{4,}\".*};"));
     }
@@ -525,14 +525,14 @@ class ClassSpellsTest {
     }
 
     @Test
-    void theFistsOfThePandawaAreSixTimesStronger() {
+    void theFistsOfThePandawaAreMuchStronger() {
         Fight fight = fight(Breed.PANDAWA, 1, Optional.empty());
         fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
         SpellLevel fists = new SpellLevel(0, 1, 0, 4, new SpellLevel.CastRange(1, 1, false, false, false, false), 0, 0,
                 false, SpellLevel.CastLimits.NONE, List.of(new SpellEffect(100, 3, 3, 0, 0, 0, "",
                         AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(), Set.of());
         SpellCasting.closeCombat(fight, GRID, PLAYER, fists, PLAYER_CELL + WIDTH, new SplittableRandom(1));
-        assertThat(lifeLostByTheMonster(fight)).isEqualTo(18);
+        assertThat(lifeLostByTheMonster(fight)).as("3, at 750 %").isEqualTo(22);
     }
 
     @Test

@@ -110,7 +110,7 @@ class ChallengeTowerTest {
 
     @BeforeEach
     void open() {
-        tower.install(world, PluginSettings.EMPTY, NOBODY, doors, player -> 0, player -> false);
+        tower.install(world, PluginSettings.EMPTY, NOBODY, doors, player -> 0);
     }
 
     @Test
@@ -289,6 +289,10 @@ class ChallengeTowerTest {
             }
 
             @Override
+            public void teach(CharacterId character, int spellId) {
+            }
+
+            @Override
             public void startQuest(CharacterId character, int questId) {
                 throw new UnsupportedOperationException();
             }
@@ -342,7 +346,7 @@ class ChallengeTowerTest {
     void everyoneBringsTheWoolOfTheThirdFloor() {
         TowerDoors few = doors(new PluginSettings(Map.of("collection-3", "20")));
         RecordedWorld small = new RecordedWorld();
-        tower.install(small, PluginSettings.EMPTY, NOBODY, few, player -> 0, player -> false);
+        tower.install(small, PluginSettings.EMPTY, NOBODY, few, player -> 0);
         assertThat(small.questions.get(205403).get().answers()).containsExactly(206430, 206431, 206432, 205165);
         assertThat(small.answers.get(206430).actions()).element(1).isInstanceOfSatisfying(AnswerAction.Pay.class, wool ->
                 assertThat(wool.items()).containsExactly(new DialogPassage.RequiredItem(384, 10, true)));
@@ -445,7 +449,7 @@ class ChallengeTowerTest {
         assertThat(mord.answers()).contains(206342);
         assertThat(mord.conditionsOf(206342).expression()).isEqualTo("Qf=20571&PO!20572");
         RecordedWorld over = new RecordedWorld();
-        tower.install(over, PluginSettings.EMPTY, NOBODY, opened(42), player -> 0, player -> false);
+        tower.install(over, PluginSettings.EMPTY, NOBODY, opened(42), player -> 0);
         assertThat(over.questions.get(205041).get().answers()).doesNotContain(206342);
     }
 
@@ -648,7 +652,7 @@ class ChallengeTowerTest {
     void theServerChoosesWhatAParchotonIsWorth() {
         RecordedWorld cheap = new RecordedWorld();
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
-                "price-emerald", "12")), NOBODY, doors, player -> 0, player -> false);
+                "price-emerald", "12")), NOBODY, doors, player -> 0);
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(83)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);

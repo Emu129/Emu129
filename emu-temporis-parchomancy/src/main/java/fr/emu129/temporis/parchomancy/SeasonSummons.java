@@ -1,6 +1,7 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,9 +24,11 @@ final class SeasonSummons {
 
     private SeasonSummons(List<Integer> rankLevels) {
         for (Map<String, String> row : SeasonTable.read(SeasonSummons.class, "summons.csv")) {
+            List<Integer> levels = row.get("level").isEmpty() ? rankLevels
+                    : Collections.nCopies(rankLevels.size(), number(row, "level"));
             monsters.put(new MonsterTemplate(number(row, "id"), row.get("name"), number(row, "gfx"),
-                    MonsterTemplate.DEFAULT_COLORS, rankLevels), IntStream.rangeClosed(1, rankLevels.size())
-                    .mapToObj(rank -> grade(row, rank, rankLevels.get(rank - 1))).toList());
+                    MonsterTemplate.DEFAULT_COLORS, levels), IntStream.rangeClosed(1, levels.size())
+                    .mapToObj(rank -> grade(row, rank, levels.get(rank - 1))).toList());
         }
     }
 

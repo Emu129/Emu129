@@ -91,7 +91,7 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20365;115;10/25/50;;;;;1;10;C63;allies
 20365;117;1/3/5;;;;;1;10;C63;allies
 # Pandawa
-20370;3013;600;;;;;-1;;;caster
+20370;3013;750/1500/2500;;;;;-1;;;caster
 20371;138;100/120/140;;110/135/160;;;3;;;caster
 20371;169;1;;;;;3;;;caster
 20372;4;1;;;;;0;;;caster
@@ -401,9 +401,12 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20497;98;41;50;51;60;;0;;;enemies
 20497;5;4;;;;;0;;;enemies
 20498;128;3;;6;;;2;;;allies
-# Crystal énergétique (EMU129-395) : la puissance et la taille de la zone sont entendues dans la vidéo
+# Crystal énergétique (EMU129-395, EMU129-400) : puissance, zone, durée, vie et déplacement vus dans la vidéo
+20258;3035;20506;;;;;0;;;anyone
 20258;181;20506;1;;;;0;;;anyone
-20499;138;300;;;;;-1;;C3;friends
+20506;3037;1;;;;;-1;;;caster
+20506;3036;20499;1;;;;-1;;;caster
+20499;138;300;;;;;1;;C3;friends
 # Sorts vus dans la collection officielle (EMU129-382)
 20259;79;2/2/3;1/1/2;3/3/4;2/2/3;50;2/3/3;;;anyone
 20260;108;8/12/16;12/16/20;16/20/24;20/26/32;;0;;;anyone

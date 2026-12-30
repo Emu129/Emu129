@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -82,15 +81,14 @@ final class LeverRiddle {
         return players.carried(player, PARCHMENT) == 0 && !players.startedQuests(player).contains(QUEST);
     }
 
-    /** @param knowsTheSpell vrai pour qui a déjà appris le sort caché */
-    void install(PluginWorld world, PluginPlayers players, Clock clock, int floors, Predicate<CharacterId> knowsTheSpell) {
+    void install(PluginWorld world, PluginPlayers players, Clock clock, int floors) {
         world.addQuest(quest());
         TOMB.forEach(cell -> world.watchTouch(cell, player -> dig(player, players, LocalTime.now(clock))));
         IntStream.rangeClosed(1, floors).forEach(floor -> world.watchTouch(
                 new MapPosition(TowerRoom.ofFloor(floor).mapId(), LEVER),
                 player -> pull(player, floor, players, LocalTime.now(clock))));
         world.addExit(new Teleporter(new MapPosition(SECRET_ROOM.mapId(), LADDER), BACK_IN_THE_HALL));
-        world.watchTouch(PEDESTAL, player -> reveal(player, players, knowsTheSpell));
+        world.watchTouch(PEDESTAL, player -> players.teach(player, SpellScrolls.HIDDEN_SPELL));
     }
 
     /** Dans le hall, la trappe s'ouvre à qui a résolu les dix énigmes ; les autres pas gardent leur sens. */
@@ -127,17 +125,10 @@ final class LeverRiddle {
             players.tell(player, "*Click* Le levier s'est enclenché...");
             players.completeObjective(player, next.orElseThrow().objective());
             if (next.orElseThrow().equals(levers.getLast())) {
-                players.tell(player, "Tout en haut, dans le hall, une trappe grince.");
+                players.tell(player, "*CLACK* Un bruit sourd monte du bas de la tour, comme une trappe qui s'ouvre.");
             }
         } else {
             players.tell(player, "Le levier ne bouge pas.");
-        }
-    }
-
-    private static void reveal(CharacterId player, PluginPlayers players, Predicate<CharacterId> knowsTheSpell) {
-        if (!knowsTheSpell.test(player) && players.carried(player, SpellScrolls.HIDDEN_SCROLL) == 0) {
-            players.tell(player, "La lumière du socle prend la forme d'une page.");
-            players.give(player, SpellScrolls.HIDDEN_SCROLL, 1);
         }
     }
 

@@ -133,6 +133,11 @@ final class FighterActions {
                         challenges.effectsApplied(running.fight(), characterId.value(), trap.events()));
                 turns.afterAction(running, characterId.value(), false);
             });
+            List<SpellCasting.Event> given = SpellCasting.enterAuras(running.fight(), running.grid(),
+                    characterId.value(), random);
+            if (!given.isEmpty()) {
+                fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(characterId.value(), given));
+            }
         }));
     }
 }

@@ -62,8 +62,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         ChallengeTower tower = ChallengeTower.read();
         TowerDoors doors = new TowerDoors(context.storage(), context.players(), context.settings());
         tower.install(context.world(), context.settings(), context.players(), doors,
-                player -> scrolls.known(context.spells().spellbookOf(player)),
-                player -> context.spells().spellbookOf(player).find(SpellScrolls.HIDDEN_SPELL).isPresent());
+                player -> scrolls.known(context.spells().spellbookOf(player)));
         tower.drop(context.monsters(), context.settings(), context.players(), doors);
 
         context.events().subscribe(PlayerEnteredMap.class,

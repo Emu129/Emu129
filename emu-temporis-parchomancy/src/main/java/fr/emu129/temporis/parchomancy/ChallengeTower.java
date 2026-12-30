@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -76,7 +75,7 @@ final class ChallengeTower {
     }
 
     void install(PluginWorld world, PluginSettings settings, PluginPlayers players, TowerDoors doors,
-                 ToIntFunction<CharacterId> knownSpells, Predicate<CharacterId> knowsTheHiddenSpell) {
+                 ToIntFunction<CharacterId> knownSpells) {
         TowerMaps.install(world);
         items.install(world);
         pages.explain(world);
@@ -121,7 +120,7 @@ final class ChallengeTower {
         CurrentChallenge current = new CurrentChallenge(floors, players, doors);
         world.watchSteps(TowerRoom.HALL.mapId(),
                 LeverRiddle.trapdoor(players, current.from(TowerRoom.HALL.waysDown())));
-        riddle.install(world, players, Clock.systemDefaultZone(), floors.size(), knowsTheHiddenSpell);
+        riddle.install(world, players, Clock.systemDefaultZone(), floors.size());
         TowerRoom.reachRoof(world);
         world.watchSteps(TowerRoom.HATCH.mapId(), current.from(List.of(TowerRoom.HATCH)));
         floors.forEach(floor -> {

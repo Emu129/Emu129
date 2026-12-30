@@ -40,6 +40,9 @@ public interface PluginPlayers {
     /** Le nom d'un personnage en jeu. */
     String nameOf(CharacterId character);
 
+    /** Lui apprend ce sort, s'il ne le connaît pas déjà ; son jeu le lui dit. */
+    void teach(CharacterId character, int spellId);
+
     /** Commence cette quête, s'il ne l'a pas déjà commencée. */
     void startQuest(CharacterId character, int questId);
 

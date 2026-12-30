@@ -62,3 +62,10 @@ id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sig
 20481;1;Porte dérobée;2;2;8;2;1;;no;;no
 20482;0;Stabilité;;;;;;;;;
 20483;0;Vie réduite;;;;;;;;;
+# Behef et ses portails (EMU129-392) : Chaozium vu dans les vidéos, le reste inventé.
+20484;0;Chaozium;;;;;;;;;
+20485;0;Chaozium;;;;;;;;;
+20486;1;Regard sans fond;6;1;14;0;2;line;no;;
+20487;1;Porte des Temps;2;2;14;2;1;;no;;no
+20488;1;Morsure des Heures;5;1;1;0;2;;no;;
+20489;1;Ouverture;6;1;3;4;1;free;no;;no

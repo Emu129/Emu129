@@ -187,3 +187,9 @@ spell;like;sprite;sprite_infos;description
 20481;;-1;0,0,0;La porte prend la place de sa cible, et la cible prend la sienne.
 20482;;-1;0,0,0;Passif : protège ceux qui se tiennent près du totem.
 20483;;-1;0,0,0;Ce que fait la Nécromancie au début de chaque tour.
+20484;;-1;0,0,0;Passif : à chaque tour, ses résistances changent. Terre et Feu montent, Air et Eau baissent, puis l'inverse.
+20485;;-1;0,0,0;Le désordre des éléments : ce que Chaozium donne et reprend à chaque tour.
+20486;;-1;0,0,0;Son œil fixe une cible en ligne : dommages Feu, de très loin.
+20487;;-1;0,0,0;Behef prend la place de sa cible, et la cible prend la sienne.
+20488;;-1;0,0,0;Au contact : dommages Neutre, et la cible perd 2 PA.
+20489;;-1;0,0,0;Le portail s'ouvre, et une marionnette en sort.

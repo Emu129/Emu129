@@ -149,7 +149,7 @@ class ChallengeTowerTest {
 
         assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4) + "||Trouveuse" + "|".repeat(LAST_FLOOR - 2));
         assertThat(progress.gauges()).containsExactly(new SeasonProgress.Gauge("TR2_PROGRESS_KEYS", 4, LAST_FLOOR),
-                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 30),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 32),
                 new SeasonProgress.Gauge("TR2_PROGRESS_FLOORS", 2, LAST_FLOOR));
     }
 
@@ -203,8 +203,8 @@ class ChallengeTowerTest {
 
     @Test
     void everyRoomHasItsMapAndItsStairsAreWithinReach() {
-        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 5).contains(3573, 20500, 20501, 20542, 20550,
-                20551, 20552);
+        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 6).contains(3573, 20500, 20501, 20542, 20550,
+                20551, 20552, 20553);
         world.exits.stream().flatMap(exit -> Stream.of(exit.location(), exit.destination()))
                 .filter(place -> world.maps.containsKey(place.mapId()) || !isAZaap(place)).forEach(this::assertReachable);
         world.spawns.stream().map(NpcSpawn::position).forEach(place -> {
@@ -380,16 +380,6 @@ class ChallengeTowerTest {
     }
 
     @Test
-    void onlyTheRightAnswersWeighTheCrowns() {
-        AnswerAction hall = new AnswerAction.Teleport(ChallengeTower.ENTRANCE);
-        assertThat(world.answers.get(205635).actions()).endsWith(new AnswerAction.AskQuestion(210500));
-        assertThat(world.answers.get(210501).actions()).containsExactly(hall);
-        assertThat(world.answers.get(210502).actions()).containsExactly(new AnswerAction.AskQuestion(210510));
-        assertThat(world.answers.get(210512).actions()).containsExactly(new AnswerAction.AskQuestion(210520));
-        assertThat(tower.texts("dialog")).contains("D.a[210512] = \"Deux kilos.\";");
-    }
-
-    @Test
     void annabethShowsTheFightOfHerFloor() {
         assertThat(world.answers.get(205812).actions()).isEqualTo(world.answers.get(205606).actions());
     }
@@ -411,13 +401,25 @@ class ChallengeTowerTest {
     }
 
     @Test
-    void theLastFloorAsksThenFights() {
-        assertThat(world.answers.get(205642).actions()).endsWith(new AnswerAction.AskQuestion(211200));
-        AnswerAction.StartFight last = (AnswerAction.StartFight) world.answers.get(211221).actions().getFirst();
+    void theLastFloorIsTheFightAgainstBehef() {
+        AnswerAction.StartFight last = (AnswerAction.StartFight) world.answers.get(205642).actions().getLast();
         assertThat(world.quests.get(20572).firstStep().objectives()).singleElement().satisfies(objective -> {
             assertThat(objective.type()).isEqualTo(ObjectiveType.DEFEAT_IN_ONE_FIGHT);
             assertThat(last.fight().monsters()).singleElement()
                     .satisfies(boss -> assertThat(boss.monsterId()).isEqualTo(objective.monsterId()));
+        });
+    }
+
+    @Test
+    void aMonsterOfTheDepthsFightsTheHeroes() {
+        AnswerAction.StartFight story = (AnswerAction.StartFight) world.answers.get(205636).actions().getLast();
+
+        assertThat(story.fight().monsters()).extracting(SummonedMonster::monsterId)
+                .containsExactly(20438, 20481, 20483, 20484);
+        assertThat(story.fight().allies()).containsExactly(new SummonedMonster(2801, 5));
+        assertThat(story.fight().scene()).hasValueSatisfying(scene -> {
+            assertThat(scene.role()).isEqualTo(new SummonedMonster(2800, 5));
+            assertThat(world.maps).containsKey(scene.place().mapId());
         });
     }
 
@@ -453,11 +455,11 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(60);
+        assertThat(TowerBosses.read()).hasSize(66);
         TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
                 assertThat(barrier.gfxId()).isBetween(9340, 9343));
         assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {
-            if (boss.name().equals("Barrière") || boss.id() == Symmetron.MONSTER) {
+            if (boss.name().equals("Barrière") || boss.id() == Symmetron.MONSTER || boss.id() == Behef.PORTAL) {
                 return;
             }
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
@@ -527,11 +529,7 @@ class ChallengeTowerTest {
 
     @Test
     void aTrialMustBeWinnable() {
-        assertThatThrownBy(() -> new FloorTrial.Riddles(List.of(), Optional.empty()))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new FloorTrial.Riddles.Riddle("?", List.of("a", "b"), 3))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new FloorTrial.Riddles.Riddle("?", List.of("a", "b"), 0))
+        assertThatThrownBy(() -> new FloorTrial.Fight(List.of(), Optional.empty()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

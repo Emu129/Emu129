@@ -1,13 +1,13 @@
 # Étages de la Tour des défis, du premier sous-sol au dernier : noms (Parchomancia.fr et vidéos) et types (Gamosaurus) retrouvés.
 # Chaque étage a sa carte, 20500 + son numéro. Un combat (fight) a des monsters, monstre:grade, un par
-# combattant. Une énigme (puzzle) a une offering à apporter, objet:quantité (0 : des kamas), ou des
-# questions dans tower_riddles.csv ; avec des monsters en plus, on les combat après la dernière.
+# combattant. Une énigme (puzzle) a une offering à apporter, objet:quantité (0 : des kamas).
 # Une collecte (collection) attend un offering que tous les joueurs du serveur réunissent ; le réglage collection-<étage> en
 # change le compte. Celles des étages 3, 9 et 12 viennent des vidéos, où elles demandent à un serveur entier 250 000 laines,
 # 20 000 gelées et 500 000 feuilles.
 # Une traversée (crossing) a sa salle dans tower_grids.csv, comme les lettres d'un mot à écrire en marchant (spelling).
 # Étages 17 à 23 (EMU129-390) : collecte, monstres et gains vus dans les vidéos. L'objet de la collecte, le mot de l'étage 22 et le
 # titre de l'étage 20 n'y sont pas : inventés.
+# Étages 34 à 42 (EMU129-392) : monstres et gains vus aussi. Les offrandes des étages 34 et 37, sans combat, sont inventées.
 # reward, objet:quantité : Parchotons et Tempotons vont ensemble ; 30 aux premiers étages, 40 aux étages 5 à 7, et ceux des deux
 # derniers sont vus dans les vidéos ; entre les deux, ils sont déduits. Monstres des étages 2 et 5 : vidéos. Le reste est
 # inventé : phrases, épreuves, et monstres, sauf ceux que tower_bosses.csv dit retrouvés.
@@ -38,7 +38,7 @@ floor;name;kind;monsters;offering;reward;says
 24;Défi du printemps;fight;20464:1,20465:1,20466:1;;20505:70,20504:70,20501:2;C'est le printemps ! Martalo tonne, Aperirel bourgeonne, Maisial pique : leurs trois gardiens montent la garde. Vaincs-les, et l'étage est à toi.
 25;Le retour de la Momie;fight;20455:1;;20505:70,20504:70,20502:2;Tu croyais en avoir fini avec les bandelettes ? Momie Nova revient, et elle brille. Vaincs-la, et l'étage est à toi.
 26;Sur une île mystérieuse...;fight;20485:1;;20505:80,20504:80,20502:1;Une île que personne n'a mise sur une carte, et une bête qui ne veut pas y figurer. Quatre héros l'ont affrontée avant vous. Voulez-vous voir comment ?
-27;XLII;crossing;;;20505:80,20504:80,20502:1;Entrez dans la grille, marchez sur les chiffres, ressortez par la gauche. Je veux le compte exact : la réponse est écrite au mur.
+27;42;crossing;;;20505:80,20504:80,20502:1;Entrez dans la grille, marchez sur les chiffres, ressortez par la gauche. Je veux le compte exact : la réponse est écrite au mur.
 28;Les 4 élémentalistes;fight;20460:1,20461:1,20462:1,20463:1;;20505:80,20504:80,20502:1;La terre, le feu, l'air et l'eau se disputent cet étage, et quatre parchomanciens tiennent les paris. Mets-les d'accord. Vaincs-les, et l'étage est à toi.
 29;Défi de l'été;fight;20467:1,20468:1,20469:1;;20505:80,20504:80,20502:1;C'est l'été ! Juinssidor chauffe, Joullier trompe, Fraouctor écrase : leurs trois gardiens ne prennent pas de vacances. Vaincs-les, et l'étage est à toi.
 30;Ouaf ouaf aouuuuuh;fight;20485:1,20449:1,20449:1,20449:1,20449:1;;20505:80,20504:80,20502:2;Tu entends ? Ouaf, ouaf, et puis aouuuuuh. Sa meute l'a suivi jusqu'ici, et la lune aussi : quatre pylônes veillent sur lui. Vaincs-les, et l'étage est à toi.
@@ -46,11 +46,11 @@ floor;name;kind;monsters;offering;reward;says
 32;La Porte de Mord;fight;20445:1;;20505:90,20504:90,20502:1;Mord a perdu la clé de cette porte, et la porte a perdu patience. Son rituel la rend forte, mais ses gonds rouillent à chaque tour. Vaincs-la, et l'étage est à toi.
 33;Défi de l'automne;fight;20470:1,20471:1,20472:1;;20505:90,20504:90,20502:1;C'est l'automne ! Septange gronde, Octolliard pèse, Novamaire saigne : leurs trois gardiens ramassent tout ce qui tombe. Vaincs-les, et l'étage est à toi.
 34;Un Jardin pour le Maître;puzzle;;2663:3,288:5,311:5,2630:1;20505:90,20504:90,20502:1;Le maître veut un jardin. De quoi nourrir la terre, trois fois. Cinq graines d'une fleur sauvage qui suit le soleil. Cinq fois ce qui tombe du ciel. Et un pot, pris à une plante qui mange plus que toi.
-35;Le Poids de la Couronne;puzzle;;;20505:100,20504:100,20502:1;Une couronne ne pèse pas que sur la tête. Trois pesées, et l'étage est à toi.
-36;Entre lumière et obscurité;fight;940:1,939:1;;20505:100,20504:100,20502:2;L'un ne sort que le jour, l'autre que la nuit. Ici, ils se partagent les murs, et ils se détestent moins qu'ils ne te détestent. Vaincs-les, et l'étage est à toi.
+35;Le Poids de la Couronne;fight;1057:5,1188:5,382:5,147:5;;20505:90,20504:90,20502:1;Quatre rois dans la même pièce, et une seule couronne qui compte : la mienne. Celle de mon maître, je veux dire. Vaincs-les, et l'étage est à toi.
+36;Entre lumière et obscurité;fight;20438:1,20481:1,20483:1,20484:1;;20505:100,20504:100,20502:2;Les héros ont rapporté les reliques, et Mord leur a tout avoué : la vraie mission attend au fond de la tour, là où flotte un cristal gris. Ils se disputent encore quand il s'éteint, et que deux monstres prennent sa place. Voulez-vous voir la suite par les yeux de l'un d'eux ?
 37;Le Balai Magique du maître;puzzle;;2618:10,1894:10,420:1,6476:1;20505:100,20504:100,20502:2;Le maître veut voler sans payer le zaap. Pour la brosse, dix poignées de paille de noix de coco. Pour les soies, dix poils du sanglier des plaines. Pour lier le tout, une ficelle de lin. Et pour la magie, la bougie d'un mineur qui n'a jamais besoin d'allumette.
 38;Défi de l'hiver;fight;20473:1,20474:1,20475:1;;20505:100,20504:100,20502:2;C'est l'hiver ! Descendre patauge, Javian médite, Flovor gèle : leurs trois gardiens t'attendent au coin du froid. Vaincs-les, et l'étage est à toi.
-39;Nowel avant l'heure;fight;20456:1,874:1;;20505:100,20504:100,20502:2;Des cornes, un bonnet rouge et un sac trop lourd : Minotoboule a pris de l'avance sur Nowel. Vaincs-le, et l'étage est à toi.
-40;Anges & Démons;fight;1213:1,1220:1,1218:5;;20505:150,20504:150,20502:3;Un sur chaque épaule, et les deux te donnent de mauvais conseils. Vaincs-les, et l'étage est à toi.
-41;La face sombre de la Tour;fight;107:5,422:5;;20505:150,20504:150,20502:3;Toute tour a son ombre. Celle-ci en a deux, et elles portent le même nom. Vaincs-les, et l'étage est à toi.
-42;La Faim des Temps;puzzle;20457:1;;20505:200,20504:200,20503:1;Tu es tout en bas. Ici, la Faim des Temps dévore les heures, et son œil ne se ferme jamais. Elle ne se bat que contre ceux qui savent lire l'heure.
+39;Nowel avant l'heure;fight;20456:1,1179:5,1179:5,869:5;;20505:100,20504:100,20502:2;Des cornes, un bonnet rouge, deux sapins et un sac trop lourd : Minotoboule a pris de l'avance sur Nowel. Vaincs-les, et l'étage est à toi.
+40;Anges & Démons;fight;1170:5,1195:5,1219:5,1206:5,1204:5;;20505:110,20504:110,20502:3;Un sur chaque épaule, et les deux te donnent de mauvais conseils. Vaincs-les, et l'étage est à toi.
+41;La face sombre de la Tour;fight;20500:1,20501:1,20502:1,20503:1;;20505:150,20504:150,20502:3;Vous les connaissez : vous avez combattu à leurs côtés. Mais ceux-là ne sont que leurs reflets, et la tour ne leur a rien laissé de bon. Vaincs-les, et l'étage est à toi.
+42;La Faim des Temps;fight;20457:1;;20505:200,20504:200,20503:1;Tu es tout en bas. Ici, Behef dévore les heures, et son œil ne se ferme jamais. Vaincs-le, et la tour est à toi.

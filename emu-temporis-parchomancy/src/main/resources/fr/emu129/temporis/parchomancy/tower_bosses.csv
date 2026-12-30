@@ -9,6 +9,8 @@
 # Les héros des souvenirs, un par rôle : dessins, niveaux, vie, PA et PM de ceux qu'on joue vus dans les vidéos, comme Flèche
 # d'entrave et Trait Répulsif de Lithiniel, et ce que ses autres icônes laissent reconnaître. Leurs autres sorts sont inventés.
 # Étages 11, 14 et 16 (EMU129-389) : noms, niveaux, vie de Manaia et des chafers, PA et sorts des chafers et du Trooll vus aussi.
+# Étages 36 à 42 (EMU129-392) : niveaux, vie, PA et PM du reflet d'Annabeth et de Behef vus, avec leurs résistances, et la vie du
+# reflet de Lithiniel et des portails. Le reste des reflets en est déduit ; les sorts de Behef et des portails sont inventés.
 # L'étage de chaque monstre est supposé, d'après le nom de l'étage : une saison par défi, trois gardiens de même niveau chacune.
 # Vus dans les vidéos (EMU129-388) : les niveaux de Bull Angry et de ses Kignons, la vie, les PA et les PM de Silouate, donnés
 # aussi à Ulgrude et à Rosal, les PA et les PM de Momie Nova.
@@ -26,8 +28,8 @@ id;name;gfx;colors;level;life;ap;mp;initiative;characteristic;resistances;experi
 20452;Intimimicro;9328;;80;1100;8;6;0;160;0:25:25:25:25:132:132;20000;20512;243:3,339:3
 20453;Intimimicrok;9328;;100;2500;8;5;0;160;0:30:30:30:30:180:180;20000;20512;243:5,339:5
 20455;Momie Nova;1199;;145;8000;14;8;0;260;20:20:-5:20:20:145:225;60000;20509;48:5,227:5,288:5
-20456;Minotoboule;1254;;165;6000;10;5;0;420;;150000;7043;229:5,616:5,618:5
-20457;Nakunnoeil;1132;;200;9000;11;4;0;550;;300000;20511,7112;204:5,223:5,248:5
+20456;Minotoboule de Nowel;1254;;440;6400;13;5;0;420;60:20:10:50:40:150:150;600000;7043;616:5,1943:5,1944:5,1945:5
+20457;Behef;9325;;1000;100000;20;0;9999;300;100:25:25:25:25:390:390;0;20511,7112;20484:3,20486:3,20487:3,20488:3
 20458;Chef de Guerre Boufmouth;1091;;26;300;7;4;0;90;50:20:-38:30:15:15:15;4500;;855:2,856:3
 20460;Parchomancien Ignis;1723;d8481c,ffb040,-1;150;5000;8;4;0;150;35:20:90:-10:20:245:225;20000;;163:5,21:5
 20461;Parchomancien Aqua;1723;2870c8,a0d8ff,-1;150;5000;8;4;0;150;25:25:-10:90:25:245:225;20000;;195:5,81:5
@@ -81,3 +83,9 @@ id;name;gfx;colors;level;life;ap;mp;initiative;characteristic;resistances;experi
 20447;Bosko;9336;;160;3000;9;5;600;200;15:10:15:10:10:112:112;0;;20470:3,20472:3
 20448;Pirate des Mers;9337;;160;2500;8;5;400;200;20:10:15:10:15:115:125;0;;20471:3,20472:3
 20449;Pylône;9332;;160;1500;0;0;0;0;-5:25:25:25:25:20:0;0;;20475:3
+20438;Annabeth;9310;;145;4500;10;5;500;320;;0;;183:6,188:6,194:5
+20500;Reflet d'Annabeth;9324;;145;12000;14;8;500;320;15:5:5:15:15:180:220;0;;183:6,188:6,194:5
+20501;Reflet de Lithiniel;9323;;140;12000;14;6;550;320;15:5:5:15:15:180:220;0;;162:5,179:5,1213:5,1214:5
+20502;Reflet de Lazarus;9327;;150;12000;14;6;600;350;15:5:5:15:15:180:220;0;;141:6,143:6,159:5
+20503;Reflet de Drakmar;9322;;140;12000;14;6;500;320;15:5:5:15:15:180:220;0;;43:6,49:6,51:6,56:6
+20504;Portail de Rushu;9346;;200;100;6;0;0;0;0:0:0:0:0:100:0;0;;20489:3

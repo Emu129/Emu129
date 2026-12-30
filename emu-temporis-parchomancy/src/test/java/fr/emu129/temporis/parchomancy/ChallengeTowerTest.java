@@ -64,6 +64,8 @@ import fr.emu129.domain.scene.NpcVeil;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.scene.TouchWatcher;
+import fr.emu129.domain.world.MapCell;
+import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;
@@ -226,6 +228,18 @@ class ChallengeTowerTest {
     void everyWayOutIsMarkedByASun() {
         world.exits.stream().map(Teleporter::location).forEach(place ->
                 assertThat(objects(world.maps.get(place.mapId()), place.cellId())).as("sun at " + place).contains(1030));
+    }
+
+    /** Le client ne va jamais vers un obstacle : un clic sur l'objet n'enverrait rien (EMU129-415). */
+    @Test
+    void everyInteractiveObjectCanBeClicked() {
+        List<MapPosition> objects = world.maps.values().stream().map(map -> map.place().map())
+                .flatMap(map -> MapLayout.of(map).cells().stream().filter(MapCell::hasInteractiveObject)
+                        .map(cell -> new MapPosition(map.id(), cell.id()))).toList();
+
+        assertThat(objects).as("the crusher of the hall").contains(new MapPosition(20500, 237));
+        assertThat(objects).allSatisfy(place -> assertThat(MapLayout.of(world.maps.get(place.mapId()).place().map())
+                .isWalkable(place.cellId())).as("way to " + place).isTrue());
     }
 
     @Test
@@ -912,6 +926,11 @@ class ChallengeTowerTest {
         @Override
         public void addNpc(NpcTemplate npc) {
             assertThat(npcs.put(npc.id(), npc)).isNull();
+        }
+
+        @Override
+        public void removeNpc(MapPosition position) {
+            throw new UnsupportedOperationException();
         }
 
         @Override

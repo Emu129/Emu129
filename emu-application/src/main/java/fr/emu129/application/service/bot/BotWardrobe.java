@@ -10,11 +10,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
@@ -59,8 +61,12 @@ final class BotWardrobe {
         }
         return new Inventory(pieces.entrySet().stream()
                 .map(piece -> new Item(ids.get(), piece.getValue(), 1, Optional.of(piece.getKey()),
-                        piece.getValue().roll(random)))
+                        bound(piece.getValue().roll(random))))
                 .toList());
+    }
+
+    private static List<ItemEffect> bound(List<ItemEffect> effects) {
+        return Stream.concat(effects.stream(), Stream.of(ItemEffect.fixed(ItemEffect.BOUND, 1))).toList();
     }
 
     private Outfit pick(List<Outfit> choice) {

@@ -50,8 +50,13 @@ class BotCommandsTest {
         }
 
         @Override
+        public void renew() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public BotStatus status() {
-            return new BotStatus(true, 5, 2, List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)));
+            return new BotStatus(true, 5, 2, 10, List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)));
         }
     });
 

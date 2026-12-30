@@ -258,5 +258,8 @@ class AccountApiTest {
         assertThat(send(admin, "GET", "/api/admin/bots", null).body()).contains("\"enabled\":true");
         assertThat(send(admin, "POST", "/api/admin/bots/switch", "{\"enabled\":false}").statusCode()).isEqualTo(204);
         assertThat(send(admin, "GET", "/api/admin/bots", null).body()).contains("\"enabled\":false");
+        assertThat(send(browser(), "POST", "/api/admin/bots/renew", null).statusCode()).isEqualTo(401);
+        assertThat(send(admin, "POST", "/api/admin/bots/renew", null).statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/bots", null).body()).contains("\"population\":0");
     }
 }

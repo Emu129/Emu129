@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +20,15 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.bot.WeightedChoice;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Fait vivre les bots. Un seul fil les anime tous, à chaque battement ; ils arrivent et repartent peu à peu, comme des
@@ -34,6 +39,8 @@ public final class BotEngine implements RunBotsUseCase {
     /** Le temps visé pour atteindre le nombre demandé. */
     private static final Duration FILLING_TIME = Duration.ofMinutes(2);
     private static final Duration SETTINGS_FRESHNESS = Duration.ofSeconds(30);
+    /** Des habitués qui se relaient : deux fois plus de monde que de places. */
+    private static final int REGULARS_PER_PLACE = 2;
     private static final int MIN_STAY_MINUTES = 20;
     private static final int MAX_STAY_MINUTES = 90;
 
@@ -50,6 +57,8 @@ public final class BotEngine implements RunBotsUseCase {
     private final Clock clock;
     private final RandomGenerator random;
     private final Map<CharacterId, Bot> bots = new LinkedHashMap<>();
+    /** Depuis quand chacun est déconnecté : le plus ancien revient d'abord. */
+    private final Map<CharacterId, Instant> goneSince = new HashMap<>();
     private Instant nextTurnoverAt = Instant.MIN;
     private boolean running;
 
@@ -96,6 +105,13 @@ public final class BotEngine implements RunBotsUseCase {
     @Override
     public synchronized void stop() {
         removeAll();
+    }
+
+    /** Toute la population est oubliée, avec ce qu'elle possède ; s'ils sont allumés, d'autres arrivent peu à peu. */
+    synchronized void renew() {
+        removeAll();
+        goneSince.clear();
+        roster.forgetEveryone();
     }
 
     private void removeAll() {
@@ -169,7 +185,8 @@ public final class BotEngine implements RunBotsUseCase {
             log.failed(bot.name(), failure);
         }
         moves.disappear(bot.id());
-        roster.remove(bot.id());
+        goneSince.put(bot.id(), clock.instant());
+        roster.save(bot.id());
     }
 
     /** Un bot de plus ou de moins, puis un moment avant le suivant. */
@@ -189,15 +206,52 @@ public final class BotEngine implements RunBotsUseCase {
     private void welcome(BotSettings current, Instant now) {
         BotZone zone = WeightedChoice.among(current.zones(), random).orElseThrow();
         BotActivity activity = WeightedChoice.among(current.activities(), random).orElseThrow();
-        strolls.startingPlace(territories.of(zone)).ifPresent(place -> {
-            BotProfile profile = factory.create(current, zone, place);
-            CharacterId id = profile.character().id();
-            BotConnection connection = new BotConnection(id);
-            bots.put(id, new Bot(id, profile.character().name().value(), connection, zone, activity,
-                    now.plus(Duration.ofMinutes(random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES + 1))),
-                    now.plusSeconds(random.nextInt(2, 8))));
-            moves.appear(profile, connection);
-        });
+        Optional<BotProfile> regular = regularFor(current, zone);
+        Optional<MapPosition> place = regular.map(bot -> bot.character().position())
+                .filter(left -> territories.of(zone).exits().containsKey(left.mapId()))
+                .or(() -> strolls.startingPlace(territories.of(zone)));
+        if (place.isEmpty()) {
+            return;
+        }
+        BotProfile profile = regular.map(bot -> wakeUp(bot, place.get()))
+                .orElseGet(() -> factory.create(current, zone, place.get()));
+        CharacterId id = profile.character().id();
+        BotConnection connection = new BotConnection(id);
+        bots.put(id, new Bot(id, profile.character().name().value(), connection, zone, activity,
+                now.plus(Duration.ofMinutes(random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES + 1))),
+                now.plusSeconds(random.nextInt(2, 8))));
+        moves.appear(profile, connection);
+    }
+
+    /** Il revient reposé. */
+    private BotProfile wakeUp(BotProfile bot, MapPosition place) {
+        CharacterId id = bot.character().id();
+        roster.update(id, character -> character.movedTo(place).withLifeLost(0));
+        return roster.find(id).orElseThrow();
+    }
+
+    /** Un habitué de ce niveau, celui qu'on n'a pas vu depuis le plus longtemps ; personne tant qu'ils sont trop peu. */
+    private Optional<BotProfile> regularFor(BotSettings current, BotZone zone) {
+        List<BotProfile> regulars = roster.all().stream()
+                .filter(bot -> suits(bot.character(), current, current.maxLevel())).toList();
+        if (regulars.size() < target(current) * REGULARS_PER_PLACE) {
+            return Optional.empty();
+        }
+        int highest = Math.max(current.minLevel(), zone.highestLevel(current.maxLevel()));
+        List<BotProfile> away = regulars.stream().filter(bot -> !bots.containsKey(bot.character().id()))
+                .filter(bot -> suits(bot.character(), current, highest)).toList();
+        Optional<Instant> longest = away.stream().map(this::goneSince).min(Comparator.naturalOrder());
+        List<BotProfile> first = away.stream().filter(bot -> longest.filter(goneSince(bot)::equals).isPresent()).toList();
+        return first.isEmpty() ? Optional.empty() : Optional.of(first.get(random.nextInt(first.size())));
+    }
+
+    private Instant goneSince(BotProfile bot) {
+        return goneSince.getOrDefault(bot.character().id(), Instant.MIN);
+    }
+
+    private static boolean suits(PlayerCharacter bot, BotSettings settings, int highestLevel) {
+        return settings.breeds().contains(bot.breed()) && bot.level().value() >= settings.minLevel()
+                && bot.level().value() <= highestLevel;
     }
 
     private int target(BotSettings current) {
@@ -216,6 +270,6 @@ public final class BotEngine implements RunBotsUseCase {
                         maps.findById(player.mapId()).map(GameMap::coordinates).orElse(MapCoordinates.UNKNOWN),
                         player.fighting())))
                 .toList();
-        return new BotStatus(current.enabled(), target(current), realPlayers(), online);
+        return new BotStatus(current.enabled(), target(current), realPlayers(), roster.all().size(), online);
     }
 }

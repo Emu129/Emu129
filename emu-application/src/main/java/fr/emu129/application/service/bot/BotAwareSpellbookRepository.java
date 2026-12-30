@@ -3,6 +3,7 @@ package fr.emu129.application.service.bot;
 import java.util.Objects;
 
 import fr.emu129.application.port.out.SpellbookRepository;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;
 
@@ -26,7 +27,7 @@ public final class BotAwareSpellbookRepository implements SpellbookRepository {
     @Override
     public void save(CharacterId owner, Spellbook spellbook) {
         if (owner.isBot()) {
-            bots.update(owner, profile -> profile.knowing(spellbook));
+            bots.teach(owner, spellbook);
         } else {
             players.save(owner, spellbook);
         }

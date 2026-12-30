@@ -679,8 +679,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Bots (EMU129-66) : des personnages que le serveur fait vivre lui-même, coupés par défaut, réglés par serveur dans
   Administration > Bots sur le site (table `bot_settings`, relue toutes les 30 secondes). Leur nombre est fixe ou proportionnel aux
   vrais joueurs, avec un plafond (300 au plus) et une part par heure, à l'heure de Paris. Ils arrivent et repartent peu à peu ;
-  coupés, ils partent tous d'un coup. Ils ne vivent qu'en mémoire (`BotRoster`), avec des identifiants à partir de
-  1 900 000 000 (`CharacterId.isBot()`) : ni compte, ni ligne en base, donc absents des classements. Ils se promènent sur les
+  coupés, ils partent tous d'un coup. Ils se relaient parmi des habitués, deux fois plus nombreux que les places,
+  qui gardent leur nom, leur niveau, leur bourse et leurs biens dans des tables à part (`bot_characters`, `bot_spells`, `bot_items`,
+  tenues en mémoire par `BotRoster`), avec des identifiants à partir de 1 900 000 000 (`CharacterId.isBot()`) : sans compte et
+  loin des personnages des joueurs, ils sont absents des classements. Ils arrivent sans un kama, dans un équipement lié. Ils se promènent sur les
   cartes en plein air autour des zaaps de chaque zone, sans passer les portes. Ils déclinent échanges, groupes, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
@@ -726,7 +728,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`,
   `GET/POST /api/admin/guilds`, `DELETE /api/admin/guilds/{id}`, `POST …/{id}/name`, `…/level`, `…/size-waiver`,
   `…/members`, `DELETE /api/admin/guilds/members/{personnage}`, `POST …/rank`, `…/rights`,
-  `GET/POST /api/admin/bots`, `POST /api/admin/bots/switch`,
+  `GET/POST /api/admin/bots`, `POST /api/admin/bots/switch`, `POST /api/admin/bots/renew`,
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
 - Classements sur le site : `GET /api/ladder/characters?breed=&page=`, `…/guilds`, `…/jobs`, `…/jobs/{id}` et

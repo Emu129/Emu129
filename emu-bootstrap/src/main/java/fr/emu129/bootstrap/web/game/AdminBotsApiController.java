@@ -63,7 +63,8 @@ class AdminBotsApiController {
     record BotRow(String name, int breed, int level, String zone, String activity, int x, int y, boolean fighting) {
     }
 
-    record Status(int online, int target, int realPlayers, List<Share> zones, List<Share> activities,
+    /** @param population tous ceux que le serveur connaît, en jeu ou non */
+    record Status(int online, int target, int realPlayers, int population, List<Share> zones, List<Share> activities,
                   List<BotRow> bots) {
     }
 
@@ -93,6 +94,15 @@ class AdminBotsApiController {
     @PostMapping("/switch")
     ResponseEntity<Object> switchTo(@RequestBody Switch wanted, HttpServletRequest request) {
         return guard.guarded(request, gameMaster -> answer(bots.switchTo(Boolean.TRUE.equals(wanted.enabled()))));
+    }
+
+    /** Oublier tous les bots connus : d'autres les remplaceront. */
+    @PostMapping("/renew")
+    ResponseEntity<Object> renew(HttpServletRequest request) {
+        return guard.guarded(request, gameMaster -> {
+            bots.renew();
+            return ResponseEntity.noContent().build();
+        });
     }
 
     private static ResponseEntity<Object> answer(Set<BotSettings.Problem> problems) {
@@ -130,7 +140,7 @@ class AdminBotsApiController {
     }
 
     private static Status toBody(BotStatus status) {
-        return new Status(status.bots().size(), status.target(), status.realPlayers(),
+        return new Status(status.bots().size(), status.target(), status.realPlayers(), status.population(),
                 status.byZone().entrySet().stream()
                         .map(zone -> new Share(zone.getKey().name(), zone.getKey().label(), zone.getValue())).toList(),
                 status.byActivity().entrySet().stream().map(activity -> new Share(activity.getKey().name(),

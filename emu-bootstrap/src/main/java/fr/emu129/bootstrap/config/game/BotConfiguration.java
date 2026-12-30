@@ -12,6 +12,7 @@ import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.out.BotLog;
+import fr.emu129.application.port.out.BotRepository;
 import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterRepository;
@@ -32,6 +33,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.infrastructure.bot.Slf4jBotLog;
+import fr.emu129.infrastructure.persistence.JdbcBotRepository;
 import fr.emu129.infrastructure.persistence.JdbcBotSettingsRepository;
 
 /** Les bots, que l'administrateur règle depuis le site. */
@@ -42,13 +44,18 @@ class BotConfiguration {
     private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
 
     @Bean
-    BotRoster botRoster() {
-        return new BotRoster();
+    BotRoster botRoster(BotRepository bots) {
+        return new BotRoster(bots);
     }
 
     @Bean
     JdbcBotSettingsRepository botSettingsRepository(JdbcClient jdbc) {
         return new JdbcBotSettingsRepository(jdbc);
+    }
+
+    @Bean
+    JdbcBotRepository botRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
+        return new JdbcBotRepository(jdbc, templates);
     }
 
     @Bean

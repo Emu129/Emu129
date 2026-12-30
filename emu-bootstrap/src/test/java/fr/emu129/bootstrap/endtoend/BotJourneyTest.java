@@ -28,6 +28,7 @@ class BotJourneyTest extends EndToEndTest {
     @AfterEach
     void switchOff() {
         bots.switchTo(false);
+        bots.renew();
     }
 
     @Test

@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -64,6 +65,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.scene.MapPopulator;
@@ -109,6 +111,28 @@ class BotEngineTest {
         @Override
         public int purchasesToday(Instant now) {
             return 12;
+        }
+    };
+    private final List<BotLabour.Spot> work = new ArrayList<>();
+    private final List<BotLabour.Spot> harvested = new ArrayList<>();
+    private final BotLabour labour = new BotLabour() {
+        @Override
+        public void learnTrade(CharacterId bot, Collection<Integer> reachable) {
+            assertThat(reachable).containsExactlyInAnyOrder(ASTRUB_ZAAP, NEXT_DOOR);
+        }
+
+        @Override
+        public List<Spot> workAround(OnlinePlayer bot) {
+            return bot.mapId() == NEXT_DOOR ? work : List.of();
+        }
+
+        @Override
+        public Duration harvest(CharacterId bot, Spot spot) {
+            OnlinePlayer worker = presence.find(bot).orElseThrow();
+            assertThat(MapLayout.of(maps.findById(NEXT_DOOR).orElseThrow()).areNeighbours(worker.cellId(), spot.cellId()))
+                    .as("it stands next to it").isTrue();
+            harvested.add(spot);
+            return Duration.ofMinutes(4);
         }
     };
     private final ScriptedCombats combats = new ScriptedCombats();
@@ -164,7 +188,7 @@ class BotEngineTest {
         };
         engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
-                        new SplittableRandom(5)), refusals, combats, business, log, clock, new SplittableRandom(7));
+                        new SplittableRandom(5)), refusals, combats, labour, business, log, clock, new SplittableRandom(7));
         bots = new ManageBotsService(store, engine);
     }
 
@@ -446,6 +470,17 @@ class BotEngineTest {
         bots.switchTo(false);
         assertThat(combats.abandoned).containsExactlyElementsOf(combats.engaged).isNotEmpty();
         assertThat(online()).isEmpty();
+    }
+
+    @Test
+    void theyWalkUpToWhatTheyHarvestAndStayUntilItIsDone() {
+        work.add(new BotLabour.Spot(155, new JobSkill(6, 2, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10)));
+        BotSettings asked = asking(1);
+        combats.calls.add(new BotCombats.Call(1, 1, 20));
+        bots.change(new BotSettings(true, asked.population(), asked.zones(), Map.of(BotActivity.JOB, 100), 10, 40,
+                asked.breeds(), false, BotHabits.DEFAULT.helping(0)));
+        live(Duration.ofMinutes(19));
+        assertThat(harvested).as("four minutes each").hasSizeBetween(2, 5);
     }
 
     @Test

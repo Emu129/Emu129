@@ -65,7 +65,8 @@ final class BotWardrobe {
                 .toList());
     }
 
-    private static List<ItemEffect> bound(List<ItemEffect> effects) {
+    /** Lié à lui : il ne pourra ni le vendre ni le donner. */
+    static List<ItemEffect> bound(List<ItemEffect> effects) {
         return Stream.concat(effects.stream(), Stream.of(ItemEffect.fixed(ItemEffect.BOUND, 1))).toList();
     }
 

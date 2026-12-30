@@ -3,7 +3,10 @@ package fr.emu129.application.service.bot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -101,7 +104,24 @@ class BotTraderTest {
             new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new InMemoryTeleporters(),
                     new MapPopulator(new SplittableRandom(1))), templates, inventories, banks, new SplittableRandom(7)),
             presence, houses, listings, templates, inventories, clock);
-    private final BotTrader trader = new BotTrader(auctions, houses, listings, inventories, presence, clock,
+    private final Set<Integer> kept = new HashSet<>();
+    private final Map<Integer, Integer> wanted = new HashMap<>();
+    private final BotSupplies supplies = new BotSupplies() {
+        @Override
+        public void craft(CharacterId bot) {
+        }
+
+        @Override
+        public Set<Integer> keptBy(CharacterId bot) {
+            return kept;
+        }
+
+        @Override
+        public Map<Integer, Integer> wantedBy(CharacterId bot) {
+            return wanted;
+        }
+    };
+    private final BotTrader trader = new BotTrader(auctions, houses, listings, inventories, presence, supplies, clock,
             new SplittableRandom(3));
     private final CharacterId bot = newBot("Marchande", 5_000);
 
@@ -252,6 +272,18 @@ class BotTraderTest {
         assertThat(onSale(BREAD)).isEmpty();
         assertThat(items.load(bot).items()).isEmpty();
         assertThat(kamas(bot)).isEqualTo(4_920);
+    }
+
+    @Test
+    void itKeepsAndBuysWhatItsWorkNeeds() {
+        kept.add(WOOL.id());
+        wanted.put(WOOL.id(), 6);
+        give(bot, WOOL, 20);
+        AuctionListing dear = offer(PLAYER, WOOL, LotSize.ONE, BotPrices.usualPrice(WOOL) * 2);
+        offer(PLAYER, WOOL, LotSize.TEN, BotPrices.usualPrice(WOOL) * 10);
+        visit(bot, BotHabits.DEFAULT.trading(true, true, 1), 1);
+        assertThat(onSale(WOOL)).containsExactly(dear);
+        assertThat(items.load(bot).owned(WOOL.id())).isEqualTo(30);
     }
 
     @Test

@@ -55,6 +55,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotMoves moves;
     private final BotStrolls strolls;
     private final BotHunts hunts;
+    private final BotHarvests harvests;
     private final BotTraining training;
     private final BotCombats combats;
     private final BotBusiness business;
@@ -70,8 +71,8 @@ public final class BotEngine implements RunBotsUseCase {
 
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                     BotRefusals refusals, BotCombats combats, BotBusiness business, BotLog log, Clock clock,
-                     RandomGenerator random) {
+                     BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business, BotLog log,
+                     Clock clock, RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(world, "world");
         this.presence = world.presence();
@@ -89,6 +90,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.moves = new BotMoves(presence, maps, world.teleporters(), world.populations(), world.characters(), random);
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
+        this.harvests = new BotHarvests(labour, moves, strolls, random);
     }
 
     @Override
@@ -165,25 +167,29 @@ public final class BotEngine implements RunBotsUseCase {
             Bot.Walk walk = bot.walk().get();
             if (!now.isBefore(walk.arrivesAt())) {
                 strolls.finish(bot, player, now);
-                if (walk.monsters()) {
-                    hunts.strike(bot);
-                }
+                walk.purpose().accept(now);
             }
         } else if (bot.isDueToLeave(now)) {
             remove(bot);
-        } else if (!hunts.help(bot, player, current.habits().helpPercent(), now) && bot.isReady(now)
+        } else if (!helps(bot, player, current, now) && bot.isReady(now)
                 && !hunts.rest(bot, player, now)) {
             if (bot.isMarketDay(now)) {
                 bot.nextMarketAt(nextMarket(now));
                 business.visitMarket(bot.id(), current.habits(), now);
                 return;
             }
-            if (bot.activity() == BotActivity.FIGHT) {
-                hunts.act(bot, player, now);
-            } else {
-                strolls.act(bot, player, now);
+            switch (bot.activity()) {
+                case FIGHT -> hunts.act(bot, player, now);
+                case JOB -> harvests.act(bot, player, now);
+                default -> strolls.act(bot, player, now);
             }
         }
+    }
+
+    /** Au milieu d'une récolte, il ne lâche pas son outil. */
+    private boolean helps(Bot bot, OnlinePlayer player, BotSettings current, Instant now) {
+        return (bot.activity() != BotActivity.JOB || bot.isReady(now))
+                && hunts.help(bot, player, current.habits().helpPercent(), now);
     }
 
     private Instant nextMarket(Instant now) {

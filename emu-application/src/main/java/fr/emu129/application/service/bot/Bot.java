@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 
 import fr.emu129.application.service.bot.BotTerritories.Exit;
 import fr.emu129.domain.bot.BotActivity;
@@ -47,16 +48,17 @@ final class Bot {
 
     /**
      * @param exit     le bord où mène ce chemin, si c'est pour changer de carte
-     * @param monsters il va attaquer un groupe
+     * @param purpose  ce qu'il fera en arrivant
      */
-    record Walk(Instant arrivesAt, Optional<Exit> exit, boolean monsters) {
+    record Walk(Instant arrivesAt, Optional<Exit> exit, Consumer<Instant> purpose) {
 
         Walk(Instant arrivesAt, Optional<Exit> exit) {
-            this(arrivesAt, exit, false);
+            this(arrivesAt, exit, arrival -> {
+            });
         }
 
-        static Walk towardsMonsters(Instant arrivesAt) {
-            return new Walk(arrivesAt, Optional.empty(), true);
+        static Walk then(Instant arrivesAt, Consumer<Instant> purpose) {
+            return new Walk(arrivesAt, Optional.empty(), purpose);
         }
     }
 

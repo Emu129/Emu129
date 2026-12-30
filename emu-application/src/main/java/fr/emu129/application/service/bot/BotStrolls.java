@@ -58,6 +58,10 @@ final class BotStrolls {
         return territories.of(bot.zone()).exits().containsKey(player.mapId());
     }
 
+    List<Integer> mapsOf(Bot bot) {
+        return territories.of(bot.zone()).maps();
+    }
+
     /** Vers la carte voisine. */
     void moveOn(Bot bot, OnlinePlayer player, Instant now) {
         bot.travel(1);

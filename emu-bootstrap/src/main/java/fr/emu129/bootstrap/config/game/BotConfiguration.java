@@ -11,6 +11,7 @@ import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.out.AuctionHouseRepository;
 import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.BotLog;
@@ -19,19 +20,23 @@ import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
+import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
+import fr.emu129.application.service.bot.BotArtisan;
 import fr.emu129.application.service.bot.BotBusiness;
 import fr.emu129.application.service.bot.BotCombats;
 import fr.emu129.application.service.bot.BotEngine;
 import fr.emu129.application.service.bot.BotFactory;
+import fr.emu129.application.service.bot.BotLabour;
 import fr.emu129.application.service.bot.BotRefusals;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
+import fr.emu129.application.service.bot.BotSupplies;
 import fr.emu129.application.service.bot.BotTrader;
 import fr.emu129.application.service.bot.BotWorld;
 import fr.emu129.application.service.bot.ManageBotsService;
@@ -39,6 +44,8 @@ import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.bootstrap.world.FightingBots;
@@ -110,9 +117,18 @@ class BotConfiguration {
     }
 
     @Bean
+    BotArtisan botArtisan(Jobs jobs, Workshops workshops, UseInteractiveObjectUseCase scenery,
+                          InteractiveObjectRepository objects, MapRepository maps, PresenceRegistry presence,
+                          Inventories inventories, ItemTemplateRepository templates, RandomSource randoms) {
+        return new BotArtisan(jobs, workshops, scenery, objects, maps, presence, inventories, templates,
+                randoms.forUser(BotArtisan.class));
+    }
+
+    @Bean
     BotTrader botTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
-                        Inventories inventories, PresenceRegistry presence, Clock clock, RandomSource randoms) {
-        return new BotTrader(auctions, houses, listings, inventories, presence, clock.withZone(ZONE),
+                        Inventories inventories, PresenceRegistry presence, BotSupplies supplies, Clock clock,
+                        RandomSource randoms) {
+        return new BotTrader(auctions, houses, listings, inventories, presence, supplies, clock.withZone(ZONE),
                 randoms.forUser(BotTrader.class));
     }
 
@@ -124,9 +140,9 @@ class BotConfiguration {
 
     @Bean
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                        BotRefusals refusals, BotCombats combats, BotBusiness business, BotLog log, Clock clock,
-                        RandomSource randoms) {
-        return new BotEngine(settings, world, roster, factory, refusals, combats, business, log, clock.withZone(ZONE),
+                        BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
+                        BotLog log, Clock clock, RandomSource randoms) {
+        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, log, clock.withZone(ZONE),
                 randoms.forUser(BotEngine.class));
     }
 

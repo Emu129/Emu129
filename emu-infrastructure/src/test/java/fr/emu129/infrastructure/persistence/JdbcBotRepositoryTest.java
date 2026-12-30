@@ -38,6 +38,8 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.world.MapPosition;
 
 class JdbcBotRepositoryTest {
@@ -70,7 +72,8 @@ class JdbcBotRepositoryTest {
                 Gender.FEMALE, new Level(30), new Progress(1234, 5, 6),
                 new Colors(Color.of(0xFF0000), Color.DEFAULT, Color.of(3)), Kamas.ZERO, new MapPosition(7411, 311),
                 BaseCharacteristics.of(Map.of(Characteristic.AGILITY, 90, Characteristic.VITALITY, 60))),
-                new Inventory(List.of(WORN)), new Spellbook(List.of(new SpellSlot(161, 5, 1), new SpellSlot(169, 1, 2))));
+                new Inventory(List.of(WORN)), new Spellbook(List.of(new SpellSlot(161, 5, 1), new SpellSlot(169, 1, 2))),
+                new CharacterJobs(List.of(CharacterJob.learned(28), CharacterJob.learned(2).at(30, 9_000))));
     }
 
     @Test
@@ -90,10 +93,13 @@ class JdbcBotRepositoryTest {
         bots.saveItem(BOT, loot);
         bots.saveItem(BOT, new Item(loot.id(), HAT, 3, Optional.empty(), List.of()));
         bots.deleteItem(WORN.id());
+        bots.saveJob(BOT, CharacterJob.learned(28).at(2, 60), 0);
 
         BotProfile saved = bots.findAll().getFirst();
         assertThat(saved.character()).isEqualTo(richer);
         assertThat(saved.spellbook().slots()).containsExactly(new SpellSlot(161, 6, 1));
+        assertThat(saved.jobs().all()).containsExactly(CharacterJob.learned(28).at(2, 60),
+                CharacterJob.learned(2).at(30, 9_000));
         assertThat(saved.inventory().items()).singleElement().extracting(Item::quantity).isEqualTo(3);
     }
 

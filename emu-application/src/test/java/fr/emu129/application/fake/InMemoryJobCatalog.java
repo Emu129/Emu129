@@ -14,6 +14,7 @@ import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.job.Recipe;
 
 /** Bûcheron, mineur, paysan, pêcheur, forgeur et forgemage de dagues ; 100 XP par niveau. */
 public final class InMemoryJobCatalog implements JobCatalog {
@@ -117,6 +118,17 @@ public final class InMemoryJobCatalog implements JobCatalog {
         }
         return skillId == SAW && ingredients.equals(Map.of(ASH_WOOD, 2)) ? OptionalInt.of(PLANK)
                 : OptionalInt.empty();
+    }
+
+    @Override
+    public List<Recipe> recipesOf(int skillId) {
+        return skillId == SAW ? List.of(new Recipe(PLANK, Map.of(ASH_WOOD, 2))) : List.of();
+    }
+
+    @Override
+    public List<Integer> toolsOf(int jobId) {
+        return List.of(LUMBERJACK_AXE, SMITH_HAMMER, SMITHMAGUS_HAMMER).stream().filter(tool -> isTool(jobId, tool))
+                .toList();
     }
 
     @Override

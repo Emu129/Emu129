@@ -41,6 +41,9 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.CharacterJobs;
+import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.world.MapPosition;
 
 /** La population de bots, dans ses propres tables. SQL standard : identique sur SQLite et PostgreSQL. */
@@ -66,9 +69,15 @@ public final class JdbcBotRepository implements BotRepository {
                     .add(new SpellSlot(row.getInt("spell_id"), row.getInt("level"), row.getInt("position")));
         });
         Map<Long, List<Item>> items = findItems();
+        Map<Long, List<CharacterJob>> jobs = new HashMap<>();
+        jdbc.sql("SELECT bot_id, job_id, level, experience FROM bot_jobs ORDER BY bot_id, position").query(row -> {
+            jobs.computeIfAbsent(row.getLong("bot_id"), id -> new ArrayList<>()).add(new CharacterJob(
+                    row.getInt("job_id"), row.getInt("level"), row.getLong("experience"), JobOptions.DEFAULT));
+        });
         return jdbc.sql("SELECT * FROM bot_characters ORDER BY id").query(JdbcBotRepository::toCharacter).list().stream()
                 .map(bot -> new BotProfile(bot, new Inventory(items.getOrDefault(bot.id().value(), List.of())),
-                        new Spellbook(spells.getOrDefault(bot.id().value(), List.of()))))
+                        new Spellbook(spells.getOrDefault(bot.id().value(), List.of())),
+                        new CharacterJobs(jobs.getOrDefault(bot.id().value(), List.of()))))
                 .toList();
     }
 
@@ -110,6 +119,8 @@ public final class JdbcBotRepository implements BotRepository {
                 .params(columnsOf(character)).update();
         insertSpells(character.id(), bot.spellbook());
         bot.inventory().items().forEach(item -> saveItem(character.id(), item));
+        List<CharacterJob> jobs = bot.jobs().all();
+        jobs.forEach(job -> saveJob(character.id(), job, jobs.indexOf(job)));
     }
 
     @Override
@@ -155,6 +166,15 @@ public final class JdbcBotRepository implements BotRepository {
     }
 
     @Override
+    public void saveJob(CharacterId bot, CharacterJob job, int position) {
+        jdbc.sql("""
+                        INSERT INTO bot_jobs (bot_id, job_id, position, level, experience) VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT (bot_id, job_id) DO UPDATE SET level = excluded.level,
+                                                                   experience = excluded.experience""")
+                .params(bot.value(), job.jobId(), position, job.level(), job.experience()).update();
+    }
+
+    @Override
     public void saveItem(CharacterId owner, Item item) {
         jdbc.sql("""
                         INSERT INTO bot_items (id, bot_id, template_id, quantity, position, effects)
@@ -175,6 +195,7 @@ public final class JdbcBotRepository implements BotRepository {
     public void removeAll() {
         jdbc.sql("DELETE FROM bot_items").update();
         jdbc.sql("DELETE FROM bot_spells").update();
+        jdbc.sql("DELETE FROM bot_jobs").update();
         jdbc.sql("DELETE FROM bot_characters").update();
     }
 

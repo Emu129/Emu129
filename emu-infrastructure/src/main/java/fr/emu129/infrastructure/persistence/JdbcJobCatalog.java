@@ -20,6 +20,7 @@ import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.job.Recipe;
 
 /** Métiers, compétences, outils et expérience des métiers, lus une fois dans la base monde. */
 public final class JdbcJobCatalog implements JobCatalog {
@@ -66,6 +67,18 @@ public final class JdbcJobCatalog implements JobCatalog {
     public OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients) {
         Integer item = catalog().recipes().getOrDefault(skillId, Map.of()).get(ingredients);
         return item == null ? OptionalInt.empty() : OptionalInt.of(item);
+    }
+
+    @Override
+    public List<Recipe> recipesOf(int skillId) {
+        return catalog().recipes().getOrDefault(skillId, Map.of()).entrySet().stream()
+                .map(recipe -> new Recipe(recipe.getValue(), recipe.getKey()))
+                .sorted(Comparator.comparingInt(Recipe::templateId)).toList();
+    }
+
+    @Override
+    public List<Integer> toolsOf(int jobId) {
+        return catalog().tools().stream().filter(tool -> tool.jobId() == jobId).map(Tool::itemTemplateId).sorted().toList();
     }
 
     @Override

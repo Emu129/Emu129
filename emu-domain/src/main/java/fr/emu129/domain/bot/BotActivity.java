@@ -11,6 +11,8 @@ public enum BotActivity {
     CHAT("Discuter"),
     /** Chercher des monstres à sa taille. */
     FIGHT("Combattre"),
+    /** Récolter ce que son métier lui permet. */
+    JOB("Métier"),
     /** Tenir un étal. */
     MERCHANT("Marchand");
 

@@ -48,6 +48,7 @@ public final class BotTrader implements BotBusiness {
     /** Jamais plus de cette part de sa bourse dans un seul achat. */
     private static final int GEAR_BUDGET_PERCENT = 40;
     private static final int FOOD_BUDGET_PERCENT = 5;
+    private static final int SUPPLIES_BUDGET_PERCENT = 15;
     private static final int HUNGER_CHANCE = 30;
     private static final int HOUSES_PER_VISIT = 4;
     private static final int LOOKS_PER_HOUSE = 5;
@@ -64,6 +65,7 @@ public final class BotTrader implements BotBusiness {
     private final AuctionRepository listings;
     private final Inventories inventories;
     private final PresenceRegistry presence;
+    private final BotSupplies supplies;
     private final BotPrices prices;
     private final Clock clock;
     private final RandomGenerator random;
@@ -73,12 +75,14 @@ public final class BotTrader implements BotBusiness {
 
     /** @param clock à l'heure du serveur : elle décide de l'heure à laquelle les achats du jour repartent de zéro */
     public BotTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
-                     Inventories inventories, PresenceRegistry presence, Clock clock, RandomGenerator random) {
+                     Inventories inventories, PresenceRegistry presence, BotSupplies supplies, Clock clock,
+                     RandomGenerator random) {
         this.auctions = Objects.requireNonNull(auctions, "auctions");
         this.houses = Objects.requireNonNull(houses, "houses");
         this.listings = Objects.requireNonNull(listings, "listings");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.presence = Objects.requireNonNull(presence, "presence");
+        this.supplies = Objects.requireNonNull(supplies, "supplies");
         this.prices = new BotPrices(listings);
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
@@ -99,6 +103,7 @@ public final class BotTrader implements BotBusiness {
         if (known.isEmpty()) {
             known = houses.findAll();
         }
+        supplies.craft(bot);
         dressUp(bot);
         if (habits.selling()) {
             sellLoot(bot, now);
@@ -106,6 +111,7 @@ public final class BotTrader implements BotBusiness {
         tidy(bot);
         if (habits.buying()) {
             buyGear(bot, habits, now);
+            buySupplies(bot, habits, now);
             if (random.nextInt(WHOLE) < HUNGER_CHANCE) {
                 eat(bot, habits, now);
             }
@@ -155,7 +161,9 @@ public final class BotTrader implements BotBusiness {
     // ------------------------------------------------------------------ vendre
 
     private void sellLoot(CharacterId bot, Instant now) {
-        List<Item> goods = new ArrayList<>(inventories.of(bot).items().stream().filter(Item::canLeaveBag).toList());
+        Set<Integer> kept = supplies.keptBy(bot);
+        List<Item> goods = new ArrayList<>(inventories.of(bot).items().stream()
+                .filter(item -> item.canLeaveBag() && !kept.contains(item.template().id())).toList());
         Collections.shuffle(goods, random);
         int sold = 0;
         for (Item item : goods) {
@@ -245,6 +253,19 @@ public final class BotTrader implements BotBusiness {
                 }
             }
         }
+    }
+
+    /** De quoi avancer son ouvrage : un lot de chaque ingrédient qui lui manque. */
+    private void buySupplies(CharacterId bot, BotHabits habits, Instant now) {
+        supplies.wantedBy(bot).forEach((templateId, quantity) -> {
+            for (AuctionHouse house : shuffled(known)) {
+                Optional<ItemTemplate> wanted = listings.findByTemplate(house.mapId(), templateId).stream()
+                        .map(AuctionListing::template).findFirst();
+                if (wanted.isPresent() && buy(bot, house, wanted.get(), SUPPLIES_BUDGET_PERCENT, habits, now)) {
+                    return;
+                }
+            }
+        });
     }
 
     private void eat(CharacterId bot, BotHabits habits, Instant now) {

@@ -62,6 +62,7 @@ import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.job.Recipe;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.DropCondition;
@@ -1362,6 +1363,9 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.skillsOf(36)).filteredOn(JobSkill::isHarvest).allMatch(skill -> !skill.quantityGrows());
         assertThat(jobs.isTool(2, 454)).isTrue();
         assertThat(jobs.isTool(24, 454)).isFalse();
+        assertThat(jobs.toolsOf(2)).contains(454).allMatch(tool -> jobs.isTool(2, tool));
+        assertThat(jobs.recipesOf(101)).contains(new Recipe(2539, Map.of(473, 2, 476, 2)));
+        assertThat(jobs.recipesOf(6)).as("cutting trees").isEmpty();
         assertThat(jobs.skill(6)).hasValueSatisfying(skill -> assertThat(skill.jobId()).isEqualTo(2));
         assertThat(jobs.resourcesOf(6)).as("cutting an ash tree gives ash wood").containsExactly(303);
         assertThat(jobs.resourcesOf(101)).as("workshops harvest nothing").isEmpty();

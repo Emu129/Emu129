@@ -20,7 +20,9 @@ import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
@@ -31,17 +33,19 @@ import fr.emu129.temporis.common.SeasonTable;
  * lui est ouvert ; terminée, il l'a vaincu.
  *
  * @param key  où sa clé est cachée ; vide si quelqu'un la donne
- * @param clue où chercher la clé de l'étage suivant ; vide s'il n'est pas encore ouvert
  * @param chest son coffre, qui s'ouvre à qui l'a vaincu ; vide s'il n'en a pas
  */
 record TowerFloor(int number, String name, String says, FloorTrial trial, List<QuestReward.Item> reward,
-                  Optional<HiddenKey> key, String clue, Optional<FloorChest> chest) {
+                  Optional<HiddenKey> key, Optional<FloorChest> chest) {
 
     /** Réponse « Retourner à l'entrée », dans tower_dialogs.csv. */
     private static final int BACK_TO_THE_HALL = 205165;
     private static final String GIVEN_KEY = "Lazarus donne cette clé à qui a rencontré les habitants de la tour.";
     private static final String LOCKED = "Cet étage est fermé : personne n'a encore remis sa clé à Kirdor, dans le hall.";
     private static final String TOO_SOON = "Réussissez d'abord l'étage où vous êtes.";
+    /** Ce que Kirdor dit dans les vidéos, là où il n'a rien à demander. */
+    private static final String VISIT = "Ah, vous voilà ! Veillez à ne rien toucher, je vous laisse exceptionnellement "
+            + "visiter cette pièce car vous en avez obtenu la clé, mais je vous ai à l'oeil.";
     private static final int PARCHOTON = 20504;
     /**
      * Ce que reçoit celui qui trouve une clé. Les vidéos montrent 2 000, sur des serveurs de milliers de joueurs : bien trop pour
@@ -69,7 +73,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
         int number = Integer.parseInt(row.get("floor"));
         return new TowerFloor(number, row.get("name"), row.get("says"), FloorTrial.of(row),
                 pairs(row.get("reward")).map(pair -> new QuestReward.Item(pair[0], pair[1])).toList(),
-                HiddenKey.of(number), HiddenKey.of(number + 1).map(HiddenKey::clue).orElse(""), FloorChest.of(number));
+                HiddenKey.of(number), FloorChest.of(number));
     }
 
     /** Lit « 12:3,45:6 ». */
@@ -101,6 +105,18 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
                     : "Qf=%d&Qf!%d".formatted(idOf(number - 1), id())));
         }
         return offers;
+    }
+
+    /** Pose dans la salle les champions qui y attendent. */
+    void place(PluginMonsters monsters) {
+        if (trial instanceof FloorTrial.Fight fight) {
+            fight.stand().ifPresent(cell -> monsters.place(new MapPosition(room().mapId(), cell), fight.fight(number)));
+        }
+    }
+
+    /** Vrai si ses champions attendent dans la salle : y entrer suffit alors à relever le défi. */
+    boolean beginsOnArrival() {
+        return trial instanceof FloorTrial.Fight fight && fight.stand().isPresent();
     }
 
     void install(PluginWorld world, PluginSettings settings, TowerDoors doors, PluginPlayers players) {
@@ -177,12 +193,11 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
     String dialogTexts() {
         return """
                 D.q[%d] = "%s";
-                D.q[%d] = "Ah, vous voilà ! Veillez à ne rien toucher, je vous laisse exceptionnellement \
-                visiter cette pièce car vous en avez obtenu la clé, mais je vous ai à l'oeil. %s";
+                D.q[%d] = "%s";
                 D.a[%d] = "Remettre la clé de l'étage %d.";
                 D.a[%d] = "Retourner à l'étage %d.";
-                """.formatted(CHALLENGE + number, greeting(), DEFEATED + number,
-                clue, OPEN + number, number, RETURN + number,
+                """.formatted(CHALLENGE + number, greeting(), DEFEATED + number, VISIT,
+                OPEN + number, number, RETURN + number,
                 number)
                 + acceptance() + trial.dialogTexts(number) + key.map(HiddenKey::dialogTexts).orElse("")
                 + chest.map(FloorChest::dialogTexts).orElse("");
@@ -194,6 +209,9 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
     }
 
     private String greeting() {
+        if (says.isEmpty()) {
+            return VISIT;
+        }
         String announced = name.endsWith(".") ? name : name + ".";
         return trial.speaksForItself() ? says : "Étage %d : %s %s".formatted(number, announced, says);
     }

@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -43,6 +44,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -247,6 +249,11 @@ public final class FightService implements FightUseCase {
     /** Un joueur n'attaque que les monstres que lui laisse ce choix. */
     public void shieldMonstersWith(BiPredicate<CharacterId, Integer> allowed) {
         engagements.shieldMonstersWith(allowed);
+    }
+
+    /** Attaquer un groupe pour lequel {@code fights} prévoit un combat lance celui-là, et le groupe reste sur la carte. */
+    public void arrangeWith(BiFunction<Integer, MonsterGroup, Optional<ArrangedFight>> fights) {
+        engagements.arrangeWith(fights);
     }
 
     /** @param listener prévenu de celui qui rejoint un monstre qu'il ne peut pas attaquer */

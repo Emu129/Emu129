@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 
 import fr.emu129.application.port.out.FightNotification;
@@ -54,6 +55,9 @@ final class MonsterEngagements {
     private volatile BiConsumer<CharacterId, Integer> shielded = (character, monster) -> {
     };
 
+    /** Le combat que lance ce groupe, s'il n'est pas celui de ses seuls monstres. */
+    private volatile BiFunction<Integer, MonsterGroup, Optional<ArrangedFight>> arrangements = (mapId, group) -> Optional.empty();
+
     MonsterEngagements(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                        MonsterRepository monsters, FighterFactory fighterFactory, Sentries sentries,
                        MonsterAggressions aggressions, RunningFights fights, FightOpenings openings, FightFlags flags,
@@ -75,6 +79,10 @@ final class MonsterEngagements {
     /** Un joueur n'attaque que les monstres que lui laissent tous ces choix. */
     void shieldMonstersWith(BiPredicate<CharacterId, Integer> allowed) {
         mayAttack = mayAttack.and(Objects.requireNonNull(allowed, "allowed"));
+    }
+
+    void arrangeWith(BiFunction<Integer, MonsterGroup, Optional<ArrangedFight>> fights) {
+        arrangements = Objects.requireNonNull(fights, "fights");
     }
 
     /** Un joueur a rejoint un monstre qu'il ne peut pas attaquer. */
@@ -107,6 +115,10 @@ final class MonsterEngagements {
                 // Celui qu'il a rejoint, avant un autre qui se tient juste à côté.
                 .min(Comparator.comparing(group -> group.cellId() != player.cellId()))
                 .or(() -> aggressions.attackerOf(player, layout, player.cellId()));
+        Optional<ArrangedFight> arranged = target.flatMap(wanted -> arrangements.apply(player.mapId(), wanted));
+        if (arranged.isPresent()) {
+            return fightMonsters(characterId, arranged.get());
+        }
         Optional<MonsterGroup> group = target.flatMap(wanted -> populations.takeGroup(player.mapId(),
                 wanted.actorId()));
         if (group.isEmpty()) {

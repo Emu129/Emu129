@@ -1,6 +1,7 @@
-# Les dragons enfermés derrière la grille de cinq étages, libres une fois le défi relevé : vidéos (EMU129-396).
+# Les dragons enfermés derrière la grille de six étages, libres une fois le défi relevé : vidéos (EMU129-396 et 397).
 # Seul le nom de Mikhal s'y lit ; ceux des autres manquent.
 floor;name;gfx
+20;Dragon;9318
 25;Mikhal;9320
 30;Dragon;9317
 35;Dragon;9319

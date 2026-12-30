@@ -11,10 +11,16 @@ import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
 
 /** Les monstres d'un module se trouvent comme ceux de la base monde, qui garde les siens. */
 class ExtensionMonstersTest {
@@ -40,6 +46,24 @@ class ExtensionMonstersTest {
         assertThat(monsters.findMonsters(List.of(31))).isEqualTo(world.findMonsters(List.of(31)));
         assertThat(combatData.findMonsterGrades(TOTEM)).containsExactly(grade);
         assertThat(combatData.findMonsterGrades(31)).isEqualTo(worldCombat.findMonsterGrades(31));
+    }
+
+    @Test
+    void championsOfAModuleStandOnTheMapAndLaunchTheirFight() {
+        extensions.add(totem, List.of(grade));
+        ArrangedFight fight = new ArrangedFight(List.of(new SummonedMonster(TOTEM, 1)));
+        extensions.place(new MapPosition(MAP + 1, 200), fight);
+
+        assertThat(monsters.findFixedGroups(MAP + 1)).singleElement().satisfies(group -> {
+            assertThat(group.position().cellId()).isEqualTo(200);
+            assertThat(group.members()).containsExactly(new FixedMonsterGroup.Member(TOTEM, totem.levels().getFirst(),
+                    totem.levels().getFirst()));
+        });
+        MonsterGroup standing = new MonsterGroup(-1, 214, Orientation.SOUTH_EAST,
+                List.of(new MonsterGroup.Member(totem, totem.levels().getFirst())));
+        assertThat(extensions.fightOf(MAP + 1, standing)).contains(fight);
+        assertThat(extensions.fightOf(MAP, standing)).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> extensions.place(new MapPosition(MAP + 1, 201), fight));
     }
 
     @Test

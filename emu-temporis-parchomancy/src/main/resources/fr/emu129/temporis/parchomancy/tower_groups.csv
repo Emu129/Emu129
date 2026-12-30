@@ -1,0 +1,26 @@
+# Où se tiennent les champions d'un étage, dans sa salle : on les y attaque, comme dans les vidéos (EMU129-397). Ils s'y promènent.
+# Cellules relevées à l'image aux étages 5, 10, 30, 32, 35, 41 et 42 ; ailleurs, la même que dans la plupart.
+# Les étages de souvenirs (tower_scenes.csv) et l'étage 7, qui se joue seul, se lancent auprès de Kirdor ; le 6, d'Annabeth.
+floor;cell
+2;353
+5;269
+8;353
+10;283
+13;353
+15;353
+18;353
+20;353
+23;353
+24;353
+25;353
+28;353
+29;353
+30;265
+32;352
+33;353
+35;353
+38;353
+39;353
+40;353
+41;340
+42;239

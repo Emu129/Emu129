@@ -10,11 +10,13 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
 
@@ -31,6 +33,11 @@ class LostPagesTest {
         pages.install(new PluginMonsters() {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void place(MapPosition position, ArrangedFight fight) {
                 throw new UnsupportedOperationException();
             }
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -381,7 +383,8 @@ class ChallengeTowerTest {
         for (int floor = 1; floor <= LAST_FLOOR; floor++) {
             int quest = 20530 + floor;
             assertThat(world.quests).containsKey(quest);
-            if (world.watchers.containsKey(20500 + floor)) {
+            boolean championsInTheRoom = TowerFloor.readAll().get(floor - 1).beginsOnArrival();
+            if (championsInTheRoom || world.watchers.containsKey(20500 + floor)) {
                 assertThat(world.questions.get(205400 + floor).get().answers()).containsExactly(205165);
                 continue;
             }
@@ -396,8 +399,8 @@ class ChallengeTowerTest {
             }
         }
         assertThat(world.quests).doesNotContainKey(20531 + LAST_FLOOR);
-        assertThat(tower.texts("dialog")).contains("Toutes les histoires d'aventuriers")
-                .contains("mais je vous ai à l'oeil.");
+        assertThat(tower.texts("lang")).contains("Toutes les histoires d'aventuriers");
+        assertThat(tower.texts("dialog")).contains("mais je vous ai à l'oeil.");
     }
 
     @Test
@@ -480,10 +483,10 @@ class ChallengeTowerTest {
 
     @Test
     void theLastFloorIsTheFightAgainstBehef() {
-        AnswerAction.StartFight last = (AnswerAction.StartFight) world.answers.get(205642).actions().getLast();
+        ArrangedFight last = fightOf(42);
         assertThat(world.quests.get(20572).firstStep().objectives()).singleElement().satisfies(objective -> {
             assertThat(objective.type()).isEqualTo(ObjectiveType.DEFEAT_IN_ONE_FIGHT);
-            assertThat(last.fight().monsters()).singleElement()
+            assertThat(last.monsters()).singleElement()
                     .satisfies(boss -> assertThat(boss.monsterId()).isEqualTo(objective.monsterId()));
         });
     }
@@ -541,7 +544,7 @@ class ChallengeTowerTest {
                 return;
             }
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
-            assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> peopleOf(fight.fight())))
+            assertThat(fights().flatMap(ChallengeTowerTest::peopleOf))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
         });
         assertThat(TowerBosses.texts()).contains("n: \"Bouftoufou\"").contains("n: \"Bull Angry\"")
@@ -563,8 +566,7 @@ class ChallengeTowerTest {
             assertThat(scene.role().monsterId()).isEqualTo(20481);
             assertThat(scene.back()).isEqualTo(TowerRoom.ofFloor(1).entrance());
         });
-        AnswerAction.StartFight second = (AnswerAction.StartFight) world.answers.get(205602).actions().getLast();
-        assertThat(second.fight().scene()).isEmpty();
+        assertThat(fightOf(2).scene()).isEmpty();
         AnswerAction.StartFight duel = (AnswerAction.StartFight) world.answers.get(205614).actions().getLast();
         assertThat(duel.fight().allies()).isEmpty();
         assertThat(duel.fight().scene()).hasValueSatisfying(scene -> {
@@ -584,7 +586,7 @@ class ChallengeTowerTest {
 
     @Test
     void aFloorWonShowsItsChestAndFreesItsDragon() {
-        CagedDragon mikhal = CagedDragon.readAll().getFirst();
+        CagedDragon mikhal = CagedDragon.readAll().get(1);
         assertThat(mikhal.name()).isEqualTo("Mikhal");
         RecordedWorld won = new RecordedWorld();
         mikhal.install(won, player(Set.of(TowerFloor.idOf(25)), TowerFloor.idOf(26)));
@@ -613,14 +615,14 @@ class ChallengeTowerTest {
         TowerBosses.read().keySet().forEach(boss -> levels.put(boss.id(), boss.levels().getFirst()));
 
         Map.of(24, 130, 29, 150, 33, 170, 38, 180).forEach((floor, level) -> assertThat(
-                actions(AnswerAction.StartFight.class).map(fight -> fight.fight().monsters().stream()
+                fights().map(fight -> fight.monsters().stream()
                         .map(champion -> levels.getOrDefault(champion.monsterId(), 0)).toList()))
                 .as("floor " + floor).contains(List.of(level, level, level)));
     }
 
     @Test
     void aTrialMustBeWinnable() {
-        assertThatThrownBy(() -> new FloorTrial.Fight(List.of(), Optional.empty()))
+        assertThatThrownBy(() -> new FloorTrial.Fight(List.of(), Optional.empty(), OptionalInt.empty()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -667,11 +669,18 @@ class ChallengeTowerTest {
                 .containsPattern("N\\.d\\[" + npc + "] = \\{n: \"[^\"]+\", a: \\[1, 3]}"));
     }
 
-    private static PluginMonsters recorded(Map<Integer, List<MonsterLoot.Drop>> drops) {
+    private PluginMonsters recorded(Map<Integer, List<MonsterLoot.Drop>> drops) {
         return new PluginMonsters() {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
                 throw new AssertionError("unexpected " + monster);
+            }
+
+            @Override
+            public void place(MapPosition position, ArrangedFight fight) {
+                assertThat(world.maps).containsKey(position.mapId());
+                assertThat(fight.scene()).isEmpty();
+                assertThat(fight.rewarded()).isFalse();
             }
 
             @Override
@@ -769,6 +778,31 @@ class ChallengeTowerTest {
 
     private static List<QuestReward.Item> rewardsOf(Quest quest) {
         return quest.firstStep().reward().items();
+    }
+
+    /** Les combats des étages, lancés par un habitant ou par les champions de la salle. */
+    private static Stream<ArrangedFight> fights() {
+        return TowerFloor.readAll().stream().filter(floor -> floor.trial() instanceof FloorTrial.Fight)
+                .map(floor -> fightOf(floor.number()));
+    }
+
+    private static ArrangedFight fightOf(int floor) {
+        return ((FloorTrial.Fight) TowerFloor.readAll().get(floor - 1).trial()).fight(floor);
+    }
+
+    @Test
+    void whoEntersTheRoomOfItsChampionsTakesUpTheChallenge() {
+        List<Integer> started = new ArrayList<>();
+        PluginPlayers players = (PluginPlayers) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {PluginPlayers.class}, (proxy, method, arguments) -> {
+                    assertThat(method.getName()).isEqualTo("startQuest");
+                    started.add((Integer) arguments[1]);
+                    return null;
+                });
+        for (int map : List.of(20501, 20502, 20503, 20542, 7411)) {
+            tower.entered(players, new CharacterId(1), map);
+        }
+        assertThat(started).containsExactly(20532, 20572);
     }
 
     private <A extends AnswerAction> Stream<A> actions(Class<A> type) {

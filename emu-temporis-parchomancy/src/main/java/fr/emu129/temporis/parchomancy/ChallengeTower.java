@@ -71,6 +71,7 @@ final class ChallengeTower {
         items.drop(monsters, settings);
         relics.drop(monsters, settings, players);
         riddle.drop(monsters, players);
+        floors.forEach(floor -> floor.place(monsters));
         floors.forEach(floor -> floor.key().ifPresent(key -> key.drop(monsters, settings, players, doors)));
     }
 
@@ -180,6 +181,12 @@ final class ChallengeTower {
             case "end" -> new AnswerAction.EndDialog();
             default -> throw new IllegalArgumentException("Unknown dialog action: " + text);
         };
+    }
+
+    /** Qui entre dans la salle des champions a leur quête : elle compte ensuite pour toute son équipe. */
+    void entered(PluginPlayers players, CharacterId player, int map) {
+        floors.stream().filter(floor -> floor.room().mapId() == map && floor.beginsOnArrival())
+                .forEach(floor -> players.startQuest(player, floor.id()));
     }
 
     TowerProgress progress(PluginPlayers players, TowerDoors doors, CharacterId player) {

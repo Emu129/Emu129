@@ -19,6 +19,7 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.plugin.api.PluginWorld;
+import fr.emu129.temporis.common.SeasonTable;
 
 /** L'épreuve d'un étage de la Tour des défis : ce qu'il faut réussir pour qu'il soit vaincu. */
 sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, FloorTrial.Collection, FloorWalk {
@@ -102,15 +103,23 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
                     offered.stream().filter(pair -> pair[0] != Offering.KAMAS)
                             .map(pair -> new DialogPassage.RequiredItem(pair[0], pair[1], true)).toList());
         }
-        return new Fight(FloorScene.monsters(row.get("monsters")), FloorScene.of(row.get("floor")));
+        return new Fight(FloorScene.monsters(row.get("monsters")), FloorScene.of(row.get("floor")),
+                stand(row.get("floor")));
+    }
+
+    /** La cellule où se tiennent les champions de cet étage ; vide s'ils n'attendent pas dans la salle. */
+    private static OptionalInt stand(String floor) {
+        return SeasonTable.read(FloorTrial.class, "tower_groups.csv").stream().filter(row -> row.get("floor").equals(floor))
+                .mapToInt(row -> Integer.parseInt(row.get("cell"))).findFirst();
     }
 
     /**
      * Vaincre tous ces monstres dans un même combat, qui ne rapporte ni expérience ni kamas, comme dans les vidéos.
      *
      * @param scene le souvenir où il se joue ; vide s'il a lieu dans la salle
+     * @param stand où ils attendent qu'on les attaque ; vide si le combat se lance auprès de Kirdor
      */
-    record Fight(List<SummonedMonster> monsters, Optional<FloorScene> scene) implements FloorTrial {
+    record Fight(List<SummonedMonster> monsters, Optional<FloorScene> scene, OptionalInt stand) implements FloorTrial {
 
         public Fight {
             monsters = List.copyOf(monsters);
@@ -134,17 +143,28 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
 
         @Override
         public void install(PluginWorld world, Steps steps, TowerDoors doors) {
-            world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(), start(steps.floor()))));
+            if (stand.isEmpty()) {
+                world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(), start(steps.floor()))));
+            }
+        }
+
+        @Override
+        public List<Integer> choices(Steps steps, TowerDoors doors) {
+            return stand.isPresent() ? List.of(steps.leave()) : FloorTrial.super.choices(steps, doors);
         }
 
         AnswerAction start(int floor) {
-            return new AnswerAction.StartFight(new ArrangedFight(monsters, scene.map(FloorScene::allies).orElse(List.of()),
-                    scene.map(found -> found.leadingBackTo(TowerRoom.ofFloor(floor).entrance())), false));
+            return new AnswerAction.StartFight(fight(floor));
+        }
+
+        ArrangedFight fight(int floor) {
+            return new ArrangedFight(monsters, scene.map(FloorScene::allies).orElse(List.of()),
+                    scene.map(found -> found.leadingBackTo(TowerRoom.ofFloor(floor).entrance())), false);
         }
 
         @Override
         public String acceptance() {
-            return "Je relève le défi !";
+            return stand.isPresent() ? "" : "Je relève le défi !";
         }
 
         @Override

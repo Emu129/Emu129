@@ -53,6 +53,7 @@ import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -402,7 +403,9 @@ class SeveralGameServersTest {
             assertThat(carriedOn(heroic, player, 20504)).as("the first to find it").isEqualTo(parchotons + 100);
             talk(player, goTo(player, 7573, 290), 20702, 206702);
 
-            finish(player, 20532);
+            // Entrer chez les champions a suffi à commencer la quête de l'étage.
+            player.command("QUESTNEXT 20532");
+            assertThat(isFinished(player, 20532)).isTrue();
             player.client().send("BAITEM 20533", "BAITEM 384 500", "BD");
             player.readThrough("BD");
             talk(player, goTo(player, 20500, 389), 20502, 205021);
@@ -598,17 +601,22 @@ class SeveralGameServersTest {
             int floor = npcs.findSpawnsOn(map).stream().mapToInt(NpcSpawn::templateId)
                     .filter(npc -> npc > guardians && npc <= guardians + TOWER_FLOORS.size())
                     .findFirst().orElseThrow() - guardians;
-            for (AnswerAction action : npcs.findAnswer(trials + floor).map(NpcAnswer::actions).orElse(List.of())) {
-                if (action instanceof AnswerAction.StartFight fight) {
-                    fights++;
-                    int smallestGroup = floor == 7 || floor == 14 ? 1 : 4;
-                    assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
-                            assertThat(places.fits(smallestGroup, fight.fight().monsters().size()))
-                                    .as("floor " + floor).isTrue());
-                    List<Integer> champions = fight.fight().monsters().stream().map(champion -> champion.monsterId())
-                            .distinct().toList();
-                    assertThat(monsters.findMonsters(champions)).as("floor " + floor).containsOnlyKeys(champions);
-                }
+            List<List<Integer>> sides = new ArrayList<>();
+            npcs.findAnswer(trials + floor).map(NpcAnswer::actions).orElse(List.of()).stream()
+                    .filter(AnswerAction.StartFight.class::isInstance).map(AnswerAction.StartFight.class::cast)
+                    .forEach(fight -> sides.add(fight.fight().monsters().stream()
+                            .map(champion -> champion.monsterId()).toList()));
+            monsters.findFixedGroups(map).forEach(standing -> {
+                assertThat(layoutOf(map).isWalkable(standing.position().cellId())).as("floor " + floor).isTrue();
+                sides.add(standing.members().stream().map(FixedMonsterGroup.Member::monsterId).toList());
+            });
+            for (List<Integer> champions : sides) {
+                fights++;
+                int smallestGroup = floor == 7 || floor == 14 ? 1 : 4;
+                assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
+                        assertThat(places.fits(smallestGroup, champions.size())).as("floor " + floor).isTrue());
+                List<Integer> kinds = champions.stream().distinct().toList();
+                assertThat(monsters.findMonsters(kinds)).as("floor " + floor).containsOnlyKeys(kinds);
             }
         }
         assertThat(fights).isEqualTo(32);

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.MapContents;
@@ -20,10 +21,17 @@ public final class DescribeMapService implements DescribeMapUseCase {
     /** Prévenus de chaque carte chargée par un joueur (objectifs de quête « découvrir la carte »). */
     private final List<BiConsumer<CharacterId, Integer>> listeners = new CopyOnWriteArrayList<>();
 
+    private volatile BiPredicate<Integer, CharacterId> veil = (npcTemplateId, player) -> false;
+
     public DescribeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
+    }
+
+    /** Ne montre plus à un joueur les PNJ dont le modèle lui est caché. */
+    public void hideNpcsWith(BiPredicate<Integer, CharacterId> hidden) {
+        veil = Objects.requireNonNull(hidden, "hidden");
     }
 
     /** Appelle listener à chaque fois qu'un joueur a chargé une carte, avec son numéro. */
@@ -40,7 +48,13 @@ public final class DescribeMapService implements DescribeMapUseCase {
                         presence.playersOn(player.mapId()).stream().map(actor ->
                                 actor.character().id().equals(characterId) ? actor.seenByHimself() : actor.toActor())
                                 .toList(),
-                        maps.findById(player.mapId()).map(populations::of).orElse(MapPopulation.EMPTY)))
+                        maps.findById(player.mapId()).map(populations::of)
+                                .map(population -> seenBy(characterId, population)).orElse(MapPopulation.EMPTY)))
                 .orElse(MapContents.NOTHING);
+    }
+
+    private MapPopulation seenBy(CharacterId player, MapPopulation population) {
+        return new MapPopulation(population.npcs().stream()
+                .filter(npc -> !veil.test(npc.template().id(), player)).toList(), population.monsterGroups());
     }
 }

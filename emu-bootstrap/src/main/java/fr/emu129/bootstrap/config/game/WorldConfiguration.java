@@ -129,8 +129,11 @@ class WorldConfiguration {
     }
 
     @Bean
-    DescribeMapService describeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations) {
-        return new DescribeMapService(presence, maps, populations);
+    DescribeMapService describeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                                          ExtensionWorld extensions) {
+        DescribeMapService service = new DescribeMapService(presence, maps, populations);
+        service.hideNpcsWith(extensions::hidesNpc);
+        return service;
     }
 
     @Bean

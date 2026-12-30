@@ -177,6 +177,10 @@ class GameServicesTest {
         assertThat(contents.population().npcs()).singleElement().extracting(Npc::cellId).isEqualTo(200);
         assertThat(contents.population().monsterGroups()).hasSize(2);
         assertThat(describeMap.describeMapOf(visitor.id())).isEqualTo(contents);
+
+        describeMap.hideNpcsWith((npc, player) -> npc == 100 && player.equals(visitor.id()));
+        assertThat(describeMap.describeMapOf(visitor.id()).population().npcs()).isEmpty();
+        assertThat(describeMap.describeMapOf(visitor.id()).population().monsterGroups()).hasSize(2);
     }
 
     @Test

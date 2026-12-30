@@ -16,6 +16,7 @@ import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
@@ -66,11 +67,12 @@ record FloorChest(int floor, int cell, List<QuestReward.Item> loot) {
     }
 
     /** @param floorQuest la quête de l'étage, qu'il faut avoir finie */
-    void install(PluginWorld world, int floorQuest) {
+    void install(PluginWorld world, PluginPlayers players, int floorQuest) {
         int npc = CHESTS + floor;
         world.addNpc(TowerInhabitant.of(Map.of("id", String.valueOf(npc), "name", "Coffre", "gfx", String.valueOf(GFX),
                 "colors", "", "artwork", "", "question", String.valueOf(CLOSED + floor))));
         world.placeNpc(new NpcSpawn(npc, new MapPosition(TowerRoom.ofFloor(floor).mapId(), cell), Orientation.SOUTH_EAST));
+        world.veilNpc(npc, player -> !players.finishedQuests(player).contains(floorQuest));
         world.addQuestion(new NpcQuestion(CLOSED + floor, List.of(), List.of(LEAVE), Map.of(), List.of(
                 new NpcQuestion.Redirect(ItemConditions.parse("Qf=" + quest()), EMPTY),
                 new NpcQuestion.Redirect(ItemConditions.parse("Qf=" + floorQuest), READY + floor))));

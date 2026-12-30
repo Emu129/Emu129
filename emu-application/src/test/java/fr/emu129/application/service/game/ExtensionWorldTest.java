@@ -201,6 +201,15 @@ class ExtensionWorldTest {
     }
 
     @Test
+    void anNpcIsHiddenFromThoseItsVeilNames() {
+        extensions.veilNpc(20500, player -> player.value() == 1);
+
+        assertThat(extensions.hidesNpc(20500, new CharacterId(1))).isTrue();
+        assertThat(extensions.hidesNpc(20500, new CharacterId(2))).isFalse();
+        assertThat(extensions.hidesNpc(20501, new CharacterId(1))).isFalse();
+    }
+
+    @Test
     void aMapOfTheModuleTakesThePlaceOfThatOfTheWorld() {
         GameMap lake = new GameMap(3573, "0706131721", "6a", 15, 17, new MapCoordinates(-6, -40, 38), "");
         GameMap redrawn = new GameMap(3573, "2612290000", "", 15, 17, new MapCoordinates(-6, -40, 38), "");

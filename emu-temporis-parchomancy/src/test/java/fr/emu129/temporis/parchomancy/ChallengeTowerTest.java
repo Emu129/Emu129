@@ -58,6 +58,7 @@ import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.NpcVeil;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.scene.TouchWatcher;
@@ -126,7 +127,7 @@ class ChallengeTowerTest {
 
     @Test
     void everyDialogLeadsSomewhere() {
-        assertThat(world.npcs.values()).allSatisfy(npc -> assertThat(world.questions)
+        assertThat(world.npcs.values()).filteredOn(NpcTemplate::talks).allSatisfy(npc -> assertThat(world.questions)
                 .containsKey(npc.greetingQuestionId()));
         assertThat(world.questions.values()).extracting(Supplier::get).allSatisfy(question -> {
             assertThat(world.answers).containsKeys(question.answers().toArray(Integer[]::new));
@@ -582,6 +583,19 @@ class ChallengeTowerTest {
     }
 
     @Test
+    void aFloorWonShowsItsChestAndFreesItsDragon() {
+        CagedDragon mikhal = CagedDragon.readAll().getFirst();
+        assertThat(mikhal.name()).isEqualTo("Mikhal");
+        RecordedWorld won = new RecordedWorld();
+        mikhal.install(won, player(Set.of(TowerFloor.idOf(25)), TowerFloor.idOf(26)));
+        CharacterId someone = new CharacterId(1);
+
+        assertThat(won.veils.get(mikhal.id()).hidesFrom(someone)).isTrue();
+        assertThat(world.veils.get(mikhal.id()).hidesFrom(someone)).isFalse();
+        assertThat(world.veils.get(20752).hidesFrom(someone)).isTrue();
+    }
+
+    @Test
     void theOfficialMonstersKeepTheirResistancesAndColors() {
         Map<String, Resistances> resistances = new HashMap<>();
         TowerBosses.read().forEach((boss, grades) -> resistances.put(boss.name(), grades.getFirst().resistances()));
@@ -810,6 +824,7 @@ class ChallengeTowerTest {
         private final Map<MapPosition, ExitGuard> guards = new HashMap<>();
         private final Map<Integer, AddedMap> maps = new HashMap<>();
         private final Map<Integer, StepWatcher> watchers = new HashMap<>();
+        private final Map<Integer, NpcVeil> veils = new HashMap<>();
         private final Map<MapPosition, TouchWatcher> touches = new HashMap<>();
 
         @Override
@@ -881,6 +896,11 @@ class ChallengeTowerTest {
         @Override
         public void watchTouch(MapPosition object, TouchWatcher watcher) {
             assertThat(touches.put(object, watcher)).isNull();
+        }
+
+        @Override
+        public void veilNpc(int npcTemplateId, NpcVeil veil) {
+            assertThat(veils.put(npcTemplateId, veil)).isNull();
         }
 
         @Override

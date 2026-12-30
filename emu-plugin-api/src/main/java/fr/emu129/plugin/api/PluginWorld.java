@@ -15,6 +15,7 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.NpcVeil;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.scene.TouchWatcher;
@@ -69,6 +70,9 @@ public interface PluginWorld {
      * client sait toucher, et sa cellule le permettre.
      */
     void watchTouch(MapPosition object, TouchWatcher watcher);
+
+    /** Cache les PNJ de ce modèle aux joueurs que {@code veil} désigne, dès leur prochaine arrivée ou fin de combat. */
+    void veilNpc(int npcTemplateId, NpcVeil veil);
 
     /** Ajoute une carte, ou redessine celle du jeu qui porte ce numéro. */
     void addMap(AddedMap map);

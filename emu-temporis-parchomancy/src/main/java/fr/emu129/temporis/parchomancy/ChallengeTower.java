@@ -52,6 +52,7 @@ final class ChallengeTower {
     private final RelicTrade relics = RelicTrade.read();
     private final List<TieredQuest> quests = TieredQuest.readAll();
     private final List<PortalChest> portalChests = PortalChest.readAll();
+    private final List<CagedDragon> dragons = CagedDragon.readAll();
     private final LeverRiddle riddle = LeverRiddle.read();
     private final List<Map<String, String>> npcs = SeasonTable.read(ChallengeTower.class, "tower_npcs.csv");
     private final List<Map<String, String>> dialogs = SeasonTable.read(ChallengeTower.class, "tower_dialogs.csv");
@@ -112,6 +113,7 @@ final class ChallengeTower {
         relics.install(world);
         PortalChest.installAnswers(world);
         portalChests.forEach(chest -> chest.install(world));
+        dragons.forEach(dragon -> dragon.install(world, players));
         FloorChest.installAnswers(world);
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
@@ -192,7 +194,8 @@ final class ChallengeTower {
             case "npc" -> npcs.stream().filter(row -> !row.get("gfx").isEmpty())
                     .map(row -> "N.d[%s] = {n: \"%s\", a: [%s]};%n".formatted(row.get("id"), row.get("name"),
                             row.get("actions")))
-                    .collect(Collectors.joining()) + chests(PortalChest::npcTexts) + each(TowerFloor::npcTexts);
+                    .collect(Collectors.joining()) + chests(PortalChest::npcTexts)
+                    + dragons.stream().map(CagedDragon::npcTexts).collect(Collectors.joining()) + each(TowerFloor::npcTexts);
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
                     .collect(Collectors.joining()) + PortalChest.sharedTexts() + chests(PortalChest::dialogTexts)

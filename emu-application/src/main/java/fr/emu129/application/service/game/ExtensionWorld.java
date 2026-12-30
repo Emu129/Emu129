@@ -17,6 +17,7 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSet;
@@ -36,6 +37,7 @@ import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.NpcVeil;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.scene.TouchWatcher;
@@ -64,6 +66,7 @@ public final class ExtensionWorld {
     private final Map<MapPosition, ExitGuard> guards = new ConcurrentHashMap<>();
     private final Map<Integer, StepWatcher> watchers = new ConcurrentHashMap<>();
     private final Map<MapPosition, TouchWatcher> touches = new ConcurrentHashMap<>();
+    private final Map<Integer, NpcVeil> veils = new ConcurrentHashMap<>();
     private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
 
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
@@ -134,6 +137,16 @@ public final class ExtensionWorld {
     /** Qui suit ceux qui touchent cet objet du décor. */
     public Optional<TouchWatcher> touchWatcherOf(MapPosition object) {
         return Optional.ofNullable(touches.get(object));
+    }
+
+    /** Cache les PNJ de ce modèle à ceux que le voile désigne. */
+    public void veilNpc(int templateId, NpcVeil veil) {
+        add(veils, templateId, veil, "Veil of NPC");
+    }
+
+    public boolean hidesNpc(int templateId, CharacterId player) {
+        NpcVeil veil = veils.get(templateId);
+        return veil != null && veil.hidesFrom(player);
     }
 
     Optional<ExitGuard> guardOf(MapPosition location) {

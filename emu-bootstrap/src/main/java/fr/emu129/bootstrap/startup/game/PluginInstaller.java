@@ -45,6 +45,7 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.NpcVeil;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.scene.TouchWatcher;
@@ -253,6 +254,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void watchTouch(MapPosition object, TouchWatcher watcher) {
                 extensionWorld.watchTouch(object, watcher);
+            }
+
+            @Override
+            public void veilNpc(int npcTemplateId, NpcVeil veil) {
+                extensionWorld.veilNpc(npcTemplateId, veil);
             }
 
             @Override

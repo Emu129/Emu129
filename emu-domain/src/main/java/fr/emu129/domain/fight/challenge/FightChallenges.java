@@ -23,7 +23,6 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.SpellCasting.Event;
-import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
@@ -62,7 +61,8 @@ public final class FightChallenges {
     /** Tours commencés par chaque allié depuis qu'il a perdu de la vie. */
     private final Map<Long, Integer> contaminated = new HashMap<>();
     private Element element;
-    private Long focused;
+    /** Adversaires attaqués et pas encore achevés. */
+    private final Set<Long> engaged = new HashSet<>();
     /** Numéro de chaque challenge dans le client, quand ce n'est pas celui de son type. */
     private final Map<ChallengeType, Integer> numbers = new EnumMap<>(ChallengeType.class);
     /** Le gardien de donjon, seule cible possible des challenges de succès ; vide pour les autres challenges. */
@@ -82,8 +82,8 @@ public final class FightChallenges {
     }
 
     /**
-     * Tire les challenges d'un combat qui commence : parmi ceux qui ont un sens pour ces équipes, et compatibles
-     * entre eux.
+     * Tire les challenges d'un combat qui commence : parmi ceux que ces équipes peuvent réussir comme rater, et
+     * compatibles entre eux.
      *
      * @param count nombre de challenges voulus (1, 2 en donjon) ; moins si trop peu conviennent
      */
@@ -93,10 +93,11 @@ public final class FightChallenges {
         List<Fighter> allies = allies(fight);
         boolean bothSexes = allies.stream().map(FightChallenges::gender).flatMap(Optional::stream)
                 .distinct().count() > 1;
-        Set<Integer> knownSpells = new HashSet<>();
-        allies.forEach(ally -> knownSpells.addAll(ally.spells().keySet()));
-        ChallengeType.Teams teams = new ChallengeType.Teams(allies.size(), enemies(fight).size(), bothSexes,
-                hasMule(allies), knownSpells);
+        Set<Integer> castableSpells = new HashSet<>();
+        allies.forEach(ally -> TeamAbilities.castable(ally).forEach(level -> castableSpells.add(level.spellId())));
+        ChallengeType.Teams teams = new ChallengeType.Teams(allies.stream().map(Fighter::level).toList(),
+                enemies(fight).stream().map(Fighter::level).toList(), bothSexes, hasMule(allies), castableSpells,
+                TeamAbilities.of(fight, allies));
         List<ChallengeType> candidates = new ArrayList<>();
         for (ChallengeType type : ChallengeType.values()) {
             if (type.fits(teams)) {
@@ -293,12 +294,10 @@ public final class FightChallenges {
                 fail(ChallengeType.STUBBORN, updates);
             }
         }
-        List<EffectKind> kinds = (kind == SpellCasting.Kind.CRITICAL_HIT && !level.criticalEffects().isEmpty()
-                ? level.criticalEffects() : level.effects()).stream()
-                .map(SpellEffect::effectId).map(EffectKind::of).flatMap(Optional::stream).toList();
-        boolean heals = kinds.stream().anyMatch(effect -> effect instanceof EffectKind.Heal
-                || effect instanceof EffectKind.FixedHeal || effect instanceof EffectKind.GiveLife);
-        if (heals) {
+        List<SpellEffect> effects = kind == SpellCasting.Kind.CRITICAL_HIT && !level.criticalEffects().isEmpty()
+                ? level.criticalEffects() : level.effects();
+        List<EffectKind> kinds = effects.stream().map(TeamAbilities::kindOf).flatMap(Optional::stream).toList();
+        if (kinds.stream().anyMatch(TeamAbilities::heals)) {
             for (Event event : events) {
                 if (event instanceof Event.LifeChanged changed && changed.delta() > 0) {
                     fail(ChallengeType.INCURABLE, updates);
@@ -325,22 +324,14 @@ public final class FightChallenges {
             }
         }
         if (!touchedEnemies.isEmpty()) {
-            for (EffectKind effect : kinds) {
-                if (effect instanceof EffectKind.RemovePoints remove) {
-                    fail(remove.actionPoints() ? ChallengeType.RUNNING_TIME : ChallengeType.MOVE_ALONG, updates);
-                } else if (effect instanceof EffectKind.StealPoints steal) {
-                    fail(steal.actionPoints() ? ChallengeType.RUNNING_TIME : ChallengeType.MOVE_ALONG, updates);
-                } else if (effect instanceof EffectKind.Modify modify && modify.statistic() == Statistic.RANGE
-                        && modify.sign() < 0) {
-                    fail(ChallengeType.OUT_OF_SIGHT, updates);
-                }
-            }
+            effects.stream().map(TeamAbilities::removal).flatMap(Optional::stream)
+                    .forEach(removal -> fail(forbidding(removal), updates));
         }
         if (hurtEnemies.isEmpty()) {
             return;
         }
         for (EffectKind effect : kinds) {
-            elementOf(effect).ifPresent(used -> {
+            TeamAbilities.elementOf(effect).ifPresent(used -> {
                 if (element == null) {
                     element = used;
                 } else if (element != used) {
@@ -348,13 +339,7 @@ public final class FightChallenges {
                 }
             });
         }
-        if (focused != null && fight.fighter(focused).map(Fighter::alive).orElse(false)
-                && hurtEnemies.stream().anyMatch(hurt -> hurt.longValue() != focused)) {
-            fail(ChallengeType.FOCUS, updates);
-        }
-        if (focused == null || !hurtEnemies.contains(focused)) {
-            focused = hurtEnemies.iterator().next();
-        }
+        engage(fight, hurtEnemies, updates);
         for (ChallengeType concentrated : List.of(ChallengeType.ELITIST, ChallengeType.UNPREDICTABLE)) {
             Tracked state = tracked.get(concentrated);
             if (state != null && state.target != null
@@ -370,6 +355,32 @@ public final class FightChallenges {
                 fail(ChallengeType.EACH_HIS_OWN_MONSTER, updates);
             }
         }
+    }
+
+    private static ChallengeType forbidding(Ability removal) {
+        return switch (removal) {
+            case REMOVE_ACTION_POINTS -> ChallengeType.RUNNING_TIME;
+            case REMOVE_MOVEMENT_POINTS -> ChallengeType.MOVE_ALONG;
+            case REMOVE_RANGE -> ChallengeType.OUT_OF_SIGHT;
+            default -> throw new IllegalArgumentException("Not a removal: " + removal);
+        };
+    }
+
+    /**
+     * Focus : un adversaire attaqué doit être achevé avant qu'un autre le soit. Un coup qui en achève un et en blesse
+     * un autre est permis, le blessé est alors celui à achever ; un coup qui en laisse deux debout ne l'est pas.
+     */
+    private void engage(Fight fight, Set<Long> hurtEnemies, List<ChallengeUpdate> updates) {
+        engaged.removeIf(id -> !standing(fight, id));
+        boolean another = !engaged.isEmpty() && !engaged.containsAll(hurtEnemies);
+        hurtEnemies.stream().filter(id -> standing(fight, id)).forEach(engaged::add);
+        if (another || engaged.size() > 1) {
+            fail(ChallengeType.FOCUS, updates);
+        }
+    }
+
+    private static boolean standing(Fight fight, long fighterId) {
+        return fight.fighter(fighterId).filter(Fighter::alive).isPresent();
     }
 
     /**
@@ -506,9 +517,6 @@ public final class FightChallenges {
                 }
             }
         }
-        if (focused != null && focused == dead.id()) {
-            focused = null;
-        }
         long killer = ownerOf(fight, actorId);
         Optional<Fighter> killerFighter = fight.fighter(killer).filter(found -> isAlly(fight, found));
         if (killerFighter.isEmpty()) {
@@ -643,15 +651,6 @@ public final class FightChallenges {
     private static Optional<Gender> gender(Fighter fighter) {
         return fighter.combatant() instanceof Combatant.Player player
                 ? Optional.of(player.character().gender()) : Optional.empty();
-    }
-
-    private static Optional<Element> elementOf(EffectKind effect) {
-        return switch (effect) {
-            case EffectKind.Damage damage -> Optional.of(damage.element());
-            case EffectKind.LifeSteal steal -> Optional.of(steal.element());
-            case EffectKind.CasterLifeDamage damage -> Optional.of(damage.element());
-            default -> Optional.empty();
-        };
     }
 
     /** Le combattant que l'effet touche, s'il y en a un seul. */

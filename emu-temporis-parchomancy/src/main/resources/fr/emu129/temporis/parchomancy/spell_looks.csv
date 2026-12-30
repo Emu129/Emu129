@@ -204,3 +204,38 @@ spell;like;sprite;sprite_infos;description
 20498;;-1;0,0,0;Donne des PM à un allié.
 20258;185;-1;0,0,0;Un cristal chargé par la brise de la tour. Près de lui, le lanceur et ses alliés frappent bien plus fort.
 20499;;-1;0,0,0;Passif : augmente la puissance de ceux qui se tiennent près du cristal.
+20259;103;603;10,1,1;Un coup reçu peut rendre de la vie, ou faire deux fois plus mal.
+20260;728;0;0,2,1;Soigne un allié au contact et le protège.
+20261;105;807;51,1,1;Le lanceur allonge le pas et gagne des PM.
+20262;21;201;11,1,1;Une griffe spectrale : dommages Eau.
+20263;73;409;0,1,1;Pose un piège qui repousse tous ceux qui sont dans la zone.
+20264;81;503;11,1,1;Fait perdre des PA à la cible.
+20265;121;702;11,1,1;Soigne un allié.
+20266;14;109;10,1,1;Une traînée de feu et de givre : dommages Feu et Eau en ligne.
+20267;7;802;11,1,1;Protège le lanceur et les alliés à son contact.
+20268;460;102;11,1,1;Retire les envoûtements de la cible.
+20269;151;804;21,0,1;Un jet d'eau jaillit et repousse tout ce qui l'entoure.
+20270;34;1100;11,1,1;Attention, la bête est capricieuse et griffe.
+20271;34;1100;11,1,1;Appelle un Chaferfu.
+20272;34;1100;11,1,1;Appelle un Serpentin.
+20273;34;1100;11,1,1;Appelle un Tofu, vif et fragile.
+20274;34;1100;11,1,1;Appelle un esprit de la terre, du feu, de l'eau ou de l'air, au hasard.
+20275;74;1100;10,1,1;Appelle un double du lanceur.
+20276;40;1100;10,1,1;Appelle un Craqueleur.
+20277;40;1100;10,1,1;Appelle un Crocodaille.
+20278;40;1100;10,1,1;Appelle un Tronknyde.
+20279;34;1100;11,1,1;Appelle une Arakne au combat.
+20280;187;1100;10,1,1;Appelle la poupée Surpuissante, qui retire des PM.
+20281;74;1100;10,1,1;Appelle une épée qui se bat seule, au contact.
+20282;434;1052;51,1,1;Attire la cible en ligne droite.
+20283;42;301;10,1,1;Augmente la chance de la cible.
+20284;449;1055;0,1,0;Échange sa place avec la cible, au contact.
+20285;109;611;31,1,1;Dommages Eau ou Air, au hasard.
+20286;158;810;51,1,1;Un coup au contact : dommages Terre pour peu de PA.
+20287;;-1;0,0,0;Le souffle du piège répulsif.
+20500;;-1;0,0,0;Un coup de griffe : dommages Feu.
+20501;;-1;0,0,0;Un éclat : dommages Terre.
+20502;;-1;0,0,0;Un éclat : dommages Feu.
+20503;;-1;0,0,0;Un éclat : dommages Eau.
+20504;;-1;0,0,0;Un éclat : dommages Air.
+20505;;-1;0,0,0;La lame tranche seule : dommages Neutre.

@@ -9,10 +9,10 @@
 # aux sorts classiques de 20203 : toutes les classes les apprennent.
 # Les autres colonnes se lisent comme celles de class_spells.csv. Les effets sont dans spell_effects.csv.
 id;name;rarity;rarity_from;level;element;classic_spell;effects_from;origin;ap;min_range;max_range;cooldown;per_turn;per_target;critical_rate;sight;boostable;cell
-20200;Lancer de pièce;common;invented;3;fire;51;classic;page;2;0;11/12/12;;;3;50;yes;yes;
-20201;Mot Interdit;common;invented;3;water;125;found;page;5/4/3;1;4;;;;50;yes;yes;
-20202;Attaque naturelle;common;invented;3;air;3;classic;page;4/4/3;1;6/7/8;;;;50;yes;yes;
-20203;Poing boueux;common;invented;3;earth;687;classic;page;4/3/3;1;1;;;;40;yes;yes;
+20200;Lancer de Pièces;common;capture;6;fire;51;classic;page;2;0;11/12/12;;;3;50;yes;yes;
+20201;Mot Interdit;common;deduced;6;water;125;found;page;5/4/3;1;4;;;;50;yes;yes;
+20202;Attaque Naturelle;common;capture;6;air;3;classic;page;4/4/3;1;6/7/8;;;;50;yes;yes;
+20203;Poing Boueux;common;capture;6;earth;687;classic;page;4/3/3;1;1;;;;40;yes;yes;
 20204;Ronce;common;official;9;air;183;official;page;5/4/3;1;7/8/8;;;2;50/45/40;yes;yes;
 20205;Aiguille;common;invented;9;earth;83;classic;page;5/4/4;1;7/7/8;;;;45/40/40;yes;yes;
 20206;Tir puissant;common;invented;10;boost;166;classic;page;3;0;4/5/6;6;;;40;yes;yes;
@@ -27,7 +27,7 @@ id;name;rarity;rarity_from;level;element;classic_spell;effects_from;origin;ap;mi
 20215;Frappe du Craqueleur;rare;invented;45;earth;36;classic;page;5/5/4;1;1;;;;50;yes;no;line
 20216;Flasque Explosive;rare;invented;60;fire;702;classic;page;3/2/2;2;4/4/5;;1;;50;yes;yes;line
 20217;Ronce Agressive;rare;invented;60;water;194;classic;page;6/5/4;1;5/6/7;;;1;50/45/45;yes;yes;line
-20218;Vokator;rare;invented;60;boost;;found;page;3;0;0;5;;;;;;
+20218;Vokator;rare;capture;60;multi;;found;page;3;0;0;5;;;;;;
 20219;Souffle du Dragon;epic;official;70;fire;9;official;page;5/4/4;1;3/4/5;;1;;50;yes;no;line
 20220;Glyphe Noyé;epic;invented;70;water;10;classic;page;3;1;4/4/5;3/3/2;;;;no;no;free_line
 20221;Tempête de puissance;epic;official;80;air;156;official;page;3;3;4/4/5;;;3;50/50/45;yes;no;
@@ -48,7 +48,7 @@ id;name;rarity;rarity_from;level;element;classic_spell;effects_from;origin;ap;mi
 20236;Armure en fusion;common;official;10;boost;;official;page;4/4/3;0;3/3/4;3;;;;yes;no;
 20237;Armure gelée;common;official;10;boost;;official;page;4/4/3;0;3/3/4;3;;;50;yes;no;
 20238;Armure éthérée;common;capture;10;boost;;deduced;page;4/4/3;0;3/3/4;3;;;50;yes;no;
-20239;Baroud d'honneur;common;capture;10;boost;;invented;page;2;0;0;5;;;;yes;no;
+20239;Baroud d'honneur;common;capture;10;boost;;capture;page;4;0;0;3;;;;yes;no;
 20240;Mot de Frayeur;common;capture;10;boost;128;classic;page;2/2/1;1;3/4/5;;;3;;yes;no;line
 20241;Ronce Apaisante;common;capture;10;boost;192;classic;page;2;1;7/8/8;5/4/4;1;;50;yes;yes;line
 20242;Héroïsme;common;capture;36;boost;155;classic;page;4/4/3;0;1;5;;;45;no;no;line
@@ -66,3 +66,33 @@ id;name;rarity;rarity_from;level;element;classic_spell;effects_from;origin;ap;mi
 20257;Pelle Massacrante;epic;official;80;earth;58;official;page;5;1;6/6/7;;;1;50;yes;yes;
 # Le sort caché derrière les dix leviers (EMU129-395) : valeurs relevées dans la vidéo de l'énigme.
 20258;Crystal énergétique;legendary;capture;110;boost;;capture;secret;5;1;2;8;;;;yes;yes;free
+# Vus dans la collection officielle (EMU129-382) : noms, raretés, niveaux, types. Niveaux d'Avant Garde, de Geyser et de
+# Dissipation : le premier est vu, les deux autres sont inventés. Les effets sont ceux du sort classique du même nom, s'il y en a un.
+20259;Chance d'Ecaflip;common;capture;10;boost;103;classic;page;2;0;4/5/6;7/6/5;;;50;yes;yes;
+20260;Dévotion;common;capture;10;boost;728;deduced;page;2;1;1;4;;1;50;yes;no;
+20261;Grande Foulée;common;capture;10;boost;;invented;page;3/3/2;0;0;5/5/4;;;;yes;no;
+20262;Griffe Spectrale;common;capture;6;water;21;classic;page;4;1;6/7/7;;;;50;yes;yes;
+20263;Piège répulsif;common;capture;30;boost;73;classic;page;3;1;5/6/7;3/2/1;;;;no;yes;free
+20264;Ralentissement;common;capture;20;boost;81;classic;page;1;3;7/8/9;;4;1;;yes;yes;
+20265;Soins Mineurs;common;capture;6;heal;;capture;page;4/4/3;0;4/5/6;;;;40;yes;no;
+20266;Trainée de Givrefeu;rare;capture;25;multi;;invented;page;4;1;3/4/5;;2;;50;yes;no;line
+20267;Avant Garde;common;capture;10;boost;;invented;page;3/3/2;0;0;4;;;;yes;no;
+20268;Dissipation;rare;capture;40;boost;;invented;page;4/4/3;1;3/4/5;5/4/3;;;;yes;no;
+20269;Geyser;rare;capture;30;boost;;invented;page;3;1;4/5/6;2;;;;no;yes;
+20270;Cendrito;common;capture;1;summon;;capture;page;4;1;1;4;;;;yes;no;free
+20271;Invocation de Chaferfu;common;capture;1;summon;373;classic;unknown;6/6/4;2;2;10/8/6;1;;;no;no;free
+20272;Invocation de Serpentin;common;capture;6;summon;;deduced;page;4;1;1;4;;;;yes;no;free
+20273;Invocation de Tofu;common;capture;9;summon;34;classic;page;5/5/4;1;1;2/1/0;;;;yes;no;free
+20274;Quatus Elementum;common;capture;13;summon;1942;deduced;page;4;1;1;4;;;;yes;no;free
+20275;Double;rare;capture;25;summon;74;classic;page;5/4/2;1;1;9/8/6;;;;yes;no;free
+20276;Invocation de Craqueleur;rare;capture;80;summon;40;classic;page;6/6/5;1;1/1/2;7/6/4;;;;yes;no;free
+20277;Invocation de Crocodaille;rare;capture;45;summon;465;classic;page;4;1;5;3;;;;yes;no;free
+20278;Ramage élémentaire;rare;capture;60;summon;463;deduced;page;4;1;1;6/5/5;1;;;yes;no;free
+20279;Invocation d'Arakne;epic;capture;1;summon;370;classic;unknown;6/6/5;1;1;8/7/6;;;;yes;no;free
+20280;La Surpuissante;epic;capture;90;summon;187;classic;page;5/5/3;1;1;7/6/5;1;;;yes;no;free
+20281;Épée Vorpale;epic;capture;70;summon;;invented;page;5/5/4;1;2;6/5/4;;;;yes;no;free
+20282;Attirance;common;capture;10;boost;434;classic;page;3;2;12/13/14;;;1;;yes;yes;line
+20283;Chance;common;capture;20;boost;42;classic;page;4/3/2;0;1;6;;;50;no;no;
+20284;Détour;common;capture;20;boost;449;classic;page;2/2/1;1;1;;4/5/6;;;yes;no;
+20285;Bluff;common;deduced;13;multi;109;classic;page;4/4/3;1;4;;;;50;yes;no;
+20286;Concentration;common;deduced;80;earth;158;classic;page;2;1;1;;;3;45;yes;no;line

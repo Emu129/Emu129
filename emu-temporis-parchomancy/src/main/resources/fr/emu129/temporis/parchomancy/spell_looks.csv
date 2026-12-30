@@ -193,3 +193,12 @@ spell;like;sprite;sprite_infos;description
 20487;;-1;0,0,0;Behef prend la place de sa cible, et la cible prend la sienne.
 20488;;-1;0,0,0;Au contact : dommages Neutre, et la cible perd 2 PA.
 20489;;-1;0,0,0;Le portail s'ouvre, et une marionnette en sort.
+20490;;-1;0,0,0;Un coup de dents : vole de la vie en Terre, au contact.
+20491;;-1;0,0,0;Un jet d'Eau en ligne, qui aveugle : la cible perd de la portée.
+20492;;-1;0,0,0;Un allié renvoie une partie des dommages. Combien ? Au hasard.
+20493;;-1;0,0,0;La cible devient fragile dans tous les éléments, mais frappe plus fort.
+20494;;-1;0,0,0;Une baffe en ligne : dommages Neutre, et un PM volé.
+20495;;-1;0,0,0;Les alliés tout proches frappent plus fort.
+20496;;-1;0,0,0;Un coup de corne Eau, au contact, qui prend aussi des PA.
+20497;;-1;0,0,0;Pousse la cible en ligne, avec des dommages Air.
+20498;;-1;0,0,0;Donne des PM à un allié.

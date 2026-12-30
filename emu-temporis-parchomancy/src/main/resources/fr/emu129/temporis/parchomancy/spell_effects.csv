@@ -378,3 +378,22 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20489;181;1191;5;;;;0;20;;anyone
 20489;181;1190;5;;;;0;20;;anyone
 20489;181;1189;5;;;;0;20;;anyone
+# Les Boufmouths de l'étage 6 (EMU129-394) : valeurs officielles
+20490;92;41;50;51;100;;0;;;enemies
+20491;96;36;45;46;55;;0;;;enemies
+20491;320;2;;4;;;2;;;enemies
+20492;107;1;50;70;;;2;;;allies
+20493;112;50;;60;;;1;;;enemies
+20493;215;50;;60;;;1;;;enemies
+20493;216;50;;60;;;1;;;enemies
+20493;217;50;;60;;;1;;;enemies
+20493;218;50;;60;;;1;;;enemies
+20493;219;50;;60;;;1;;;enemies
+20494;100;41;50;51;60;;0;;;enemies
+20494;77;1;;2;;;0;;;enemies
+20495;112;51;60;61;70;;2;;C2;allies
+20496;96;61;70;71;80;;0;;;enemies
+20496;101;2;;4;;;0;;;enemies
+20497;98;41;50;51;60;;0;;;enemies
+20497;5;4;;;;;0;;;enemies
+20498;128;3;;6;;;2;;;allies

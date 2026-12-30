@@ -28,16 +28,18 @@ class DutyFreeAccessTest {
 
     private static final int ASTRUB = 7411;
     private static final int SHOP = 10117;
+    private static final int KEPT = 10114;
     private static final int UNKNOWN = 1;
     private static final MapPosition STATUE = new MapPosition(10295, 300);
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
-    private final DutyFreeAccess closed = new DutyFreeAccess(false, maps);
+    private final DutyFreeAccess closed = new DutyFreeAccess(false, maps, map -> map == KEPT);
 
     DutyFreeAccessTest() {
-        maps.saveAll(List.of(map(ASTRUB), map(SHOP)));
+        maps.saveAll(List.of(map(ASTRUB), map(SHOP), map(KEPT)));
         maps.place(ASTRUB, "Cité d'Astrub", "Astrub", "Continent Amaknien");
+        maps.place(KEPT, "Zone Duty Free", "Duty Free", "Duty Free");
         maps.place(SHOP, "Zone Duty Free", "Duty Free", "Duty Free");
     }
 
@@ -48,9 +50,10 @@ class DutyFreeAccessTest {
     @Test
     void onlyTheMapsOfTheDutyFreeClose() {
         assertThat(closed.closes(SHOP)).isTrue();
+        assertThat(closed.closes(KEPT)).as("kept open by a module").isFalse();
         assertThat(closed.closes(ASTRUB)).isFalse();
         assertThat(closed.closes(UNKNOWN)).isFalse();
-        assertThat(new DutyFreeAccess(true, maps).closes(SHOP)).isFalse();
+        assertThat(new DutyFreeAccess(true, maps, map -> false).closes(SHOP)).isFalse();
     }
 
     @Test

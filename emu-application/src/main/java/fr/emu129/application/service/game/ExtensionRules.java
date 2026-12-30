@@ -1,6 +1,8 @@
 package fr.emu129.application.service.game;
 
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.domain.character.BreedProgression;
@@ -12,6 +14,7 @@ public final class ExtensionRules {
     private volatile int podsPerLevel;
     private volatile int monsterFightTeam = Integer.MAX_VALUE;
     private volatile boolean flatCosts;
+    private final Set<Integer> dutyFreeMaps = ConcurrentHashMap.newKeySet();
 
     /** Des pods en plus pour chaque niveau du personnage. */
     public void addPodsPerLevel(int pods) {
@@ -32,6 +35,15 @@ public final class ExtensionRules {
     /** Une caractéristique garde son premier prix, si haut qu'elle monte. */
     public void removeCharacteristicTiers() {
         flatCosts = true;
+    }
+
+    /** Cette carte du Duty Free reste ouverte, même si le serveur le ferme. */
+    public void openDutyFreeMap(int mapId) {
+        dutyFreeMaps.add(mapId);
+    }
+
+    public boolean opensDutyFreeMap(int mapId) {
+        return dutyFreeMaps.contains(mapId);
     }
 
     public int podsAt(Level level) {

@@ -11,4 +11,7 @@ public interface PluginRules {
 
     /** Une caractéristique garde son premier prix, si haut qu'elle monte. */
     void removeCharacteristicTiers();
+
+    /** Cette carte du Duty Free reste ouverte, même si le serveur ferme les autres ({@code emu.duty-free.enabled}). */
+    void openDutyFreeMap(int mapId);
 }

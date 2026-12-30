@@ -376,20 +376,34 @@ class SeveralGameServersTest {
     @Test
     void aServerCanCloseTheDutyFree() throws Exception {
         int dutyFree = 10114;
+        int weapons = 10117;
+        int wayToWeapons = 454;
+        int beforeIt = QuestPlaythroughTest.neighbourOf(
+                MapLayout.of(heroic.getBean(MapRepository.class).findById(dutyFree).orElseThrow()), wayToWeapons);
         try (TestPlayer player = play(classic, account("acheteuse"), "Acheteuse")) {
             player.client().send("BM*|!shop|");
             assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + dutyFree + '|');
+            assertThat(goTo(player, dutyFree, beforeIt)).anyMatch(message -> message.contains(";809;"));
+            assertThat(QuestPlaythroughTest.walk(player, beforeIt, wayToWeapons)).isTrue();
+            player.client().send("GKK0");
+            assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + weapons + '|');
         }
 
         AccountId account = account("cliente");
         try (TestPlayer player = play(heroic, account, "Cliente")) {
-            player.client().send("BM*|!shop|", "BD");
-            assertThat(player.readThrough("BD")).anyMatch(message -> message.contains("Le Duty Free est fermé"))
+            // EMU129-414 : la saison garde la salle des cosmétiques, sans la vendeuse d'équipement ni les autres salles.
+            player.client().send("BM*|!shop|");
+            assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + dutyFree + '|');
+            assertThat(goTo(player, dutyFree, beforeIt))
+                    .anyMatch(message -> message.contains(";2012;")).noneMatch(message -> message.contains(";809;"));
+            assertThat(QuestPlaythroughTest.walk(player, beforeIt, wayToWeapons)).isTrue();
+            player.client().send("GKK0", "BD");
+            assertThat(player.readThrough("BD")).anyMatch(message -> message.contains("Seuls les vendeurs de cosmétiques"))
                     .noneMatch(message -> message.startsWith("GDM|"));
-            goTo(player, dutyFree, 239);
+            goTo(player, weapons, 239);
             heroic.getBean(JdbcClient.class)
                     .sql("UPDATE characters SET save_map_id = ?, save_cell_id = 239 WHERE id = ?")
-                    .params(dutyFree, Long.valueOf(player.id())).update();
+                    .params(weapons, Long.valueOf(player.id())).update();
         }
         try (FakeClient back = join(heroic, account)) {
             back.send("AL");

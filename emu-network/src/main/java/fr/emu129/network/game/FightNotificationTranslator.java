@@ -325,6 +325,9 @@ final class FightNotificationTranslator {
             case Buff.Effect.EveryTurnSpell cast -> {
                 // le sort et son rang sont dans les paramètres du sort
             }
+            case Buff.Effect.Aura aura -> {
+                // le sort et son rang sont dans les paramètres du sort
+            }
             case Buff.Effect.Untackleable untackleable -> {
                 // rien à préciser
             }

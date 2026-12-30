@@ -141,6 +141,10 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record EveryTurnSpell(int spellId, int grade, boolean atStart) implements Effect {
         }
 
+        /** Le porteur lance ce sort autour de lui, sans jamais cumuler ce qu'il donne. */
+        record Aura(int spellId, int grade) implements Effect {
+        }
+
         /** Les coups de poing du porteur font {@code percent} % de leurs dommages. */
         record StrongFists(int percent) implements Effect {
         }

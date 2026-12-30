@@ -21,6 +21,7 @@ final class TurnEffects {
     private final LifeChanges life;
     private final SpellEffects effects;
     private final Displacements displacements;
+    private final Auras auras;
 
     TurnEffects(EffectScene scene) {
         this.scene = Objects.requireNonNull(scene, "scene");
@@ -29,6 +30,7 @@ final class TurnEffects {
         this.events = scene.events();
         this.life = new LifeChanges(fight, events);
         this.effects = new SpellEffects(scene);
+        this.auras = new Auras(scene, effects);
         this.displacements = new Displacements(scene, life);
     }
 
@@ -50,6 +52,7 @@ final class TurnEffects {
             }
         }
         castEveryTurn(fighterId, true);
+        auras.spread(fighterId);
         for (Buff buff : fight.buffs(fighterId)) {
             Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);
             if (carrier.isEmpty()) {
@@ -154,6 +157,16 @@ final class TurnEffects {
             effects.applyFrom(trapper(caster), mark.cellId(), mark.spell().spellId(), effect, mark.cellId(), true);
         }
         return Optional.of(new SpellCasting.TrapTriggered(fighterId, mark, events));
+    }
+
+    /**
+     * Le combattant a fini de marcher : les auras où il se trouve repartent.
+     *
+     * @return ce qui s'est passé, dans l'ordre
+     */
+    List<Event> enterAuras(long fighterId) {
+        auras.entered(fighterId);
+        return events;
     }
 
     /**

@@ -38,12 +38,20 @@ final class Summoning {
         }
         long id = fight.nextSummonId();
         Optional<Fighter> called = fight.catalog().summon(effect.param1(), Math.max(1, effect.param2()), id,
-                caster.team(), targetCell);
+                caster.team(), targetCell).map(summoned -> summoned.withVitality(lifeGivenBy(caster, summoned)));
         called.ifPresent(summoned -> {
             fight.addSummon(summoned, caster.id(), playing);
             events.add(new Event.Summoned(caster.id(), summoned, fight.order()));
         });
         return called;
+    }
+
+    /** Ce que le niveau du lanceur ajoute à la vie de cette invocation, si elle en tire sa vie. */
+    private int lifeGivenBy(Fighter caster, Fighter summoned) {
+        int percent = fight.catalog().passivesOf(summoned).stream().flatMap(passive -> passive.effects().stream())
+                .filter(effect -> EffectKind.of(effect.effectId()).filter(EffectKind.SummonerLife.class::isInstance)
+                        .isPresent()).mapToInt(scene::roll).sum();
+        return summoned.maxLife() * percent * caster.level() / PERCENT;
     }
 
     /** Double : une copie du lanceur, sans sorts, sur la case visée si elle est libre. */

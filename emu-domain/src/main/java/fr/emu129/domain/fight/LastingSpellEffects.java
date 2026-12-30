@@ -61,6 +61,7 @@ final class LastingSpellEffects {
             case EffectKind.MarkPrey prey -> new Buff.Effect.Prey(roll, prey.onlyOne());
             case EffectKind.EveryTurnSpell spell -> new Buff.Effect.EveryTurnSpell(effect.param1(),
                     Math.max(1, effect.param2()), spell.atStart());
+            case EffectKind.Aura _ -> new Buff.Effect.Aura(effect.param1(), Math.max(1, effect.param2()));
             case EffectKind.StrongFists _ -> new Buff.Effect.StrongFists(roll);
             case EffectKind.ChargeSpell _ -> new Buff.Effect.SpellCharge(roll);
             case EffectKind.Rage _ -> new Buff.Effect.Rage(roll);

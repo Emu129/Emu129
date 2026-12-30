@@ -44,6 +44,21 @@ public sealed interface EffectKind {
     record EveryTurnSpell(boolean atStart) implements EffectKind {
     }
 
+    /** L'invocation param1 du lanceur, si elle est debout, vient sur la case visée telle qu'elle est. */
+    record MoveSummon() implements EffectKind {
+    }
+
+    /**
+     * Le porteur lance de lui-même le sort param1 au rang param2 sur sa case : tout de suite, au début de ses tours, et
+     * quand quelqu'un que le sort touche arrive près de lui. Il ne donne rien à qui a déjà quelque chose de ce sort.
+     */
+    record Aura() implements EffectKind {
+    }
+
+    /** L'invoqué gagne param1 % de sa vie pour chaque niveau de celui qui l'a appelé. */
+    record SummonerLife() implements EffectKind {
+    }
+
     /** Dégâts dont le lanceur récupère param3 % en vie ; voir {@link #castBy} pour l'élément. */
     record LeechDamage(Element element) implements EffectKind {
     }
@@ -473,6 +488,9 @@ public sealed interface EffectKind {
             case 3028 -> new FixedDamage(Element.NEUTRAL);
             case 3029 -> new Shuffle();
             case 3030 -> new HealingBurn(Element.FIRE);
+            case 3035 -> new MoveSummon();
+            case 3036 -> new Aura();
+            case 3037 -> new SummonerLife();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

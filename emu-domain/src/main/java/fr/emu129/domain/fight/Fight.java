@@ -838,6 +838,13 @@ public final class Fight {
         return effects.takeShelter(fighterId);
     }
 
+    /** L'invocation de ce monstre par ce combattant, si elle est debout. */
+    Optional<Fighter> standingSummon(long summonerId, int monsterId) {
+        return summons.of(summonerId).stream().map(fighters::get).filter(Fighter::alive)
+                .filter(summon -> summon.combatant() instanceof Combatant.Monster called
+                        && called.monster().id() == monsterId).findFirst();
+    }
+
     /** @return ce combattant avait des cartes */
     boolean discardCards(long fighterId) {
         return effects.discardCards(fighterId);

@@ -41,7 +41,6 @@ class LeverRiddleTest {
     private final Climber anna = new Climber();
     private final Map<MapPosition, TouchWatcher> touchable = new HashMap<>();
     private final WallClock clock = new WallClock();
-    private boolean knowsTheSpell;
 
     @BeforeEach
     void installTheRiddle() {
@@ -53,7 +52,7 @@ class LeverRiddleTest {
                     }
                     return null;
                 });
-        LeverRiddle.read().install(world, anna, clock, 42, player -> knowsTheSpell);
+        LeverRiddle.read().install(world, anna, clock, 42);
     }
 
     @Test
@@ -169,16 +168,10 @@ class LeverRiddleTest {
     }
 
     @Test
-    void thePedestalGivesThePageOfTheHiddenSpellOnce() {
-        TouchWatcher pedestal = touchable.get(LeverRiddle.PEDESTAL);
+    void thePedestalTeachesTheHiddenSpellWithoutAPage() {
+        touchable.get(LeverRiddle.PEDESTAL).touched(ANNA);
 
-        pedestal.touched(ANNA);
-        pedestal.touched(ANNA);
-        assertThat(anna.bag).containsExactly(Map.entry(SpellScrolls.HIDDEN_SCROLL, 1));
-
-        anna.bag.clear();
-        knowsTheSpell = true;
-        pedestal.touched(ANNA);
+        assertThat(anna.learned).containsExactly(SpellScrolls.HIDDEN_SPELL);
         assertThat(anna.bag).isEmpty();
     }
 

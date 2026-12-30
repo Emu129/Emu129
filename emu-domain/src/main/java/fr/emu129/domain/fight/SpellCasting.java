@@ -201,6 +201,15 @@ public final class SpellCasting {
     }
 
     /**
+     * Ce combattant a fini de marcher : les auras où il se trouve repartent.
+     *
+     * @return ce qui s'est passé, dans l'ordre
+     */
+    public static List<Event> enterAuras(Fight fight, FightGrid grid, long fighterId, RandomGenerator random) {
+        return new TurnEffects(EffectScene.of(fight, grid, random)).enterAuras(fighterId);
+    }
+
+    /**
      * Début du tour de ce combattant : ses poisons le blessent (ou le soignent), avec les caractéristiques de
      * leur lanceur au moment du sort.
      *

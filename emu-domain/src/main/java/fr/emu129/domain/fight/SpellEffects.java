@@ -28,6 +28,7 @@ final class SpellEffects {
     private final Displacements displacements;
     private final Summoning summoning;
     private final MarkEffects marks;
+    private final Auras auras;
 
     SpellEffects(EffectScene scene) {
         this.scene = Objects.requireNonNull(scene, "scene");
@@ -41,6 +42,7 @@ final class SpellEffects {
         this.displacements = new Displacements(scene, life);
         this.summoning = new Summoning(scene);
         this.marks = new MarkEffects(scene);
+        this.auras = new Auras(scene, this);
     }
 
     /** Applique un effet lancé sur cette case : aux combattants de sa zone, ou une seule fois s'il ne vise personne. */
@@ -96,6 +98,10 @@ final class SpellEffects {
             case EffectKind.SelfDamage _ -> blows.hurt(caster, caster, Element.NEUTRAL,
                     scene.roll(caster.id(), effect), false);
             case EffectKind.Summon summon -> summon(caster, effect, targetCell, summon.playing());
+            case EffectKind.MoveSummon _ -> fight.standingSummon(caster.id(), effect.param1()).ifPresent(summon -> {
+                displacements.teleport(summon, targetCell);
+                auras.spread(summon.id());
+            });
             case EffectKind.Trap _ -> marks.mark(caster, effect, targetCell, true);
             case EffectKind.Glyph _ -> marks.mark(caster, effect, targetCell, false);
             case EffectKind.DelayedSpell _ -> {
@@ -209,6 +215,13 @@ final class SpellEffects {
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
                  EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
                     lasting.place(caster, target, spellId, effect, kind, roll);
+            case EffectKind.Aura _ -> {
+                lasting.place(caster, target, spellId, effect, kind, roll);
+                auras.spread(target.id());
+            }
+            case EffectKind.SummonerLife _ -> {
+                // compté avant qu'il n'entre dans le combat : voir Summoning
+            }
             case EffectKind.RemoveState _ -> {
                 if (fight.removeState(target.id(), effect.param3())) {
                     events.add(new Event.StateRemoved(target.id(), effect.param3()));
@@ -249,7 +262,7 @@ final class SpellEffects {
                  EffectKind.Mirror _, EffectKind.Shuffle _ -> {
                 // déplacements : avant applyTo
             }
-            case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,
+            case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.MoveSummon _, EffectKind.Trap _, EffectKind.Glyph _,
                  EffectKind.Double _, EffectKind.Throw _, EffectKind.Resurrect _, EffectKind.BackToStart _,
                  EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.Advance _,
                  EffectKind.BoostSpell _, EffectKind.StepBack _, EffectKind.Exertion _,

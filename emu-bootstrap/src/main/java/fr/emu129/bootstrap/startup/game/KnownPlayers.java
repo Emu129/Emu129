@@ -3,6 +3,7 @@ package fr.emu129.bootstrap.startup.game;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -115,6 +116,11 @@ class KnownPlayers implements PluginPlayers {
     @Override
     public String nameOf(CharacterId character) {
         return presence.find(character).orElseThrow().character().name().value();
+    }
+
+    @Override
+    public void teach(CharacterId character, int spellId) {
+        quests.learnSpells(character, List.of(spellId));
     }
 
     @Override

@@ -26,6 +26,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
@@ -115,6 +116,78 @@ class SummonsAndMarksTest {
         fight.damage(PLAYER, 50);
         assertThat(fight.dropSummonsOf(PLAYER)).containsExactly(-2L);
         assertThat(fight.winner()).contains(FightTeam.DEFENDERS);
+    }
+
+    /** Une larve dont l'aura donne 300 % de dommages à deux cases, et qui prend 1 % de vie par niveau de son lanceur. */
+    private static final CombatCatalog AURA_CATALOG = new CombatCatalog() {
+        private final SpellLevel strength = passive(901, new SpellEffect(138, 300, 0, 0, 1, 0, "",
+                new AreaOfEffect('C', 2), new EffectTargets(EffectTargets.NOT_CASTER)));
+
+        @Override
+        public Optional<SpellLevel> spellLevel(int spellId, int level) {
+            return spellId == strength.spellId() ? Optional.of(strength) : Optional.empty();
+        }
+
+        @Override
+        public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
+            return CATALOG.summon(monsterId, grade, id, team, cellId);
+        }
+
+        @Override
+        public List<SpellLevel> passivesOf(Fighter fighter) {
+            return List.of(passive(902, new SpellEffect(3037, 1, 0, 0, -1, 0, "", AreaOfEffect.SINGLE_CELL),
+                    new SpellEffect(3036, 901, 1, 0, -1, 0, "", AreaOfEffect.SINGLE_CELL)));
+        }
+
+        private static SpellLevel passive(int spellId, SpellEffect... effects) {
+            return new SpellLevel(spellId, 1, 0, 0, BURN.range(), 0, 0, false, SpellLevel.CastLimits.NONE,
+                    List.of(effects), List.of(), Set.of(), Set.of());
+        }
+    };
+
+    private Fight withAnAura() {
+        spells.put(1, new SpellLevel(1, 1, 1, 1, new SpellLevel.CastRange(0, 8, false, false, false, false), 0, 0,
+                false, SpellLevel.CastLimits.NONE, List.of(
+                new SpellEffect(3035, 31, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL),
+                new SpellEffect(181, 31, 1, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(), Set.of()));
+        Fight fight = started();
+        fight.useCatalog(AURA_CATALOG);
+        return fight;
+    }
+
+    @Test
+    void castingAgainMovesTheSummonAndKeepsItsWounds() {
+        Fight fight = withAnAura();
+        cast(fight, 1, PLAYER_CELL + WIDTH);
+        assertThat(fight.fighter(-2).orElseThrow().maxLife()).as("30, and half more at level 50").isEqualTo(45);
+        fight.damage(-2, 10);
+
+        assertThat(cast(fight, 1, PLAYER_CELL - WIDTH).events())
+                .contains(new SpellCasting.Event.Teleported(-2, PLAYER_CELL - WIDTH));
+        assertThat(fight.fighter(-2).orElseThrow()).returns(PLAYER_CELL - WIDTH, Fighter::cellId)
+                .returns(35, Fighter::life);
+        assertThat(fight.order()).containsExactly(PLAYER, -2L, -1L);
+    }
+
+    @Test
+    void anAuraReachesThoseWhoComeNearAndNeverStacks() {
+        Fight fight = withAnAura();
+        cast(fight, 1, PLAYER_CELL - 3 * WIDTH);
+        assertThat(damagePercent(fight)).as("too far").isZero();
+
+        fight.relocate(PLAYER, PLAYER_CELL - 2 * WIDTH);
+        assertThat(SpellCasting.enterAuras(fight, GRID, PLAYER, new SplittableRandom(1))).isNotEmpty();
+        assertThat(damagePercent(fight)).isEqualTo(300);
+        assertThat(SpellCasting.enterAuras(fight, GRID, PLAYER, new SplittableRandom(1))).as("already there").isEmpty();
+        SpellCasting.startTurn(fight, GRID, -2, new SplittableRandom(1));
+        assertThat(damagePercent(fight)).isEqualTo(300);
+
+        fight.relocate(PLAYER, PLAYER_CELL);
+        assertThat(SpellCasting.enterAuras(fight, GRID, PLAYER, new SplittableRandom(1))).isEmpty();
+    }
+
+    private static int damagePercent(Fight fight) {
+        return fight.fighter(PLAYER).orElseThrow().stats().damagePercent();
     }
 
     @Test

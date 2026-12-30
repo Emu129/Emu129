@@ -701,7 +701,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   minent les ressources de leur niveau avec le geste visible, sans toucher à celles près desquelles se tient un joueur, qui
   s'épuisent et repoussent normalement. Leurs recettes suivent les chances de réussite de leur niveau ; comme ils n'entrent dans
   aucun bâtiment, on ne les voit pas à l'atelier. Ils gardent et achètent ce qu'il faut à leur ouvrage, le reste part à l'hôtel de
-  vente. Leur outil leur est donné, lié, donc invendable. Ils déclinent échanges, groupes, guildes et défis,
+  vente. Leur outil leur est donné, lié, donc invendable. Ils parlent un peu (`BotChatter`) sur la carte, au commerce et au
+  recrutement, seulement si un vrai joueur peut les lire, et jamais au-delà de `messages_per_hour` pour tout le serveur. Leurs phrases,
+  une par ligne et sans lien, se changent sur le site ou dans `bot_settings` (`phrases_map`, `phrases_trade`, `phrases_recruitment`,
+  `phrases_reply`) ; `{item}`, `{price}`, `{level}` et `{zone}` y sont remplacés par la vérité : ils n'annoncent que des lots qu'ils ont en
+  vente. Ils n'écrivent jamais les premiers en privé, et ne répondent qu'une fois à chaque joueur. Ils déclinent échanges, groupes, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table

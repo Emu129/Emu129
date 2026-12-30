@@ -92,7 +92,7 @@ final class Duels {
 
     boolean aggress(CharacterId characterId, CharacterId targetId) {
         Optional<OnlinePlayer[]> pair = opponents(characterId, targetId);
-        if (pair.isEmpty() || !honour.canAttack(characterId, targetId)
+        if (pair.isEmpty() || characterId.isBot() || targetId.isBot() || !honour.canAttack(characterId, targetId)
                 || !maps.findCapabilities(pair.get()[0].mapId()).allowsAggression()) {
             return false;
         }

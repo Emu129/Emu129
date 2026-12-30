@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -229,5 +230,33 @@ class AccountApiTest {
         assertThat(send(admin, "DELETE", guild, null).statusCode()).isEqualTo(204);
         assertThat(send(admin, "GET", "/api/admin/guilds", null).body()).isEqualTo("[]");
         assertThat(send(admin, "DELETE", guild, null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aGameMasterSetsUpTheBots() throws Exception {
+        assertThat(send(browser(), "GET", "/api/admin/bots", null).statusCode()).isEqualTo(401);
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        assertThat(send(admin, "GET", "/api/admin/bots", null).body())
+                .contains("\"settings\":{\"enabled\":false,\"mode\":\"FIXED\"")
+                .contains("{\"id\":\"BRAKMAR\",\"label\":\"Brâkmar\"}").contains("\"online\":0,\"target\":0");
+
+        String hours = String.join(",", Collections.nCopies(24, "100"));
+        String settings = "{\"enabled\":%s,\"mode\":\"RATIO\",\"count\":5,\"percent\":150,\"cap\":%d,\"hours\":["
+                + hours + "],\"zones\":{\"ASTRUB\":80,\"BONTA\":0},\"activities\":{\"STROLL\":100},\"minLevel\":5,"
+                + "\"maxLevel\":50,\"breeds\":[8,9],\"countedOnline\":true}";
+        assertThat(send(admin, "POST", "/api/admin/bots", settings.formatted(false, -1)).body())
+                .contains("bots_invalid_population");
+        assertThat(send(admin, "POST", "/api/admin/bots", "{\"enabled\":true}").statusCode()).isEqualTo(400);
+        assertThat(send(admin, "POST", "/api/admin/bots", settings.formatted(false, 30)).statusCode())
+                .isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/bots", null).body()).contains("\"mode\":\"RATIO\"")
+                .contains("\"percent\":150,\"cap\":30").contains("\"zones\":{\"ASTRUB\":80}")
+                .contains("\"breeds\":[8,9],\"countedOnline\":true");
+
+        assertThat(send(admin, "POST", "/api/admin/bots/switch", "{\"enabled\":true}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/bots", null).body()).contains("\"enabled\":true");
+        assertThat(send(admin, "POST", "/api/admin/bots/switch", "{\"enabled\":false}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/bots", null).body()).contains("\"enabled\":false");
     }
 }

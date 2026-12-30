@@ -8,6 +8,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.in.bot.ManageBotsUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
@@ -22,6 +23,7 @@ import fr.emu129.application.service.achievement.Achievements;
 import fr.emu129.application.service.admin.AchievementCommands;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.AllegianceCommands;
+import fr.emu129.application.service.admin.BotCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConquestCommands;
@@ -141,7 +143,7 @@ class AdminConsoleConfiguration {
                                                   KnownEmotes emotes, WorldEvents events,
                                                   EventWanderers wanderers, EggHunts eggs, Clock clock,
                                                   ModerationCommands moderation, RestartCountdown restart,
-                                                  SeasonResets seasons) {
+                                                  SeasonResets seasons, ManageBotsUseCase bots) {
         MapCommands mapCommands = new MapCommands(presence, maps, populations, npcs, monsters,
                 randoms.forUser(MapCommands.class));
         return new ConsoleCommandRegistry(List.of(
@@ -169,6 +171,7 @@ class AdminConsoleConfiguration {
                 new HuntCommands(hunts, progressions),
                 new EventCommands(events, wanderers, eggs),
                 new SoulStoneCommands(mapCommands, souls),
-                new MerchantCommands(merchants, stands, progressions)));
+                new MerchantCommands(merchants, stands, progressions),
+                new BotCommands(bots)));
     }
 }

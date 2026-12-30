@@ -665,6 +665,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `ACHIEVEMENT <numéro> [personnage]` / `ACHIEVEMENT <mots du nom>` | lui donner un succès (la récompense reste à réclamer) / chercher un succès, ex. `ACHIEVEMENT niveau 100` |
 | `UNACHIEVEMENT <numéro> [personnage]` | lui retirer un succès, qu'il peut refaire |
 | `UNMERCHANT <personnage>` | fermer l'étal d'un personnage en mode marchand ; ses objets et ses gains l'attendent |
+| `BOTS ON\|OFF\|STATUS` | allumer ou couper tous les bots de ce serveur, ou voir combien ils sont et où ; le reste se règle sur le site |
 | `EMOTE <numéro> [personnage]` | apprendre une attitude à un personnage (toi par défaut), de 2 à 23 (fichier lang `emotes`) |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
@@ -675,6 +676,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   titres du client Dofus Retro 1.50.2 (`tf` : texte au féminin, lu par le client Retro). Titres du staff ajoutés :
   900 « Admin » (rouge), 901 « Dev » (vert), 902 « Testeur » (bleu) ; ils étaient en 55 à 57, numéros que le Retro
   utilise (la migration `V14` de la sauvegarde les a déplacés).
+- Bots (EMU129-66) : des personnages que le serveur fait vivre lui-même, coupés par défaut, réglés par serveur dans
+  Administration > Bots sur le site (table `bot_settings`, relue toutes les 30 secondes). Leur nombre est fixe ou proportionnel aux
+  vrais joueurs, avec un plafond (300 au plus) et une part par heure, à l'heure de Paris. Ils arrivent et repartent peu à peu ;
+  coupés, ils partent tous d'un coup. Ils ne vivent qu'en mémoire (`BotRoster`), avec des identifiants à partir de
+  1 900 000 000 (`CharacterId.isBot()`) : ni compte, ni ligne en base, donc absents des classements. Ils se promènent sur les
+  cartes en plein air autour des zaaps de chaque zone, sans passer les portes. Ils déclinent échanges, groupes, guildes et défis,
+  ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
+  deux fois par seconde.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table
   `account_vip` (`expires_at`, en millisecondes) de la base des comptes. Rien ne la remplit encore : la boutique du site montre
   les offres sans les vendre. Le serveur annonce le temps restant par `Av<millisecondes>` (`-1` sans limite, `0` sans
@@ -717,6 +726,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`,
   `GET/POST /api/admin/guilds`, `DELETE /api/admin/guilds/{id}`, `POST …/{id}/name`, `…/level`, `…/size-waiver`,
   `…/members`, `DELETE /api/admin/guilds/members/{personnage}`, `POST …/rank`, `…/rights`,
+  `GET/POST /api/admin/bots`, `POST /api/admin/bots/switch`,
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
 - Classements sur le site : `GET /api/ladder/characters?breed=&page=`, `…/guilds`, `…/jobs`, `…/jobs/{id}` et

@@ -1,0 +1,152 @@
+package fr.emu129.application.service.bot;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.random.RandomGenerator;
+
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.bot.BotTerritories.Exit;
+import fr.emu129.application.service.bot.BotTerritories.Territory;
+import fr.emu129.domain.world.MapPosition;
+
+/** Ce que fait un bot qui se promène : quelques pas, une pause, un geste, puis plusieurs cartes d'affilée. */
+final class BotStrolls {
+
+    private static final int WHOLE = 100;
+    private static final int TRAVEL_CHANCE = 25;
+    private static final int WALK_CHANCE = 45;
+    private static final int GESTURE_CHANCE = 15;
+    private static final int ZAAP_CHANCE = 15;
+    private static final int MAX_TRIP = 7;
+    /** On ne traverse pas la carte pour le plaisir. */
+    private static final double SHORT_WALK = 8;
+    private static final int SIT = 1;
+    /** Celles que tout le monde connaît : saluer, applaudir, se fâcher, montrer sa peur. */
+    private static final int LAST_COMMON_EMOTE = 5;
+    private static final int LAST_SMILEY = 15;
+
+    private final BotMoves moves;
+    private final BotTerritories territories;
+    private final RandomGenerator random;
+
+    BotStrolls(BotMoves moves, BotTerritories territories, RandomGenerator random) {
+        this.moves = Objects.requireNonNull(moves, "moves");
+        this.territories = Objects.requireNonNull(territories, "territories");
+        this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** Où il se connecte : près d'un zaap une fois sur deux, sinon là où il s'était arrêté. */
+    Optional<MapPosition> startingPlace(Territory territory) {
+        if (territory.isEmpty()) {
+            return Optional.empty();
+        }
+        int mapId = random.nextBoolean() ? pick(territory.landings()).mapId() : pick(territory.maps());
+        List<Integer> exits = territory.exitsOf(mapId).stream().map(Exit::cellId).toList();
+        return moves.placeToStand(mapId, cell -> exits.isEmpty() || moves.leadsToOneOf(mapId, cell, exits))
+                .map(cell -> new MapPosition(mapId, cell));
+    }
+
+    /** Il a fini ce qu'il faisait : que fait-il maintenant ? */
+    void act(Bot bot, OnlinePlayer player, Instant now) {
+        Territory territory = territories.of(bot.zone());
+        bot.waitUntil(now.plus(pause(4, 25)));
+        if (!territory.exits().containsKey(player.mapId())) {
+            // Un maître du jeu l'a emmené ailleurs, en prison peut-être : il y reste.
+            return;
+        }
+        if (bot.isTravelling()) {
+            leaveMap(bot, player, territory, now);
+            return;
+        }
+        int drawn = random.nextInt(WHOLE);
+        if (drawn < TRAVEL_CHANCE) {
+            bot.travel(random.nextInt(1, MAX_TRIP));
+            if (!takeZaap(player, territory)) {
+                leaveMap(bot, player, territory, now);
+            }
+        } else if (drawn < TRAVEL_CHANCE + WALK_CHANCE) {
+            moves.placeToStand(player.mapId(), cell -> moves.distance(player, cell) <= SHORT_WALK)
+                    .ifPresent(cell -> walk(bot, player, cell, Optional.empty(), now));
+        } else if (drawn < TRAVEL_CHANCE + WALK_CHANCE + GESTURE_CHANCE) {
+            gesture(bot, player, now);
+        }
+    }
+
+    private void gesture(Bot bot, OnlinePlayer player, Instant now) {
+        switch (random.nextInt(4)) {
+            case 0 -> {
+                moves.playEmote(player, SIT);
+                bot.waitUntil(now.plus(pause(20, 90)));
+            }
+            case 1 -> moves.playEmote(player, random.nextInt(SIT + 1, LAST_COMMON_EMOTE + 1));
+            case 2 -> moves.showSmiley(player, random.nextInt(1, LAST_SMILEY + 1));
+            default -> moves.turn(player);
+        }
+    }
+
+    private boolean takeZaap(OnlinePlayer player, Territory territory) {
+        if (!territory.hasLandingOn(player.mapId()) || random.nextInt(WHOLE) >= ZAAP_CHANCE) {
+            return false;
+        }
+        List<MapPosition> others = territory.landings().stream()
+                .filter(landing -> landing.mapId() != player.mapId()).toList();
+        if (others.isEmpty()) {
+            return false;
+        }
+        moves.changeMap(player, pick(others));
+        return true;
+    }
+
+    /** Par un bord au hasard, sans revenir sur ses pas s'il y a mieux. */
+    private void leaveMap(Bot bot, OnlinePlayer player, Territory territory, Instant now) {
+        List<Exit> exits = territory.exitsOf(player.mapId());
+        List<Exit> ahead = exits.stream().filter(exit ->
+                bot.previousMap().isEmpty() || exit.arrival().mapId() != bot.previousMap().getAsInt()).toList();
+        List<Exit> choice = ahead.isEmpty() ? exits : ahead;
+        if (choice.isEmpty()) {
+            bot.travel(0);
+            return;
+        }
+        int neighbour = pick(choice).arrival().mapId();
+        List<Exit> border = choice.stream().filter(exit -> exit.arrival().mapId() == neighbour).toList();
+        Exit exit = pick(border);
+        if (!walk(bot, player, exit.cellId(), Optional.of(exit), now)) {
+            bot.travel(0);
+        }
+    }
+
+    private boolean walk(Bot bot, OnlinePlayer player, int cellId, Optional<Exit> exit, Instant now) {
+        if (cellId == player.cellId() && exit.isPresent()) {
+            bot.walking(new Bot.Walk(now, exit));
+            return true;
+        }
+        Optional<Duration> duration = moves.walkTo(player, cellId);
+        duration.ifPresent(time -> bot.walking(new Bot.Walk(now.plus(time), exit)));
+        return duration.isPresent();
+    }
+
+    /** Il arrive au bout de son chemin, et passe sur l'autre carte s'il a pris un bord. */
+    void finish(Bot bot, OnlinePlayer player, Instant now) {
+        Optional<Exit> exit = bot.walk().flatMap(Bot.Walk::exit);
+        bot.stopped();
+        OnlinePlayer arrived = player.movement().isPresent() ? moves.arrive(player) : player;
+        // Un maître du jeu a pu le déplacer en chemin : il n'est alors plus sur ce bord.
+        if (exit.filter(border -> border.cellId() == arrived.cellId()
+                && territories.of(bot.zone()).exitsOf(arrived.mapId()).contains(border)).isPresent()) {
+            bot.crossedFrom(arrived.mapId());
+            moves.changeMap(arrived, exit.get().arrival());
+        }
+        bot.waitUntil(now.plus(bot.isTravelling() ? pause(1, 4) : pause(3, 25)));
+    }
+
+    private Duration pause(int minSeconds, int maxSeconds) {
+        return Duration.ofMillis(random.nextLong(minSeconds * 1000L, maxSeconds * 1000L));
+    }
+
+    private <T> T pick(List<T> choices) {
+        return choices.get(random.nextInt(choices.size()));
+    }
+}

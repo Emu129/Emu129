@@ -1,0 +1,96 @@
+package fr.emu129.domain.bot;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.Level;
+
+/**
+ * Ce que l'administrateur règle pour les bots de ce serveur. Coupés tant que personne ne les demande.
+ *
+ * @param zones         les régions où ils vivent, et le poids de chacune
+ * @param activities    ce qu'ils y font, et le poids de chaque occupation
+ * @param countedOnline comptés, ou non, dans le nombre de joueurs en ligne
+ */
+public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone, Integer> zones,
+                          Map<BotActivity, Integer> activities, int minLevel, int maxLevel, Set<Breed> breeds,
+                          boolean countedOnline) {
+
+    public static final int MAX_WEIGHT = 100;
+
+    /** Ceux d'un serveur que personne n'a réglé. */
+    public static final BotSettings DEFAULT = new BotSettings(false,
+            new BotPopulation(BotPopulation.Mode.FIXED, 20, 200, 40, BotPopulation.allDay()),
+            Map.of(BotZone.INCARNAM, 20, BotZone.ASTRUB, 50, BotZone.AMAKNA, 10, BotZone.BONTA, 10, BotZone.BRAKMAR, 10),
+            Map.of(BotActivity.STROLL, 100), 1, 60, EnumSet.allOf(Breed.class), false);
+
+    /** Pourquoi des réglages ne peuvent pas être gardés. */
+    public enum Problem {
+        INVALID_POPULATION,
+        INVALID_HOURS,
+        INVALID_WEIGHT,
+        INVALID_LEVELS,
+        NO_ZONE,
+        NO_ACTIVITY,
+        NO_BREED
+    }
+
+    /** Un poids nul revient à ne pas choisir. */
+    public BotSettings {
+        Objects.requireNonNull(population, "population");
+        zones = chosen(BotZone.class, zones);
+        activities = chosen(BotActivity.class, activities);
+        breeds = breeds.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(breeds));
+    }
+
+    private static <E extends Enum<E>> Map<E, Integer> chosen(Class<E> type, Map<E, Integer> weights) {
+        EnumMap<E, Integer> chosen = new EnumMap<>(type);
+        weights.forEach((key, weight) -> {
+            if (weight != 0) {
+                chosen.put(key, weight);
+            }
+        });
+        return Collections.unmodifiableMap(chosen);
+    }
+
+    public BotSettings switched(boolean on) {
+        return new BotSettings(on, population, zones, activities, minLevel, maxLevel, breeds, countedOnline);
+    }
+
+    /** Tout ce qui empêche de les garder. Coupés, ils peuvent rester incomplets. */
+    public Set<Problem> problems() {
+        Set<Problem> problems = new LinkedHashSet<>();
+        if (!population.hasValidNumbers()) {
+            problems.add(Problem.INVALID_POPULATION);
+        }
+        if (!population.hasValidHours()) {
+            problems.add(Problem.INVALID_HOURS);
+        }
+        if (!validWeights(zones) || !validWeights(activities)) {
+            problems.add(Problem.INVALID_WEIGHT);
+        }
+        if (minLevel < Level.MIN || maxLevel > Level.MAX || minLevel > maxLevel) {
+            problems.add(Problem.INVALID_LEVELS);
+        }
+        if (enabled && zones.isEmpty()) {
+            problems.add(Problem.NO_ZONE);
+        }
+        if (enabled && activities.isEmpty()) {
+            problems.add(Problem.NO_ACTIVITY);
+        }
+        if (enabled && breeds.isEmpty()) {
+            problems.add(Problem.NO_BREED);
+        }
+        return problems;
+    }
+
+    private static boolean validWeights(Map<?, Integer> weights) {
+        return weights.values().stream().allMatch(weight -> weight > 0 && weight <= MAX_WEIGHT);
+    }
+}

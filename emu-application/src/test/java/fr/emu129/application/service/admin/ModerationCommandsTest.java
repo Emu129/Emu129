@@ -122,6 +122,17 @@ class ModerationCommandsTest {
     }
 
     @Test
+    void aBannedBotLeavesWithoutAnyAccountToBan() {
+        RecordingConnection bot = new RecordingConnection();
+        long id = CharacterId.FIRST_BOT;
+        presence.place(new OnlinePlayer(new CharacterDraft(new AccountId(id), new CharacterName("Automate"), Breed.IOP,
+                Gender.MALE, new Level(3), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, HOME)
+                .withId(new CharacterId(id)), Orientation.SOUTH_EAST, bot));
+        assertThat(run("BAN Automate Trop poli")).isEqualTo("SUCCESS Automate est déconnecté.");
+        assertThat(bot.received()).containsExactly(new ChatNotification.Kicked("Gardien", "Trop poli"));
+    }
+
+    @Test
     void anAbsentPlayerCanBeBannedAndJailed() {
         assertThat(run("KICK Absent")).isEqualTo("ERROR Absent n'est pas en jeu.");
         assertThat(run("BAN Absent")).startsWith("SUCCESS");

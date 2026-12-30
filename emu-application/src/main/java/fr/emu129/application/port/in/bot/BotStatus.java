@@ -1,0 +1,47 @@
+package fr.emu129.application.port.in.bot;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotZone;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.world.MapCoordinates;
+
+/**
+ * Les bots en jeu, à l'instant.
+ *
+ * @param target      combien les réglages en demandent à cette heure
+ * @param realPlayers les vrais joueurs en jeu, maîtres du jeu compris
+ */
+public record BotStatus(boolean enabled, int target, int realPlayers, List<OnlineBot> bots) {
+
+    public BotStatus {
+        bots = List.copyOf(bots);
+    }
+
+    public Map<BotZone, Long> byZone() {
+        return bots.stream().collect(Collectors.groupingBy(OnlineBot::zone,
+                TreeMap::new, Collectors.counting()));
+    }
+
+    public Map<BotActivity, Long> byActivity() {
+        return bots.stream().collect(Collectors.groupingBy(OnlineBot::activity,
+                TreeMap::new, Collectors.counting()));
+    }
+
+    /** Un bot en jeu, et où il se trouve. */
+    public record OnlineBot(PlayerCharacter character, BotZone zone, BotActivity activity, MapCoordinates coordinates,
+                            boolean fighting) {
+
+        public OnlineBot {
+            Objects.requireNonNull(character, "character");
+            Objects.requireNonNull(zone, "zone");
+            Objects.requireNonNull(activity, "activity");
+            Objects.requireNonNull(coordinates, "coordinates");
+        }
+    }
+}

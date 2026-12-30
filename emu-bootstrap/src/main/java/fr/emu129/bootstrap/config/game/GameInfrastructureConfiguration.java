@@ -9,13 +9,20 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.BreedRepository;
+import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
-import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.service.bot.BotAwareCharacterRepository;
+import fr.emu129.application.service.bot.BotAwareInventoryRepository;
+import fr.emu129.application.service.bot.BotAwareSpellbookRepository;
+import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
@@ -38,12 +45,12 @@ import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcClassStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
+import fr.emu129.infrastructure.persistence.JdbcCommunitySource;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
 import fr.emu129.infrastructure.persistence.JdbcCustomCommandRepository;
 import fr.emu129.infrastructure.persistence.JdbcDocumentRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEmoteRepository;
-import fr.emu129.infrastructure.persistence.JdbcCommunitySource;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcEventGuideSource;
@@ -107,13 +114,13 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcCharacterRepository characterRepository(JdbcClient jdbc) {
-        return new JdbcCharacterRepository(jdbc);
+    CharacterRepository characterRepository(JdbcClient jdbc, BotRoster bots) {
+        return new BotAwareCharacterRepository(new JdbcCharacterRepository(jdbc), bots);
     }
 
     @Bean
-    JdbcSpellbookRepository spellbookRepository(JdbcClient jdbc) {
-        return new JdbcSpellbookRepository(jdbc);
+    SpellbookRepository spellbookRepository(JdbcClient jdbc, BotRoster bots) {
+        return new BotAwareSpellbookRepository(new JdbcSpellbookRepository(jdbc), bots);
     }
 
     @Bean
@@ -446,8 +453,8 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcInventoryRepository inventoryRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
-        return new JdbcInventoryRepository(jdbc, templates);
+    InventoryRepository inventoryRepository(JdbcClient jdbc, ItemTemplateRepository templates, BotRoster bots) {
+        return new BotAwareInventoryRepository(new JdbcInventoryRepository(jdbc, templates), bots);
     }
 
     @Bean

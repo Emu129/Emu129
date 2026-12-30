@@ -1,0 +1,105 @@
+package fr.emu129.bootstrap.config.game;
+
+import java.time.Clock;
+import java.time.ZoneId;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.fight.FightUseCase;
+import fr.emu129.application.port.in.guild.GuildUseCase;
+import fr.emu129.application.port.in.social.PartyUseCase;
+import fr.emu129.application.port.out.BotLog;
+import fr.emu129.application.port.out.BotSettingsRepository;
+import fr.emu129.application.port.out.BreedRepository;
+import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ExperienceRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.port.out.ZaapRepository;
+import fr.emu129.application.service.bot.BotEngine;
+import fr.emu129.application.service.bot.BotFactory;
+import fr.emu129.application.service.bot.BotRefusals;
+import fr.emu129.application.service.bot.BotRoster;
+import fr.emu129.application.service.bot.BotSettingsStore;
+import fr.emu129.application.service.bot.BotWorld;
+import fr.emu129.application.service.bot.ManageBotsService;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.bootstrap.config.RandomSource;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.infrastructure.bot.Slf4jBotLog;
+import fr.emu129.infrastructure.persistence.JdbcBotSettingsRepository;
+
+/** Les bots, que l'administrateur règle depuis le site. */
+@Configuration(proxyBeanMethods = false)
+class BotConfiguration {
+
+    /** Les heures creuses se règlent à l'heure des joueurs, comme les événements du calendrier. */
+    private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
+
+    @Bean
+    BotRoster botRoster() {
+        return new BotRoster();
+    }
+
+    @Bean
+    JdbcBotSettingsRepository botSettingsRepository(JdbcClient jdbc) {
+        return new JdbcBotSettingsRepository(jdbc);
+    }
+
+    @Bean
+    Slf4jBotLog botLog() {
+        return new Slf4jBotLog();
+    }
+
+    @Bean
+    BotSettingsStore botSettingsStore(BotSettingsRepository repository) {
+        return new BotSettingsStore(repository);
+    }
+
+    @Bean
+    BotFactory botFactory(BotRoster roster, CharacterRepository characters, BreedRepository breeds,
+                          ExperienceRepository experience, ItemTemplateRepository templates, RandomSource randoms) {
+        return new BotFactory(roster, characters, breeds, experience, templates, randoms.forUser(BotFactory.class));
+    }
+
+    /** Ils refusent tout, comme le ferait un joueur : par le même chemin, avec les mêmes messages. */
+    @Bean
+    BotRefusals botRefusals(ExchangeUseCase exchanges, PartyUseCase parties, GuildUseCase guilds, FightUseCase fights) {
+        return new BotRefusals() {
+            @Override
+            public void refuseInvitations(CharacterId bot) {
+                exchanges.leave(bot);
+                parties.refuse(bot);
+                guilds.refuseInvitation(bot);
+            }
+
+            @Override
+            public void refuseChallenge(CharacterId bot, CharacterId challenger) {
+                fights.answerChallenge(bot, challenger, false);
+            }
+        };
+    }
+
+    @Bean
+    BotWorld botWorld(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
+                      ZaapRepository zaaps, MapPopulations populations, CharacterRepository characters) {
+        return new BotWorld(presence, maps, teleporters, zaaps, populations, characters);
+    }
+
+    @Bean
+    BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
+                        BotRefusals refusals, BotLog log, Clock clock, RandomSource randoms) {
+        return new BotEngine(settings, world, roster, factory, refusals, log, clock.withZone(ZONE),
+                randoms.forUser(BotEngine.class));
+    }
+
+    @Bean
+    ManageBotsService manageBotsService(BotSettingsStore settings, BotEngine engine) {
+        return new ManageBotsService(settings, engine);
+    }
+}

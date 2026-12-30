@@ -13,6 +13,7 @@ import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.bot.BotSettingsStore;
 import fr.emu129.application.service.community.CharacterProfileService;
 import fr.emu129.application.service.community.Community;
 import fr.emu129.application.service.community.CountPlayersService;
@@ -30,8 +31,8 @@ class CommunityConfiguration {
     }
 
     @Bean
-    CountPlayersService countPlayersService(PresenceRegistry presence) {
-        return new CountPlayersService(presence);
+    CountPlayersService countPlayersService(PresenceRegistry presence, BotSettingsStore bots) {
+        return new CountPlayersService(presence, () -> bots.current().countedOnline());
     }
 
     @Bean

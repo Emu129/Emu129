@@ -33,7 +33,7 @@ class BotJourneyTest extends EndToEndTest {
     @Test
     void aPlayerMeetsBots() throws Exception {
         int characters = save.queryForObject("SELECT COUNT(*) FROM characters", Integer.class);
-        try (TestPlayer player = newPlayer("Curieuse", 8)) {
+        try (TestPlayer player = newPlayer("Badaude", 8)) {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 20, 60,
                     EnumSet.allOf(Breed.class), false))).isEmpty();

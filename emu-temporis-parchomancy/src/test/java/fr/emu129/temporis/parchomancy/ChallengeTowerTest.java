@@ -915,6 +915,11 @@ class ChallengeTowerTest {
         }
 
         @Override
+        public void removeNpc(MapPosition position) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void placeNpc(NpcSpawn spawn) {
             spawns.add(spawn);
         }

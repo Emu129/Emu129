@@ -7,6 +7,7 @@ import fr.emu129.domain.character.PlayerEnteredGame;
 import fr.emu129.domain.scene.PlayerEnteredMap;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.temporis.common.CosmeticsShop;
 import fr.emu129.temporis.common.SeasonChannel;
 import fr.emu129.temporis.common.SeasonProgress;
 import fr.emu129.temporis.common.SeasonTexts;
@@ -69,6 +70,7 @@ public final class ParchomancyPlugin implements GamePlugin {
                 event -> tower.entered(context.players(), event.character().id(), event.map().id()));
 
         SeasonRules.install(context);
+        CosmeticsShop.open(context);
         context.spells().limitFightsToBar(SpellDecks.CELLS);
         SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);
         context.events().subscribe(PlayerEnteredGame.class, event -> decks.show(event.character().id()));

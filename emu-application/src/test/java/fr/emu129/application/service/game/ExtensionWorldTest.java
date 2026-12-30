@@ -136,6 +136,21 @@ class ExtensionWorldTest {
     }
 
     @Test
+    void anNpcRemovedByTheModuleKeepsItsOtherPlaces() {
+        InMemoryNpcRepository world = new InMemoryNpcRepository();
+        NpcSpawn gone = new NpcSpawn(809, new MapPosition(MAP, 241), Orientation.DEFAULT);
+        NpcSpawn neighbour = new NpcSpawn(2012, new MapPosition(MAP, 209), Orientation.DEFAULT);
+        NpcSpawn elsewhere = new NpcSpawn(809, new MapPosition(705, 241), Orientation.DEFAULT);
+        List.of(gone, neighbour, elsewhere).forEach(world::placeNpc);
+        NpcRepository npcs = extensions.over(world);
+        extensions.removeNpc(gone.position());
+
+        assertThat(npcs.findSpawnsOn(MAP)).containsExactly(neighbour);
+        assertThat(npcs.findSpawnsOn(705)).containsExactly(elsewhere);
+        assertThat(npcs.countSpawns()).isEqualTo(world.countSpawns() - 1);
+    }
+
+    @Test
     void theConsoleStillPlacesAndRemovesNpcsOfTheWorld() {
         InMemoryNpcRepository world = new InMemoryNpcRepository();
         NpcRepository npcs = extensions.over(world);

@@ -129,7 +129,7 @@ final class TeamAbilities {
      * ou ses poings.
      */
     private boolean canSpendAllActionPoints(Fighter fighter) {
-        int points = fighter.actionPoints();
+        int points = Math.max(0, fighter.actionPoints());
         boolean[] spendable = new boolean[points + 1];
         spendable[0] = true;
         for (SpellLevel level : actionsOfEveryTurn(fighter)) {

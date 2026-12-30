@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.domain.fight.Buff;
@@ -15,6 +16,7 @@ import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;
+import fr.emu129.domain.spell.CardCombination;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.CharacterResponse;
@@ -36,6 +38,8 @@ final class FightNotificationTranslator {
     static final String FIGHTER_BACK = "1184";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
+
+    private static final List<String> SUITS = List.of("Coeur", "Pique", "Carreau", "Trèfle");
 
     private final MessageSink sink;
 
@@ -203,6 +207,21 @@ final class FightNotificationTranslator {
         sink.send(new FightResponse.SpellActionFinished(caster));
     }
 
+    private static String describe(List<Integer> hand) {
+        if (hand.isEmpty()) {
+            return "Main vide.";
+        }
+        String worth = switch (CardCombination.of(hand)) {
+            case NOTHING -> "aucune combinaison";
+            case PAIR -> "paire";
+            case TWO_PAIRS -> "double paire";
+            case THREE_OF_A_KIND -> "brelan";
+            case FOUR_OF_A_KIND -> "carré";
+        };
+        return "Main : " + hand.stream().map(suit -> SUITS.get(suit - 1)).collect(Collectors.joining(", "))
+                + " (" + worth + ").";
+    }
+
     /** Un effet de sort, vu depuis celui qui en est la source. */
     private void showEvent(long source, SpellCasting.Event event) {
         switch (event) {
@@ -219,9 +238,13 @@ final class FightNotificationTranslator {
                     sink.send(new FightResponse.DamageReduced(reduced.fighterId(), reduced.amount()));
             case SpellCasting.Event.StateRemoved removed ->
                     sink.send(new FightResponse.StateChanged(source, removed.fighterId(), removed.stateId(), false));
+            case SpellCasting.Event.CardDrawn drawn -> sink.send(new ChatResponse.ServerNotice(drawn.name() + " pioche : "
+                    + SUITS.get(drawn.hand().getLast() - 1) + ". " + describe(drawn.hand()), NOTICE_COLOR));
+            case SpellCasting.Event.HandPlayed played -> sink.send(new ChatResponse.ServerNotice(played.name()
+                    + " joue ses cartes. " + describe(played.hand()), NOTICE_COLOR));
             case SpellCasting.Event.BuffsRefreshed refreshed -> {
                 // le client ne sait pas retirer un seul effet : il oublie tout, puis reprend ceux qui restent
-                sink.send(new FightResponse.BuffsRemoved(source, refreshed.fighterId()));
+                sink.send(new FightResponse.BuffsRemoved(refreshed.fighterId(), refreshed.fighterId()));
                 refreshed.kept().stream().filter(buff -> !Fight.isRidingState(buff))
                         .forEach(buff -> showBuff(refreshed.fighterId(), buff, false));
             }

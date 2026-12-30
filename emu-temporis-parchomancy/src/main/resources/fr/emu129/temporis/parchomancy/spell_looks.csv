@@ -52,7 +52,7 @@ spell;like;sprite;sprite_infos;description
 20414;99;515;51,1,1;Envoie tous ceux de la zone de l'autre côté de son centre.
 20415;88;505;51,1,1;Augmente les dommages finaux du Xélor.
 20310;;-1;0,0,0;Passif : chaque sort lancé fait tirer une carte à l'Ecaflip, jusqu'à quatre en main.
-20311;101;602;10,1,1;Joue la main et rend 1 PA. Paire : portée, deux paires : coups critiques, brelan : dommages, carré : dommages finaux.
+20311;101;602;10,1,1;Joue les cartes piochées, puis vide la main et rend 1 PA. Il faut au moins une paire pour un bonus. Paire : portée, deux paires : coups critiques, brelan : dommages, carré : dommages finaux.
 20312;104;605;10,1,1;Augmente tous les dommages du lanceur, une fois calculés.
 20313;102;601;31,1,1;Occasionne des dommages dans le meilleur élément.
 20314;109;611;31,1,1;Occasionne des dommages dans le meilleur élément à la cible et à ceux qui la touchent.

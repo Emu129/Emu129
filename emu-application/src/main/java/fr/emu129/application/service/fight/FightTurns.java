@@ -201,9 +201,14 @@ final class FightTurns {
                 ? scripts.apply(own.monster().id()) : Optional.empty();
         if (script.isPresent()) {
             List<SpellCasting.Event> played = script.get().play(fight, running.grid(), monster.id(), random);
-            fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(monster.id(), played));
-            afterAction(running, monster.id(), false);
-            return wait.plus(MONSTER_CAST_TIME);
+            if (!played.isEmpty() || !script.get().thenFights()) {
+                fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(monster.id(), played));
+                wait = wait.plus(MONSTER_CAST_TIME);
+            }
+            if (!script.get().thenFights()) {
+                afterAction(running, monster.id(), false);
+                return wait;
+            }
         }
         for (AiStep action : monsterAi.play(fight, running.grid(), monster.id(), random)) {
             switch (action) {

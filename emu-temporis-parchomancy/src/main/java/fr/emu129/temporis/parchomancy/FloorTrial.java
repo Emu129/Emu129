@@ -1,7 +1,6 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,11 +19,9 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.plugin.api.PluginWorld;
-import fr.emu129.temporis.common.SeasonTable;
 
 /** L'épreuve d'un étage de la Tour des défis : ce qu'il faut réussir pour qu'il soit vaincu. */
-sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, FloorTrial.Collection, FloorTrial.Riddles,
-        FloorWalk {
+sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, FloorTrial.Collection, FloorWalk {
 
     /** Première des dix places d'objectif de l'étage, que sa quête demande de remplir. */
     List<QuestObjective> objectives(int firstObjective);
@@ -105,18 +102,7 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
                     offered.stream().filter(pair -> pair[0] != Offering.KAMAS)
                             .map(pair -> new DialogPassage.RequiredItem(pair[0], pair[1], true)).toList());
         }
-        Optional<Fight> fight = Optional.of(row.get("monsters")).filter(monsters -> !monsters.isEmpty())
-                .map(monsters -> new Fight(FloorScene.monsters(monsters), FloorScene.of(row.get("floor"))));
-        List<Riddles.Riddle> riddles = riddlesOf(row.get("floor"));
-        return fight.isPresent() && riddles.isEmpty() ? fight.get() : new Riddles(riddles, fight);
-    }
-
-    private static List<Riddles.Riddle> riddlesOf(String floor) {
-        return SeasonTable.read(FloorTrial.class, "tower_riddles.csv").stream()
-                .filter(riddle -> riddle.get("floor").equals(floor))
-                .map(riddle -> new Riddles.Riddle(riddle.get("question"),
-                        Arrays.asList(riddle.get("answers").split("\\|")), Integer.parseInt(riddle.get("right"))))
-                .toList();
+        return new Fight(FloorScene.monsters(row.get("monsters")), FloorScene.of(row.get("floor")));
     }
 
     /**
@@ -125,6 +111,13 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
      * @param scene le souvenir où il se joue ; vide s'il a lieu dans la salle
      */
     record Fight(List<SummonedMonster> monsters, Optional<FloorScene> scene) implements FloorTrial {
+
+        public Fight {
+            monsters = List.copyOf(monsters);
+            if (monsters.isEmpty()) {
+                throw new IllegalArgumentException("A floor needs a trial");
+            }
+        }
 
         @Override
         public OptionalInt champion() {
@@ -283,105 +276,6 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
                     .formatted(first(floor) + MISSING));
             for (int rank = 0; rank < GIFTS.size(); rank++) {
                 texts.append("D.a[%d] = \"En donner %d.\";%n".formatted(first(floor) + rank, GIFTS.get(rank)));
-            }
-            return texts.toString();
-        }
-    }
-
-    /**
-     * Répondre juste à ces questions, à la suite. Une erreur renvoie au hall.
-     *
-     * @param fight le combat qui attend après la dernière ; vide si répondre suffit
-     */
-    record Riddles(List<Riddle> riddles, Optional<Fight> fight) implements FloorTrial {
-
-        @Override
-        public OptionalInt champion() {
-            return fight.map(Fight::champion).orElseGet(OptionalInt::empty);
-        }
-
-        /** Cent numéros par étage, dix par question : la question, puis ses réponses. */
-        private static final int FIRST = 207000;
-
-        /** @param right rang de la bonne réponse, à partir de 1 */
-        record Riddle(String question, List<String> answers, int right) {
-            Riddle {
-                answers = List.copyOf(answers);
-                if (right < 1 || right > answers.size()) {
-                    throw new IllegalArgumentException("No answer " + right + " to: " + question);
-                }
-            }
-        }
-
-        public Riddles {
-            riddles = List.copyOf(riddles);
-            if (riddles.isEmpty()) {
-                throw new IllegalArgumentException("A floor needs a trial");
-            }
-        }
-
-        @Override
-        public List<QuestObjective> objectives(int firstObjective) {
-            return fight.map(last -> last.objectives(firstObjective)).orElseGet(() -> List.of(freeText(firstObjective)));
-        }
-
-        @Override
-        public void install(PluginWorld world, Steps steps, TowerDoors doors) {
-            world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(),
-                    new AnswerAction.AskQuestion(question(steps.floor(), 0)))));
-            for (int step = 0; step < riddles.size(); step++) {
-                Riddle riddle = riddles.get(step);
-                int question = question(steps.floor(), step);
-                world.addQuestion(new NpcQuestion(question, List.of(),
-                        IntStream.rangeClosed(1, riddle.answers().size()).map(rank -> question + rank).boxed().toList()));
-                for (int rank = 1; rank <= riddle.answers().size(); rank++) {
-                    world.addAnswer(new NpcAnswer(question + rank, outcome(steps, step, rank == riddle.right())));
-                }
-            }
-        }
-
-        private List<AnswerAction> outcome(Steps steps, int step, boolean right) {
-            if (!right) {
-                return List.of(new AnswerAction.Teleport(ChallengeTower.ENTRANCE));
-            }
-            if (step < riddles.size() - 1) {
-                return List.of(new AnswerAction.AskQuestion(question(steps.floor(), step + 1)));
-            }
-            return fight.<List<AnswerAction>>map(last -> List.of(last.start(steps.floor())))
-                    .orElseGet(steps::success);
-        }
-
-        private static int question(int floor, int step) {
-            return FIRST + floor * 100 + step * 10;
-        }
-
-        @Override
-        public String acceptance() {
-            return "Je t'écoute.";
-        }
-
-        @Override
-        public String task() {
-            return fight.isPresent() ? "Répondre juste aux énigmes du gardien, puis vaincre son champion."
-                    : "Répondre juste aux énigmes du gardien.";
-        }
-
-        @Override
-        public String objectiveTexts(int firstObjective) {
-            return fight.map(last -> last.objectiveTexts(firstObjective))
-                    .orElseGet(() -> FloorTrial.super.objectiveTexts(firstObjective));
-        }
-
-        @Override
-        public String dialogTexts(int floor) {
-            StringBuilder texts = new StringBuilder();
-            for (int step = 0; step < riddles.size(); step++) {
-                int question = question(floor, step);
-                texts.append("D.q[%d] = \"%s\";%n".formatted(question, riddles.get(step).question()));
-                List<String> answers = riddles.get(step).answers();
-                for (int rank = 1; rank <= answers.size(); rank++) {
-                    texts.append("D.a[%d] = \"%s.\";%n".formatted(question + rank, answers.get(rank - 1)));
-                }
             }
             return texts.toString();
         }

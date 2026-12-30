@@ -350,7 +350,7 @@ class SeveralGameServersTest {
             player.client().send("BAITEM 20531", "YT2|spg");
             // Les étages ouverts par les joueurs des autres tests comptent aussi
             assertThat(readUntilPrefix(player.client(), "YT2|spg")).matches("YT2\\|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
-                    + "2;55~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;30~TR2_PROGRESS_FLOORS;0;42");
+                    + "2;55~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;32~TR2_PROGRESS_FLOORS;0;42");
             player.client().send("YT2|twr");
             assertThat(readUntilPrefix(player.client(), "YT2|twr")).matches("YT2\\|twr1[01]{3}0{38}(\\|[A-Za-z]*){4}\\|{38}");
             player.client().send("YT2|sqe1|Glace");
@@ -383,9 +383,9 @@ class SeveralGameServersTest {
         }
     }
 
-    /** EMU129-384 : une clé remise ouvre l'étage à tout le serveur, une collecte se remplit, une énigme se résout. */
+    /** EMU129-384 : une clé remise ouvre l'étage à tout le serveur, une collecte se remplit, une salle se traverse. */
     @Test
-    void aClimberOpensFloorsForEveryoneFillsTheMattressAndAnswersRiddles() throws Exception {
+    void aClimberOpensFloorsForEveryoneFillsTheMattressAndCrossesTheSpikes() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         try (TestPlayer player = play(heroic, account("enigmes"), "Enigmes")) {
@@ -431,22 +431,6 @@ class SeveralGameServersTest {
             player.client().send("GKK0", "BD");
             player.readThrough("BD");
             assertThat(isFinished(player, 20534)).as("across the spikes").isTrue();
-
-            finish(player, 20564);
-            player.client().send("BAITEM 20565", "BD");
-            player.readThrough("BD");
-            talk(player, goTo(player, 20500, 389), 20502, 205021);
-            talk(player, follow(player, 205021, 205235), 20635, 205435);
-            answer(player, 205435, 205635, 210500);
-            List<String> hall = follow(player, 210500, 210501);
-            assertThat(isFinished(player, 20565)).as("a wrong answer").isFalse();
-            talk(player, hall, 20502, 205021);
-            talk(player, follow(player, 205021, 205335), 20635, 205435);
-            answer(player, 205435, 205635, 210500);
-            answer(player, 210500, 210502, 210510);
-            answer(player, 210510, 210512, 210520);
-            answer(player, 210520, 210524, 205535);
-            assertThat(isFinished(player, 20565)).as("three right answers").isTrue();
         }
     }
 
@@ -618,7 +602,7 @@ class SeveralGameServersTest {
                 }
             }
         }
-        assertThat(fights).isEqualTo(30);
+        assertThat(fights).isEqualTo(32);
     }
 
     private static MapLayout layoutOf(int map) {

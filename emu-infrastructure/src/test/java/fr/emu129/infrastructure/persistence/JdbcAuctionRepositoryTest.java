@@ -105,6 +105,7 @@ class JdbcAuctionRepositoryTest {
         assertThat(bakers.maxListings()).isEqualTo(20);
         assertThat(bakers.listingTime()).isEqualTo(Duration.ofHours(320));
         assertThat(houses.findOnMap(7411)).isEmpty();
+        assertThat(houses.findAll()).hasSize(56).contains(bakers);
         assertThat(world.queryForObject("SELECT COUNT(*) FROM auction_houses", Integer.class)).isEqualTo(56);
         assertThat(world.queryForList("""
                 SELECT map_id FROM auction_houses h WHERE NOT EXISTS (SELECT 1 FROM npc_placements p

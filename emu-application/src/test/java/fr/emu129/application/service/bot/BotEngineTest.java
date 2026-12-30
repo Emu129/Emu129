@@ -3,6 +3,7 @@ package fr.emu129.application.service.bot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -42,6 +43,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
@@ -97,6 +99,18 @@ class BotEngineTest {
     private final BotSettingsStore store = new BotSettingsStore(saved);
     private final List<String> refused = new ArrayList<>();
     private final List<String> logged = new ArrayList<>();
+    private final List<CharacterId> marketVisits = new ArrayList<>();
+    private final BotBusiness business = new BotBusiness() {
+        @Override
+        public void visitMarket(CharacterId bot, BotHabits habits, Instant now) {
+            marketVisits.add(bot);
+        }
+
+        @Override
+        public int purchasesToday(Instant now) {
+            return 12;
+        }
+    };
     private final ScriptedCombats combats = new ScriptedCombats();
     private final RecordingConnection witness = new RecordingConnection();
     private MapPopulations populations;
@@ -150,7 +164,7 @@ class BotEngineTest {
         };
         engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
-                        new SplittableRandom(5)), refusals, combats, log, clock, new SplittableRandom(7));
+                        new SplittableRandom(5)), refusals, combats, business, log, clock, new SplittableRandom(7));
         bots = new ManageBotsService(store, engine);
     }
 
@@ -170,7 +184,7 @@ class BotEngineTest {
     private static BotSettings asking(int count) {
         return new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, count, 0, 300, BotPopulation.allDay()),
                 Map.of(BotZone.ASTRUB, 100), Map.of(BotActivity.STROLL, 100), 10, 40, EnumSet.of(Breed.CRA, Breed.IOP),
-                false, 50);
+                false, BotHabits.DEFAULT);
     }
 
     private OnlinePlayer enter(long id, String name, int mapId) {
@@ -325,7 +339,7 @@ class BotEngineTest {
     private static BotSettings fighting(int count, int helpPercent) {
         BotSettings asked = asking(count);
         return new BotSettings(true, asked.population(), asked.zones(), Map.of(BotActivity.FIGHT, 100), asked.minLevel(),
-                asked.maxLevel(), asked.breeds(), false, helpPercent);
+                asked.maxLevel(), asked.breeds(), false, BotHabits.DEFAULT.helping(helpPercent));
     }
 
     private MonsterGroup monsters(int monsterId, int... levels) {
@@ -374,7 +388,7 @@ class BotEngineTest {
         combats.onFight = bot -> place(bot, true);
         combats.calls.add(new BotCombats.Call(1, 1, 200));
         bots.change(new BotSettings(true, asking(3).population(), asking(3).zones(), asking(3).activities(), 10, 12,
-                asking(3).breeds(), false, 100));
+                asking(3).breeds(), false, BotHabits.DEFAULT.helping(100)));
         live(Duration.ofMinutes(5));
         assertThat(combats.joined).as("far above their level").isEmpty();
         combats.calls.set(0, new BotCombats.Call(2, 1, 15));
@@ -414,7 +428,7 @@ class BotEngineTest {
     @Test
     void theyStopLearningAtTheHighestLevelAsked() {
         bots.change(new BotSettings(true, asking(5).population(), asking(5).zones(), asking(5).activities(), 10, 10,
-                asking(5).breeds(), false, 0));
+                asking(5).breeds(), false, BotHabits.DEFAULT.helping(0)));
         live(Duration.ofMinutes(5));
         assertThat(online()).isNotEmpty().allMatch(bot -> characters.isExperienceLocked(bot.character().id()));
         bots.change(asking(5));
@@ -432,6 +446,18 @@ class BotEngineTest {
         bots.switchTo(false);
         assertThat(combats.abandoned).containsExactlyElementsOf(combats.engaged).isNotEmpty();
         assertThat(online()).isEmpty();
+    }
+
+    @Test
+    void theyGoToTheMarketFromTimeToTime() {
+        bots.change(asking(5));
+        live(Duration.ofMinutes(3));
+        assertThat(marketVisits).as("not as soon as they arrive").isEmpty();
+        live(Duration.ofMinutes(57));
+        assertThat(marketVisits).hasSizeBetween(5 * 3, 5 * 15);
+        assertThat(marketVisits.stream().distinct().count()).isGreaterThan(4);
+        characters.updateKamas(online().getFirst().character().id(), new Kamas(700));
+        assertThat(bots.status().economy()).isEqualTo(new BotStatus.Economy(700, 12));
     }
 
     @Test
@@ -471,7 +497,7 @@ class BotEngineTest {
     @Test
     void thePopulationFollowsThePlayersInGame() {
         bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 0, 300, 50, BotPopulation.allDay()),
-                Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 1, 10, Set.of(Breed.IOP), false, 50));
+                Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 1, 10, Set.of(Breed.IOP), false, BotHabits.DEFAULT));
         live(Duration.ofMinutes(5));
         assertThat(online()).isEmpty();
         enter(1, "Premier", OTHER_AREA);
@@ -486,7 +512,7 @@ class BotEngineTest {
     @Test
     void impossibleSettingsChangeNothing() {
         BotSettings noZone = new BotSettings(true, asking(1).population(), Map.of(), Map.of(BotActivity.STROLL, 1), 1, 10,
-                Set.of(Breed.IOP), false, 50);
+                Set.of(Breed.IOP), false, BotHabits.DEFAULT);
         assertThat(bots.change(noZone)).containsExactly(BotSettings.Problem.NO_ZONE);
         assertThat(bots.settings()).isEqualTo(BotSettings.DEFAULT);
     }

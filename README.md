@@ -691,7 +691,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   sur la carte, 20 à 35 secondes de placement pour qu'un joueur les rejoigne, tours joués par l'intelligence des monstres, gains et
   butin gardés. Un bot au repos peut aussi rejoindre un joueur de son niveau contre des monstres (`helpPercent`), deux par combat au
   plus, jamais si le combat est fermé ou réservé au groupe. Vaincu, il se réveille à un zaap de sa zone sans perdre d'énergie ; il
-  dépense ses points tout seul et cesse d'apprendre au niveau le plus haut des réglages. Ils déclinent échanges, groupes, guildes et défis,
+  dépense ses points tout seul et cesse d'apprendre au niveau le plus haut des réglages. Toutes les 4 à 12 minutes, un bot fait ses affaires (`BotTrader`) : il
+  porte ce qu'il a trouvé de mieux, met jusqu'à trois lots en vente dans son hôtel de vente habituel, puis achète de quoi s'habiller
+  et manger, avec les seuls kamas qu'il a gagnés. Il se fie au prix moyen des trente derniers jours, borné selon le niveau de
+  l'objet, et ne paie jamais plus de 120 % de ce prix. Ventes (`selling`), achats (`buying`) et nombre d'achats par jour pour tous les
+  bots (`dailyPurchases`, compté en mémoire) se règlent. Un bot n'a pas de banque : ses ventes et ses invendus lui reviennent en
+  main propre. Ils déclinent échanges, groupes, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table

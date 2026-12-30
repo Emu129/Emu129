@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotZone;
@@ -48,7 +49,7 @@ class JdbcBotSettingsRepositoryTest {
         hours.set(4, 10);
         BotSettings chosen = new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 3, 150, 60, hours),
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
-                Set.of(Breed.IOP, Breed.PANDAWA), true, 50);
+                Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, false, true, 7));
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);
         assertThat(settings.load()).isEqualTo(chosen);

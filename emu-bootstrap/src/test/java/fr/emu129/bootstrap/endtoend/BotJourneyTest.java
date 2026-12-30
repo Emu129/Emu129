@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.in.bot.ManageBotsUseCase;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotZone;
@@ -39,7 +40,7 @@ class BotJourneyTest extends EndToEndTest {
         try (TestPlayer player = newPlayer("Badaude", 8)) {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 20, 60,
-                    EnumSet.allOf(Breed.class), false, 50))).isEmpty();
+                    EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT))).isEmpty();
             String[] bot = readUntilPrefix(player.client(), "GM|+").substring("GM|+".length()).split(";");
             String id = bot[3];
             assertThat(Long.parseLong(id)).isGreaterThanOrEqualTo(1_900_000_000L);
@@ -66,7 +67,7 @@ class BotJourneyTest extends EndToEndTest {
         try (TestPlayer player = newPlayer("Bagarreuse", 8).level(60)) {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 55, 65,
-                    EnumSet.allOf(Breed.class), false, 100))).isEmpty();
+                    EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT.helping(100)))).isEmpty();
             readUntilPrefix(player.client(), "GM|+");
 
             player.meet(List.of(TestPlayer.PLAYER_CELL, TestPlayer.PLAYER_CELL - 1), dummy.monsterId());

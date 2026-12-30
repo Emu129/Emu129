@@ -11,6 +11,8 @@ import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
+import fr.emu129.application.port.out.AuctionHouseRepository;
+import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.BotLog;
 import fr.emu129.application.port.out.BotRepository;
 import fr.emu129.application.port.out.BotSettingsRepository;
@@ -23,14 +25,17 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
+import fr.emu129.application.service.bot.BotBusiness;
 import fr.emu129.application.service.bot.BotCombats;
 import fr.emu129.application.service.bot.BotEngine;
 import fr.emu129.application.service.bot.BotFactory;
 import fr.emu129.application.service.bot.BotRefusals;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
+import fr.emu129.application.service.bot.BotTrader;
 import fr.emu129.application.service.bot.BotWorld;
 import fr.emu129.application.service.bot.ManageBotsService;
+import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
@@ -105,6 +110,13 @@ class BotConfiguration {
     }
 
     @Bean
+    BotTrader botTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
+                        Inventories inventories, PresenceRegistry presence, Clock clock, RandomSource randoms) {
+        return new BotTrader(auctions, houses, listings, inventories, presence, clock.withZone(ZONE),
+                randoms.forUser(BotTrader.class));
+    }
+
+    @Bean
     BotWorld botWorld(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                       ZaapRepository zaaps, MapPopulations populations, CharacterRepository characters) {
         return new BotWorld(presence, maps, teleporters, zaaps, populations, characters);
@@ -112,8 +124,9 @@ class BotConfiguration {
 
     @Bean
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                        BotRefusals refusals, BotCombats combats, BotLog log, Clock clock, RandomSource randoms) {
-        return new BotEngine(settings, world, roster, factory, refusals, combats, log, clock.withZone(ZONE),
+                        BotRefusals refusals, BotCombats combats, BotBusiness business, BotLog log, Clock clock,
+                        RandomSource randoms) {
+        return new BotEngine(settings, world, roster, factory, refusals, combats, business, log, clock.withZone(ZONE),
                 randoms.forUser(BotEngine.class));
     }
 

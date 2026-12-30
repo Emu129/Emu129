@@ -24,6 +24,7 @@ import fr.emu129.application.port.in.bot.ManageBotsUseCase;
 import fr.emu129.bootstrap.web.ApiErrors;
 import fr.emu129.bootstrap.web.GameMasterGuard;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotZone;
@@ -53,11 +54,12 @@ class AdminBotsApiController {
 
     /**
      * @param breeds      identifiants de classe, de 1 (Féca) à 12 (Pandawa)
-     * @param helpPercent absent d'un site plus ancien : la valeur par défaut
+     * @param helpPercent les suivants aussi, absents d'un site plus ancien : la valeur par défaut
      */
     record Settings(boolean enabled, BotPopulation.Mode mode, Integer count, Integer percent, Integer cap,
                     List<Integer> hours, Map<BotZone, Integer> zones, Map<BotActivity, Integer> activities,
-                    Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline, Integer helpPercent) {
+                    Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline, Integer helpPercent,
+                    Boolean selling, Boolean buying, Integer dailyPurchases) {
     }
 
     record Share(String id, String label, long bots) {
@@ -67,7 +69,8 @@ class AdminBotsApiController {
     }
 
     /** @param population tous ceux que le serveur connaît, en jeu ou non */
-    record Status(int online, int target, int realPlayers, int population, List<Share> zones, List<Share> activities,
+    record Status(int online, int target, int realPlayers, int population, long kamas, int purchasesToday,
+                  List<Share> zones, List<Share> activities,
                   List<BotRow> bots) {
     }
 
@@ -131,20 +134,30 @@ class AdminBotsApiController {
                 body.zones(), body.activities(), body.minLevel(), body.maxLevel(),
                 body.breeds().stream().flatMap(id -> Breed.fromId(id).stream()).collect(Collectors.toSet()),
                 body.countedOnline(),
-                body.helpPercent() == null ? BotSettings.DEFAULT.helpPercent() : body.helpPercent());
+                toHabits(body));
+    }
+
+    private static BotHabits toHabits(Settings body) {
+        BotHabits usual = BotHabits.DEFAULT;
+        return new BotHabits(Objects.requireNonNullElse(body.helpPercent(), usual.helpPercent()),
+                Objects.requireNonNullElse(body.selling(), usual.selling()),
+                Objects.requireNonNullElse(body.buying(), usual.buying()),
+                Objects.requireNonNullElse(body.dailyPurchases(), usual.dailyPurchases()));
     }
 
     private static Settings toBody(BotSettings settings) {
+        BotHabits habits = settings.habits();
         BotPopulation population = settings.population();
         return new Settings(settings.enabled(), population.mode(), population.count(), population.percent(),
                 population.cap(), population.hourlyPercents(), settings.zones(), settings.activities(),
                 settings.minLevel(), settings.maxLevel(),
                 settings.breeds().stream().map(Breed::id).collect(Collectors.toCollection(TreeSet::new)),
-                settings.countedOnline(), settings.helpPercent());
+                settings.countedOnline(), habits.helpPercent(), habits.selling(), habits.buying(), habits.dailyPurchases());
     }
 
     private static Status toBody(BotStatus status) {
         return new Status(status.bots().size(), status.target(), status.realPlayers(), status.population(),
+                status.economy().kamas(), status.economy().purchasesToday(),
                 status.byZone().entrySet().stream()
                         .map(zone -> new Share(zone.getKey().name(), zone.getKey().label(), zone.getValue())).toList(),
                 status.byActivity().entrySet().stream().map(activity -> new Share(activity.getKey().name(),

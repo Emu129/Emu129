@@ -43,6 +43,8 @@ public final class BotEngine implements RunBotsUseCase {
     private static final int REGULARS_PER_PLACE = 2;
     private static final int MIN_STAY_MINUTES = 20;
     private static final int MAX_STAY_MINUTES = 90;
+    private static final int MIN_MINUTES_BETWEEN_MARKETS = 4;
+    private static final int MAX_MINUTES_BETWEEN_MARKETS = 12;
 
     private final BotSettingsStore settings;
     private final PresenceRegistry presence;
@@ -55,6 +57,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotHunts hunts;
     private final BotTraining training;
     private final BotCombats combats;
+    private final BotBusiness business;
     private final BotRefusals refusals;
     private final BotLog log;
     private final Clock clock;
@@ -67,7 +70,8 @@ public final class BotEngine implements RunBotsUseCase {
 
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                     BotRefusals refusals, BotCombats combats, BotLog log, Clock clock, RandomGenerator random) {
+                     BotRefusals refusals, BotCombats combats, BotBusiness business, BotLog log, Clock clock,
+                     RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(world, "world");
         this.presence = world.presence();
@@ -76,6 +80,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.factory = Objects.requireNonNull(factory, "factory");
         this.training = factory.training();
         this.combats = Objects.requireNonNull(combats, "combats");
+        this.business = Objects.requireNonNull(business, "business");
         this.refusals = Objects.requireNonNull(refusals, "refusals");
         this.log = Objects.requireNonNull(log, "log");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -166,14 +171,23 @@ public final class BotEngine implements RunBotsUseCase {
             }
         } else if (bot.isDueToLeave(now)) {
             remove(bot);
-        } else if (!hunts.help(bot, player, current.helpPercent(), now) && bot.isReady(now)
+        } else if (!hunts.help(bot, player, current.habits().helpPercent(), now) && bot.isReady(now)
                 && !hunts.rest(bot, player, now)) {
+            if (bot.isMarketDay(now)) {
+                bot.nextMarketAt(nextMarket(now));
+                business.visitMarket(bot.id(), current.habits(), now);
+                return;
+            }
             if (bot.activity() == BotActivity.FIGHT) {
                 hunts.act(bot, player, now);
             } else {
                 strolls.act(bot, player, now);
             }
         }
+    }
+
+    private Instant nextMarket(Instant now) {
+        return now.plusSeconds(60L * random.nextInt(MIN_MINUTES_BETWEEN_MARKETS, MAX_MINUTES_BETWEEN_MARKETS + 1));
     }
 
     /** Le combat est fini : il retient ce qu'il y a appris, et souffle un peu. */
@@ -259,9 +273,11 @@ public final class BotEngine implements RunBotsUseCase {
         CharacterId id = profile.character().id();
         roster.shelter(id, strolls.shelterIn(territories.of(zone)));
         BotConnection connection = new BotConnection(id);
-        bots.put(id, new Bot(id, profile.character().name().value(), connection, zone, activity,
+        Bot bot = new Bot(id, profile.character().name().value(), connection, zone, activity,
                 now.plus(Duration.ofMinutes(random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES + 1))),
-                now.plusSeconds(random.nextInt(2, 8))));
+                now.plusSeconds(random.nextInt(2, 8)));
+        bot.nextMarketAt(nextMarket(now));
+        bots.put(id, bot);
         moves.appear(profile, connection);
     }
 
@@ -312,6 +328,8 @@ public final class BotEngine implements RunBotsUseCase {
                         maps.findById(player.mapId()).map(GameMap::coordinates).orElse(MapCoordinates.UNKNOWN),
                         player.fighting())))
                 .toList();
-        return new BotStatus(current.enabled(), target(current), realPlayers(), roster.all().size(), online);
+        return new BotStatus(current.enabled(), target(current), realPlayers(), roster.all().size(),
+                new BotStatus.Economy(roster.all().stream().mapToLong(bot -> bot.character().kamas().amount()).sum(),
+                        business.purchasesToday(clock.instant())), online);
     }
 }

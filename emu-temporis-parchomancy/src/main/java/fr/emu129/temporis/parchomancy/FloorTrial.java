@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
@@ -102,8 +103,7 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
                             .map(pair -> new DialogPassage.RequiredItem(pair[0], pair[1], true)).toList());
         }
         Optional<Fight> fight = Optional.of(row.get("monsters")).filter(monsters -> !monsters.isEmpty())
-                .map(monsters -> new Fight(TowerFloor.pairs(monsters)
-                        .map(pair -> new SummonedMonster(pair[0], pair[1])).toList()));
+                .map(monsters -> new Fight(FloorScene.monsters(monsters), FloorScene.of(row.get("floor"))));
         List<Riddles.Riddle> riddles = riddlesOf(row.get("floor"));
         return fight.isPresent() && riddles.isEmpty() ? fight.get() : new Riddles(riddles, fight);
     }
@@ -116,8 +116,12 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
                 .toList();
     }
 
-    /** Vaincre tous ces monstres dans un même combat. */
-    record Fight(List<SummonedMonster> monsters) implements FloorTrial {
+    /**
+     * Vaincre tous ces monstres dans un même combat, qui ne rapporte ni expérience ni kamas, comme dans les vidéos.
+     *
+     * @param scene le souvenir où il se joue ; vide s'il a lieu dans la salle
+     */
+    record Fight(List<SummonedMonster> monsters, Optional<FloorScene> scene) implements FloorTrial {
 
         @Override
         public OptionalInt champion() {
@@ -134,11 +138,12 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
 
         @Override
         public void install(PluginWorld world, Steps steps, TowerDoors doors) {
-            world.addAnswer(new NpcAnswer(steps.accept(), begin(steps.quest())));
+            world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(), start(steps.floor()))));
         }
 
-        List<AnswerAction> begin(int quest) {
-            return List.of(new AnswerAction.StartQuest(quest), new AnswerAction.StartFight(monsters));
+        AnswerAction start(int floor) {
+            return new AnswerAction.StartFight(new ArrangedFight(monsters, scene.map(FloorScene::allies).orElse(List.of()),
+                    scene.map(found -> found.leadingBackTo(TowerRoom.ofFloor(floor).entrance())), false));
         }
 
         @Override
@@ -210,8 +215,9 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
     record Collection(int item, int usualGoal) implements FloorTrial {
 
         private static final List<Integer> GIFTS = List.of(10, 100, 1000);
-        private static final int GIVE = 206400;
-        private static final int MISSING = 206450;
+        /** Dix numéros par étage : ses dons, puis le refus de celui qui n'a pas assez. */
+        private static final int FIRST = 206400;
+        private static final int MISSING = 5;
 
         @Override
         public List<QuestObjective> objectives(int firstObjective) {
@@ -222,16 +228,20 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
         public void install(PluginWorld world, Steps steps, TowerDoors doors) {
             for (int rank = 0; rank < GIFTS.size(); rank++) {
                 int quantity = GIFTS.get(rank);
-                world.addAnswer(new NpcAnswer(GIVE + rank, List.of(steps.begin(),
+                world.addAnswer(new NpcAnswer(first(steps.floor()) + rank, List.of(steps.begin(),
                         new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(item, quantity, true)),
-                                OptionalInt.empty(), OptionalInt.of(MISSING)),
+                                OptionalInt.empty(), OptionalInt.of(first(steps.floor()) + MISSING)),
                         new AnswerAction.Custom(giver -> doors.collect(steps.floor(), quantity)),
                         new AnswerAction.AskQuestion(steps.challenge()))));
             }
-            world.addQuestion(new NpcQuestion(MISSING, List.of(), List.of(steps.leave())));
+            world.addQuestion(new NpcQuestion(first(steps.floor()) + MISSING, List.of(), List.of(steps.leave())));
             List<AnswerAction> won = new ArrayList<>(List.of(steps.begin()));
             won.addAll(steps.success());
             world.addAnswer(new NpcAnswer(steps.accept(), won));
+        }
+
+        private static int first(int floor) {
+            return FIRST + floor * 10;
         }
 
         @Override
@@ -239,7 +249,8 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
             if (doors.collectedFor(steps.floor()) >= doors.goalOf(steps.floor(), usualGoal)) {
                 return List.of(steps.accept(), steps.leave());
             }
-            return Stream.concat(IntStream.range(0, GIFTS.size()).mapToObj(rank -> GIVE + rank), Stream.of(steps.leave()))
+            return Stream.concat(IntStream.range(0, GIFTS.size()).mapToObj(rank -> first(steps.floor()) + rank),
+                    Stream.of(steps.leave()))
                     .toList();
         }
 
@@ -260,15 +271,15 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
 
         @Override
         public String task() {
-            return "Réunir, avec tous les joueurs, les laines du matelas de Mord.";
+            return "Réunir, avec tous les joueurs du serveur, ce que réclame Kirdor.";
         }
 
         @Override
         public String dialogTexts(int floor) {
-            StringBuilder texts = new StringBuilder("D.q[%d] = \"Mais vous n'avez pas autant de laine sur vous !\";%n"
-                    .formatted(MISSING));
+            StringBuilder texts = new StringBuilder("D.q[%d] = \"Mais vous n'en avez pas autant sur vous !\";%n"
+                    .formatted(first(floor) + MISSING));
             for (int rank = 0; rank < GIFTS.size(); rank++) {
-                texts.append("D.a[%d] = \"En donner %d.\";%n".formatted(GIVE + rank, GIFTS.get(rank)));
+                texts.append("D.a[%d] = \"En donner %d.\";%n".formatted(first(floor) + rank, GIFTS.get(rank)));
             }
             return texts.toString();
         }
@@ -333,7 +344,7 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
             if (step < riddles.size() - 1) {
                 return List.of(new AnswerAction.AskQuestion(question(steps.floor(), step + 1)));
             }
-            return fight.<List<AnswerAction>>map(last -> List.of(new AnswerAction.StartFight(last.monsters())))
+            return fight.<List<AnswerAction>>map(last -> List.of(last.start(steps.floor())))
                     .orElseGet(steps::success);
         }
 

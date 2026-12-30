@@ -2,6 +2,7 @@
 # Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les noms sont retrouvés, sauf ceux des pâtées,
 # hors la Pâtée Mûre.
 # effects : bonus retrouvés dans les guides. invented dit ce qui reste inventé.
+# kind purse : l'ouvrir donne effects, objet:quantité.
 # kind living : le numéro et le dessin du client Retro officiel, que le jeu de base n'a pas encore.
 # Les clés des étages (20531 à 20572) viennent de tower_floors.csv.
 id;name;kind;game_item;effects;origin;invented
@@ -34,6 +35,9 @@ id;name;kind;game_item;effects;origin;invented
 20523;Dofus Turquoise Pur;dofus;;critical_hits:20,bound;cleo_melette;effects
 20524;Dofus Ocre Pur;dofus;;action_points:1,bound;cleo_melette;effects
 20525;Relique de créature remarquable;relic;;;monster;name
+20526;Petite bourse de parchotons;purse;;20504:10;floor_chest;name,effects
+20527;Moyenne bourse de parchotons;purse;;20504:25;floor_chest;effects
+20528;Grande bourse de parchotons;purse;;20504:50;floor_chest;name,effects
 12936;Cape vestige de Parchomancia;living;;;mord_chest;
 12937;Coiffe vestige de Parchomancia;living;;;mord_chest;chest
 12935;Bouclier vestige de Parchomancia;living;;;mord_chest;chest

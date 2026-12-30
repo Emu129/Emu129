@@ -60,6 +60,11 @@ public sealed interface Combatant {
             this(character, accessories, Optional.empty());
         }
 
+        /** Le même joueur sous d'autres traits, à pied. */
+        public Player lookingLike(int gfxId) {
+            return new Player(character, Accessories.NONE, Optional.empty(), weapon, gear, OptionalInt.of(gfxId));
+        }
+
         /** Son dessin. */
         public int skin() {
             return look.orElse(character.skin());

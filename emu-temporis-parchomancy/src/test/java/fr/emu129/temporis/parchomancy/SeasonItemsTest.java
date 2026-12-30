@@ -82,7 +82,7 @@ class SeasonItemsTest {
     void theClientOffersToUseThem() {
         assertThat(items.texts().lines()).filteredOn(line -> line.contains("u: true"))
                 .extracting(line -> line.substring(4, 9)).containsExactly("20500", "20501", "20502", "20503",
-                "20506", "20513", "20514");
+                "20506", "20513", "20514", "20526", "20527", "20528");
     }
 
     private List<MonsterLoot.Drop> dropsWith(Map<String, String> settings) {

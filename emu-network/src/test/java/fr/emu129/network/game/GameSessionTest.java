@@ -142,6 +142,7 @@ import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.mount.Ancestry;
 import fr.emu129.domain.mount.Breeding;
@@ -722,8 +723,8 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
-                        summoned.forEach(monster -> fightCalls.add(
+                    public boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
+                        arranged.monsters().forEach(monster -> fightCalls.add(
                                 "monster " + monster.monsterId() + " grade " + monster.grade()));
                         return true;
                     }

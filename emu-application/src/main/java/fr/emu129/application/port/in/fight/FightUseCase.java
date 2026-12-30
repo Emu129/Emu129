@@ -4,6 +4,7 @@ import java.util.List;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.TeamOption;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -26,7 +27,11 @@ public interface FightUseCase {
      *
      * @return faux si le joueur ne peut pas se battre ou si l'un des monstres n'existe pas
      */
-    boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned);
+    boolean fightMonsters(CharacterId characterId, ArrangedFight arranged);
+
+    default boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
+        return fightMonsters(characterId, new ArrangedFight(summoned));
+    }
 
     boolean isFighting(CharacterId characterId);
 

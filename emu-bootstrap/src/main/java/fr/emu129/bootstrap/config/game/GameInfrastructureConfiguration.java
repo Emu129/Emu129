@@ -23,6 +23,7 @@ import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.bot.BotAwareCharacterJobRepository;
 import fr.emu129.application.service.bot.BotAwareCharacterRepository;
 import fr.emu129.application.service.bot.BotAwareInventoryRepository;
+import fr.emu129.application.service.bot.BotAwareMerchantRepository;
 import fr.emu129.application.service.bot.BotAwareSpellbookRepository;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.game.ExtensionMonsters;
@@ -480,8 +481,9 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcMerchantRepository merchantRepository(JdbcClient jdbc, ItemTemplateRepository templates, Clock clock) {
-        return new JdbcMerchantRepository(jdbc, templates, clock);
+    BotAwareMerchantRepository merchantRepository(JdbcClient jdbc, ItemTemplateRepository templates, Clock clock,
+                                                  BotRoster bots) {
+        return new BotAwareMerchantRepository(new JdbcMerchantRepository(jdbc, templates, clock), bots);
     }
 
     @Bean

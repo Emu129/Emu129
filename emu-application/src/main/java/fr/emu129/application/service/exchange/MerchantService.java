@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
@@ -50,6 +51,7 @@ public final class MerchantService implements MerchantUseCase {
     private final MapPopulations populations;
     private final RandomGenerator random;
     private volatile Function<CharacterId, Optional<GuildIdentity>> guildOf = owner -> Optional.empty();
+    private volatile Predicate<CharacterId> showcase = owner -> false;
 
     public MerchantService(ExchangeService exchanges, PresenceRegistry presence, MerchantRepository merchants,
                            CharacterRepository characters, Inventories inventories, MapRepository maps,
@@ -67,6 +69,11 @@ public final class MerchantService implements MerchantUseCase {
     /** @param guilds la guilde d'un personnage, dont l'étal porte le blason */
     public void showGuildsWith(Function<CharacterId, Optional<GuildIdentity>> guilds) {
         this.guildOf = Objects.requireNonNull(guilds, "guilds");
+    }
+
+    /** @param showcase les marchands dont on regarde l'étal sans rien pouvoir y acheter */
+    public void showcaseWith(Predicate<CharacterId> showcase) {
+        this.showcase = Objects.requireNonNull(showcase, "showcase");
     }
 
     // ------------------------------------------------------------------ son magasin
@@ -191,7 +198,7 @@ public final class MerchantService implements MerchantUseCase {
             if (shop.items().isEmpty()) {
                 return new StandOutcome.Refused(StandRefusal.NOTHING_TO_SELL);
             }
-            List<MerchantStand> stands = merchants.standsOn(player.get().mapId());
+            List<MerchantStand> stands = rivalsOf(player.get());
             if (stands.size() >= MerchantStand.MAX_PER_MAP) {
                 return new StandOutcome.Refused(StandRefusal.MAP_FULL);
             }
@@ -200,6 +207,22 @@ public final class MerchantService implements MerchantUseCase {
             }
             return new StandOutcome.Accepted(shop.value(), shop.tax());
         }
+    }
+
+    /** Les étals dont il doit tenir compte : pour un vrai joueur, ceux des bots lui laissent la place. */
+    private List<MerchantStand> rivalsOf(OnlinePlayer player) {
+        return merchants.standsOn(player.mapId()).stream()
+                .filter(stand -> player.character().id().isBot() || !stand.owner().isBot()).toList();
+    }
+
+    /** Un bot s'en va s'il est sur cette cellule, ou s'il occupe la dernière place de la carte. */
+    private void makeRoomFor(OnlinePlayer player) {
+        List<MerchantStand> stands = merchants.standsOn(player.mapId());
+        List<MerchantStand> bots = stands.stream().filter(stand -> stand.owner().isBot()).toList();
+        Optional<MerchantStand> leaving = bots.stream().filter(stand -> stand.position().cellId() == player.cellId())
+                .findFirst().or(() -> stands.size() < MerchantStand.MAX_PER_MAP ? Optional.empty()
+                        : bots.stream().findFirst());
+        leaving.ifPresent(stand -> closeStand(stand.owner()));
     }
 
     /** Un autre marchand, un PNJ ou un autre joueur est déjà sur la cellule du joueur. */
@@ -224,6 +247,9 @@ public final class MerchantService implements MerchantUseCase {
                 return new StandOutcome.Refused(StandRefusal.TAX_TOO_HIGH);
             }
             OnlinePlayer player = presence.find(characterId).orElseThrow();
+            if (!characterId.isBot()) {
+                makeRoomFor(player);
+            }
             exchanges.atomically(List.of(characterId), () -> {
                 inventories.setKamas(characterId, kamas.minus(accepted.tax()));
                 merchants.openStand(new MerchantStand(characterId,
@@ -304,6 +330,7 @@ public final class MerchantService implements MerchantUseCase {
             Optional<MerchantVisit> visit = exchanges.activityOf(characterId, MerchantVisit.class);
             Optional<OnlinePlayer> player = presence.find(characterId);
             if (visit.isEmpty() || player.isEmpty() || itemId <= 0 || quantity <= 0
+                    || showcase.test(visit.get().merchantId())
                     || !isStandingOn(visit.get().merchantId(), player.get().mapId())) {
                 return false;
             }

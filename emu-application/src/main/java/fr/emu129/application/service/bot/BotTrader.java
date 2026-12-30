@@ -7,10 +7,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.exchange.AuctionUseCase.PurchaseOutcome;
 import fr.emu129.application.port.in.exchange.AuctionUseCase.SaleOutcome;
@@ -29,6 +31,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Wearer;
 
@@ -213,6 +216,19 @@ public final class BotTrader implements BotBusiness {
         }
         return item.template().superType().isEquipment() || fair >= WORTH_SELLING_ALONE
                 ? Optional.of(LotSize.ONE) : Optional.empty();
+    }
+
+    /** Ce qu'il mettrait sur un étal, au prix de l'hôtel de vente où il vendrait cet objet. */
+    public synchronized Map<ItemId, Long> pricesOf(CharacterId bot, Instant now) {
+        if (known.isEmpty()) {
+            known = houses.findAll();
+        }
+        Set<Integer> kept = supplies.keptBy(bot);
+        return inventories.of(bot).items().stream()
+                .filter(item -> item.canLeaveBag() && !kept.contains(item.template().id()))
+                .collect(Collectors.toMap(Item::id, item -> usualHouse(bot, item.template())
+                        .map(house -> prices.fairPrice(house, item.template(), now))
+                        .orElseGet(() -> BotPrices.usualPrice(item.template()))));
     }
 
     /** Un peu moins cher que le voisin, sans brader ; et jamais sous ce qu'en donnerait un marchand. */

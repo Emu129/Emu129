@@ -34,6 +34,7 @@ final class Bot {
     private Optional<Instant> readyAt = Optional.empty();
     private boolean helping;
     private boolean resting;
+    private boolean standing;
     private Instant nextMarketAt = Instant.MAX;
     private Optional<Help> plannedHelp = Optional.empty();
     /** Le dernier combat de joueur auquel il a pensé, qu'il y soit allé ou non. */
@@ -193,6 +194,15 @@ final class Bot {
         plannedHelp = Optional.empty();
         walk = Optional.empty();
         mapsToCross = 0;
+    }
+
+    /** Il tient son étal : il n'est plus parmi les joueurs de la carte. */
+    boolean isStanding() {
+        return standing;
+    }
+
+    void keepsStall() {
+        standing = true;
     }
 
     boolean isResting() {

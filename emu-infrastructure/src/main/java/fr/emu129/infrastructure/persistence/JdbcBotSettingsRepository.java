@@ -20,6 +20,7 @@ import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.BotZone;
@@ -91,6 +92,7 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("selling", String.valueOf(settings.habits().selling()));
         rows.put("buying", String.valueOf(settings.habits().buying()));
         rows.put("daily_purchases", String.valueOf(settings.habits().dailyPurchases()));
+        rows.put("stalls", settings.habits().stalls().name());
         rows.put("messages_per_hour", String.valueOf(settings.habits().talk().messagesPerHour()));
         settings.habits().talk().phrases().forEach((topic, phrases) -> rows.put(phrasesRow(topic), String.join("\n", phrases)));
         return rows;
@@ -116,7 +118,8 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         return new BotHabits(number(rows, "help_percent"), Boolean.parseBoolean(rows.get("selling")),
                 Boolean.parseBoolean(rows.get("buying")), number(rows, "daily_purchases"),
                 new BotTalk(number(rows, "messages_per_hour"), Arrays.stream(BotTopic.values()).collect(
-                        Collectors.toMap(topic -> topic, topic -> rows.get(phrasesRow(topic)).lines().toList()))));
+                        Collectors.toMap(topic -> topic, topic -> rows.get(phrasesRow(topic)).lines().toList()))),
+                BotStallMode.valueOf(rows.get("stalls")));
     }
 
     private static int number(Map<String, String> rows, String name) {

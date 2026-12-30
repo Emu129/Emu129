@@ -292,3 +292,9 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20251;99;11/13/16;16/20/25;;;;0;;C3;anyone
 20252;96;13/15/23;16/18/26;;;;0;;C2;anyone
 20252;127;1/1/2;1/2/2;;;;1;;C2;anyone
+# Le duel de chafers et le Trooll de Lithiniel
+20440;111;10;;;;;1;90;;caster
+20440;181;20434;1;;;;0;10;;anyone
+20441;150;;;;;;63;;;caster
+20442;97;11;50;;;;0;;;enemies
+20443;100;120000;;;;;0;;;enemies

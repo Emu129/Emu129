@@ -37,12 +37,12 @@ import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.SoulStone;
-import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -195,6 +195,11 @@ public final class FightService implements FightUseCase {
     /** Appelle listener pour chaque joueur qui finit un combat, gagné, perdu ou abandonné, sauf un défi. */
     public void onFightFought(Consumer<CharacterId> listener) {
         losses.onFightFought(listener);
+    }
+
+    /** Appelle listener pour chaque joueur qui finit de jouer le rôle d'un autre : ses sorts lui reviennent. */
+    public void onRoleLeft(Consumer<CharacterId> listener) {
+        ending.onRoleLeft(listener);
     }
 
     /** Appelle listener pour chaque joueur revenu sur sa carte après un combat, quel qu'il soit. */

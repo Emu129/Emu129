@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.monster.ArrangedFight;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.MapPosition;
 

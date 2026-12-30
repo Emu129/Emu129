@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import fr.emu129.application.port.in.game.TeleportResult;
-import fr.emu129.domain.monster.ArrangedFight;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 
 /** Ce que le client doit afficher après une étape du dialogue. */

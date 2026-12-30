@@ -16,6 +16,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.character.SpellBars;
 import fr.emu129.application.service.fight.Defeats;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
@@ -57,7 +58,8 @@ class FightConfiguration {
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                               Dungeons dungeons, MountService mounts, SoulArena souls, MoveService moves,
                               PartyService parties, Clock clock, ExtensionSpells extensionSpells,
-                              ExtensionRules extensionRules, ExtensionMonsters extensionMonsters) {
+                              ExtensionRules extensionRules, ExtensionMonsters extensionMonsters,
+                              SpellBars spellBars) {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories,
                 incarnations.fightingSpellbooks(extensionSpells::fighting), lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
@@ -67,6 +69,7 @@ class FightConfiguration {
         service.embodyWith(incarnations::bodyOf);
         service.absorbExperienceWith(incarnations::absorb);
         service.captureSoulsWith(souls);
+        service.onRoleLeft(spellBars::restore);
         moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,
                 service.aggressions().stopNearMonsters(player, layout, path)));
         moves.onStep(new Disguises(presence)::step);

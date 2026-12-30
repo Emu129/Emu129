@@ -35,6 +35,7 @@ final class FightEnding {
     private final MapReturn mapReturn;
     private final FightScheduler scheduler;
     private final List<Consumer<CharacterId>> returnListeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<CharacterId>> roleListeners = new CopyOnWriteArrayList<>();
 
     FightEnding(PresenceRegistry presence, MapPopulations populations, Optional<Dungeons> dungeons,
                 RunningFights fights, FightFlags flags, FightSpectators spectators, FightResults results,
@@ -49,6 +50,11 @@ final class FightEnding {
         this.losses = Objects.requireNonNull(losses, "losses");
         this.mapReturn = Objects.requireNonNull(mapReturn, "mapReturn");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+    }
+
+    /** Prévient listener des joueurs qui sortent d'un rôle et retrouvent leurs propres sorts. */
+    void onRoleLeft(Consumer<CharacterId> listener) {
+        roleListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     void onBackOnMap(Consumer<CharacterId> listener) {
@@ -83,6 +89,10 @@ final class FightEnding {
                 FightSteps.attempt("return of fighter " + fighter.id(),
                         () -> sendBack(running, fighter, winner,
                                 nextRoom.or(() -> originOf(running, fighter.id())), nextRoom.isPresent()));
+                if (RoleSpells.playsARole(fighter)) {
+                    roleListeners.forEach(listener -> FightSteps.attempt("own spells of fighter " + fighter.id(),
+                            () -> listener.accept(new CharacterId(fighter.id()))));
+                }
                 losses.fought(fight, new CharacterId(fighter.id()));
                 returnListeners.forEach(listener -> FightSteps.attempt("way out of fighter " + fighter.id(),
                         () -> listener.accept(new CharacterId(fighter.id()))));

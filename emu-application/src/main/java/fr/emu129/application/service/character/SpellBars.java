@@ -37,4 +37,10 @@ public final class SpellBars {
                 spellbooks.save(characterId, spellbooks.load(characterId).withBar(spellsByCell)))));
         return player.isPresent();
     }
+
+    /** Rend au joueur les sorts qu'il a d'ordinaire, quand il cesse de jouer le rôle d'un autre. */
+    public void restore(CharacterId characterId) {
+        presence.find(characterId).ifPresent(online -> online.connection().notify(new CharacterNotification.SpellsChanged(
+                spellbooks.shown(characterId, spellbooks.load(characterId)))));
+    }
 }

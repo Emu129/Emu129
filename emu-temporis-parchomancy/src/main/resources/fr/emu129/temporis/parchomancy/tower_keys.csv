@@ -4,7 +4,7 @@
 # carte et à la cellule where ; « mord », Mord la rend à qui la lui demande. Les monstres, les cartes et les cellules sont
 # inventés. Il faut toujours avoir fini l'étage d'avant. La clé du premier étage vient de Lazarus.
 floor;way;where;clue
-2;rapide;7573:276;Toutes les histoires d'aventuriers commencent au même endroit : une taverne. Celle d'Astrub en a entendu de belles.
+2;rapide;7573:269;Toutes les histoires d'aventuriers commencent au même endroit : une taverne. Celle d'Astrub en a entendu de belles.
 3;chanceux;159,103,61,59,104;C'est vert, puis jaune, puis brun, et ça recommence chaque année. Ceux qui vivent dessous, dans la forêt d'Astrub, l'ont ramassée.
 4;chanceux;101,149,134,148;C'est moelleux, rarement seul, et de fort mauvais caractère, surtout le chef. Va voir au coin des Bouftous.
 5;chanceux;54,108,110,396;Elle est sur ce qui te tient debout, et qui restera quand tu ne seras plus là. Au cimetière d'Amakna, les os se promènent.

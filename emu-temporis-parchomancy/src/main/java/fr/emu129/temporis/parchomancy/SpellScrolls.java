@@ -24,8 +24,11 @@ import fr.emu129.temporis.common.SeasonTable;
  */
 final class SpellScrolls {
 
-    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20657. */
+    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20658. */
     static final int SCROLL_OFFSET = 400;
+    /** Le parchemin du sort caché, qu'aucune page ne donne. */
+    static final int HIDDEN_SPELL = 20258;
+    static final int HIDDEN_SCROLL = HIDDEN_SPELL + SCROLL_OFFSET;
     /** Le type « Parchemin de sort » du jeu. */
     private static final int SCROLL_TYPE = 75;
     /** « Apprend le sort : … », un texte de la saison : le nom du sort est son quatrième paramètre. */
@@ -93,9 +96,10 @@ final class SpellScrolls {
                 .map(Scroll::itemId).toList();
     }
 
-    /** Tous les parchemins de cette rareté, d'où qu'ils viennent. */
+    /** Tous les parchemins de cette rareté qu'on peut avoir en double, d'où qu'ils viennent : pas celui du sort caché. */
     List<Integer> ofRarity(String rarity) {
-        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity)).map(Scroll::itemId).toList();
+        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.itemId() != HIDDEN_SCROLL)
+                .map(Scroll::itemId).toList();
     }
 
     void install(PluginContext context) {

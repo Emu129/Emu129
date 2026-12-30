@@ -1,0 +1,15 @@
+# Les dix leviers qui mènent au sort caché (EMU129-395) : étages, ordre et tenues des vidéos. Au 21, l'étage est déduit.
+# rule : outfit (porter au moins ces objets), only (ces objets et rien d'autre), only_slot (rien, sauf à cet emplacement),
+# condition (écrite comme celle d'un dialogue), minutes (de chaque heure, celle du serveur).
+# Panoplies : 77 (vassale), 58 (Dragon Cochon), 39 (Elya Wood), 69 (Boune).
+floor;rule;value
+2;outfit;8858,8874,8819,8845
+7;only_slot;BELT
+12;outfit;233,2808,8271,8273,8278,8281,8285
+14;only;329
+21;minutes;0,20,40
+27;outfit;620
+32;condition;CP=7&CM=5
+35;outfit;1695,6494,6998,7003
+38;condition;PK=0
+42;outfit;8533,8534,8535,8536,8537,8538

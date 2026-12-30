@@ -29,6 +29,7 @@ import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.MonsterScript;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -59,6 +60,7 @@ import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;
@@ -105,7 +107,7 @@ class ChallengeTowerTest {
 
     @BeforeEach
     void open() {
-        tower.install(world, PluginSettings.EMPTY, NOBODY, doors, player -> 0);
+        tower.install(world, PluginSettings.EMPTY, NOBODY, doors, player -> 0, player -> false);
     }
 
     @Test
@@ -136,7 +138,7 @@ class ChallengeTowerTest {
         actions(AnswerAction.StartQuest.class).forEach(start -> assertThat(world.quests).containsKey(start.questId()));
         actions(AnswerAction.GiveItem.class).filter(gift -> !GAME_DOFUS.contains(gift.templateId()))
                 .forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
-        assertThat(world.quests.values()).filteredOn(quest -> quest.id() != RelicTrade.QUEST)
+        assertThat(world.quests.values()).filteredOn(quest -> quest.id() != RelicTrade.QUEST && quest.id() != LeverRiddle.QUEST)
                 .allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
                         .allMatch(item -> GAME_LOOT.contains(item.templateId())
                                 || world.items.containsKey(item.templateId())));
@@ -205,7 +207,7 @@ class ChallengeTowerTest {
 
     @Test
     void everyRoomHasItsMapAndItsStairsAreWithinReach() {
-        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 6).contains(3573, 20500, 20501, 20542, 20550,
+        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 7).contains(3573, 20500, 20501, 20542, 20550,
                 20551, 20552, 20553);
         world.exits.stream().flatMap(exit -> Stream.of(exit.location(), exit.destination()))
                 .filter(place -> world.maps.containsKey(place.mapId()) || !isAZaap(place)).forEach(this::assertReachable);
@@ -246,6 +248,11 @@ class ChallengeTowerTest {
             @Override
             public int carried(CharacterId character, int itemTemplateId) {
                 return itemTemplateId == carriedItem ? 1 : 0;
+            }
+
+            @Override
+            public Map<EquipmentSlot, Integer> equipped(CharacterId character) {
+                return Map.of();
             }
 
             @Override
@@ -332,7 +339,7 @@ class ChallengeTowerTest {
     void everyoneBringsTheWoolOfTheThirdFloor() {
         TowerDoors few = doors(new PluginSettings(Map.of("collection-3", "20")));
         RecordedWorld small = new RecordedWorld();
-        tower.install(small, PluginSettings.EMPTY, NOBODY, few, player -> 0);
+        tower.install(small, PluginSettings.EMPTY, NOBODY, few, player -> 0, player -> false);
         assertThat(small.questions.get(205403).get().answers()).containsExactly(206430, 206431, 206432, 205165);
         assertThat(small.answers.get(206430).actions()).element(1).isInstanceOfSatisfying(AnswerAction.Pay.class, wool ->
                 assertThat(wool.items()).containsExactly(new DialogPassage.RequiredItem(384, 10, true)));
@@ -434,7 +441,7 @@ class ChallengeTowerTest {
         assertThat(mord.answers()).contains(206342);
         assertThat(mord.conditionsOf(206342).expression()).isEqualTo("Qf=20571&PO!20572");
         RecordedWorld over = new RecordedWorld();
-        tower.install(over, PluginSettings.EMPTY, NOBODY, opened(42), player -> 0);
+        tower.install(over, PluginSettings.EMPTY, NOBODY, opened(42), player -> 0, player -> false);
         assertThat(over.questions.get(205041).get().answers()).doesNotContain(206342);
     }
 
@@ -625,7 +632,7 @@ class ChallengeTowerTest {
     void theServerChoosesWhatAParchotonIsWorth() {
         RecordedWorld cheap = new RecordedWorld();
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
-                "price-emerald", "12")), NOBODY, doors, player -> 0);
+                "price-emerald", "12")), NOBODY, doors, player -> 0, player -> false);
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
@@ -803,6 +810,7 @@ class ChallengeTowerTest {
         private final Map<MapPosition, ExitGuard> guards = new HashMap<>();
         private final Map<Integer, AddedMap> maps = new HashMap<>();
         private final Map<Integer, StepWatcher> watchers = new HashMap<>();
+        private final Map<MapPosition, TouchWatcher> touches = new HashMap<>();
 
         @Override
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
@@ -868,6 +876,11 @@ class ChallengeTowerTest {
         @Override
         public void watchSteps(int mapId, StepWatcher watcher) {
             assertThat(watchers.put(mapId, watcher)).isNull();
+        }
+
+        @Override
+        public void watchTouch(MapPosition object, TouchWatcher watcher) {
+            assertThat(touches.put(object, watcher)).isNull();
         }
 
         @Override

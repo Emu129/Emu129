@@ -1,5 +1,9 @@
 package fr.emu129.bootstrap.startup.game;
 
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -20,6 +24,8 @@ import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.quest.QuestProgress;
@@ -30,6 +36,9 @@ import fr.emu129.plugin.api.PluginPlayers;
 class KnownPlayers implements PluginPlayers {
 
     private static final int PERCENT = 100;
+    /** Ces emplacements retiennent un effet en cours, pas un objet qu'on a mis. */
+    private static final Set<EquipmentSlot> ENCHANTMENTS =
+            EnumSet.of(EquipmentSlot.TRANSFORMATION, EquipmentSlot.SOURCE_GIFT, EquipmentSlot.BOOST);
 
     private final CharacterQuestRepository progress;
     private final Quests quests;
@@ -67,6 +76,15 @@ class KnownPlayers implements PluginPlayers {
     @Override
     public int carried(CharacterId character, int itemTemplateId) {
         return inventories.of(character).carried(itemTemplateId);
+    }
+
+    @Override
+    public Map<EquipmentSlot, Integer> equipped(CharacterId character) {
+        Inventory inventory = inventories.of(character);
+        Map<EquipmentSlot, Integer> worn = new EnumMap<>(EquipmentSlot.class);
+        Arrays.stream(EquipmentSlot.values()).filter(slot -> !ENCHANTMENTS.contains(slot))
+                .forEach(slot -> inventory.equippedIn(slot).ifPresent(item -> worn.put(slot, item.template().id())));
+        return worn;
     }
 
     @Override

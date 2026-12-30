@@ -47,6 +47,7 @@ import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.EventSubscriptions;
@@ -247,6 +248,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void watchSteps(int mapId, StepWatcher watcher) {
                 extensionWorld.watchSteps(mapId, watcher);
+            }
+
+            @Override
+            public void watchTouch(MapPosition object, TouchWatcher watcher) {
+                extensionWorld.watchTouch(object, watcher);
             }
 
             @Override

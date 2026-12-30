@@ -202,3 +202,5 @@ spell;like;sprite;sprite_infos;description
 20496;;-1;0,0,0;Un coup de corne Eau, au contact, qui prend aussi des PA.
 20497;;-1;0,0,0;Pousse la cible en ligne, avec des dommages Air.
 20498;;-1;0,0,0;Donne des PM à un allié.
+20258;185;-1;0,0,0;Un cristal chargé par la brise de la tour. Près de lui, le lanceur et ses alliés frappent bien plus fort.
+20499;;-1;0,0,0;Passif : augmente la puissance de ceux qui se tiennent près du cristal.

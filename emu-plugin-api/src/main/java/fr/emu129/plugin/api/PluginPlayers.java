@@ -1,8 +1,10 @@
 package fr.emu129.plugin.api;
 
+import java.util.Map;
 import java.util.Set;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.ItemConditions;
 
 /** Ce qu'un plugin peut savoir d'un personnage. */
@@ -16,6 +18,9 @@ public interface PluginPlayers {
 
     /** Combien d'objets de ce modèle il a sur lui. */
     int carried(CharacterId character, int itemTemplateId);
+
+    /** Ce qu'il porte : le modèle de l'objet de chaque emplacement occupé. */
+    Map<EquipmentSlot, Integer> equipped(CharacterId character);
 
     /** Son niveau. */
     int level(CharacterId character);

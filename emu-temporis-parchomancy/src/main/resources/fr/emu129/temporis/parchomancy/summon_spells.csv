@@ -79,3 +79,4 @@ id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sig
 20496;1;Koudkorn;5;1;1;0;2;;no;;
 20497;1;Moutharde;5;4;5;0;2;line;yes;;
 20498;1;Moubilité;5;1;5;3;1;;yes;;
+20499;0;Énergie du crystal;;;;;;;;;

@@ -72,3 +72,7 @@ video;a;205811;;ask:205802;Continuer la discussion
 ;q;205802;;205812,205102;Nous étions quatre quand nous sommes entrés ici : Lazarus, Drakmar, Lithiniel et moi. Regardez dans cette lumière, et vous verrez ce que nous y avons trouvé. Ne la quittez pas des yeux.
 video;a;205812;;challenge:6;Se faire absorber par la lumière
 ;q;205803;;205102;Vous en êtes revenu, vous aussi. Alors tout n'est pas perdu. Laissez-moi à mes livres, à présent.
+;q;205130;PO=7652>205131;205102;Hips ! Toi, t'as une tête à tout oublier. Comme moi ! J'avais un truc à te dire, mais il me faudrait une potion de souvenir pour le retrouver. Hips !
+;q;205131;;205188,205102;Hips ! Ça sent bon, ce que tu caches dans ton sac... Ça me rappelle ce vieux mage. Il a caché un sort dans une tour, et il écrit tout pour ne pas l'oublier. Et après, burp, il oublie où il a écrit !
+;a;205188;;ask:205133;Lui demander où sont passés ses écrits.
+;q;205133;;205102;Son apprenti alchimiste est parti à Incarnam, chez le contremaître, avec ses gants pleins de colle et de papier. Et les Bouftous, hips, ils adorent la colle ! Mets ces gants-là pour leur parler, tu verras.

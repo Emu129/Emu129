@@ -44,3 +44,6 @@ id;name;kind;game_item;effects;origin;invented
 12936;Cape vestige de Parchomancia;living;;;portal_chest;
 12937;Coiffe vestige de Parchomancia;living;;;portal_chest;
 12935;Bouclier vestige de Parchomancia;living;;;portal_chest;
+# L'énigme des leviers (EMU129-395). kind document : le livre du client à son numéro, lu d'un double-clic.
+20576;Parchemin mâchouillé;clue;;;bouftou;name,description
+20577;Grimoire de l'étourdi;document;;;tomb;name,description

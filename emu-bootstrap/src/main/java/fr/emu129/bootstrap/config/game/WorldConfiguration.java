@@ -39,6 +39,7 @@ import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.game.DescribeMapService;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.game.GuardedExits;
 import fr.emu129.application.service.game.MapPopulations;
@@ -187,8 +188,8 @@ class WorldConfiguration {
     }
 
     @Bean
-    DutyFreeAccess dutyFreeAccess(ServerRules rules, MapRepository maps) {
-        return new DutyFreeAccess(rules.dutyFreeOpen(), maps);
+    DutyFreeAccess dutyFreeAccess(ServerRules rules, MapRepository maps, ExtensionRules extensions) {
+        return new DutyFreeAccess(rules.dutyFreeOpen(), maps, extensions::opensDutyFreeMap);
     }
 
     @Bean

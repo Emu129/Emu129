@@ -54,8 +54,8 @@ class FightRewardsTest {
     void theZoneRaisesOrLowersTheExperienceOfEachWinner() {
         List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100));
 
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, twoMonsters(10, 1000), Map.of(), CLASSIC,
-                0, (winner, drop) -> true, winner -> winner.id() == 1 ? 10 : -10, new SplittableRandom(1));
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, List.of(), twoMonsters(10, 1000),
+                Map.of(), CLASSIC, 0, (winner, drop) -> true, winner -> winner.id() == 1 ? 10 : -10, new SplittableRandom(1));
 
         long plain = distribute(winners, twoMonsters(10, 1000), 0).get(1L).experience();
         assertThat(rewards.get(1L).experience()).isEqualTo(plain * 110 / 100);
@@ -168,7 +168,7 @@ class FightRewardsTest {
                 new MonsterLoot.Drop(1016, 100, 0, 1, new DropCondition.FirstCopy(), Set.of())));
         List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100), winner(3, 10, 0, 100));
 
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, twoMonsters(1, 0),
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, List.of(), twoMonsters(1, 0),
                 Map.of(31, loot), CLASSIC, 0, (winner, drop) -> winner.id() != 3, winner -> 0,
                 new SplittableRandom(4));
 

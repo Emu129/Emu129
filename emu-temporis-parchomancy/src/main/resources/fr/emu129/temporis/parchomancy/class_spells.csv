@@ -53,9 +53,9 @@ id;breed;slot;name;ap;min_range;max_range;cooldown;per_turn;per_target;critical_
 20383;11;3;Pacte interdit;4;1;3;0;1;;;yes;no;free;;;
 20384;11;4;Toucher vampirique;3;1;4;0;2;;;yes;no;;;official;duration
 20390;10;0;Maelström;;;;;;;;;;;;official;
-20391;10;1;Volontés de Sadida;3;1;4;0;1;;;yes;yes;free;;deduced;totem_values
+20391;10;1;Volontés de Sadida;3/2/2;1;4;0;1/1/2;;;yes;yes;free;;deduced;totem_values
 20392;10;2;Meulouthropie;3;0;0;3;0;;;no;no;;;deduced;duration,critical_damage
-20393;10;3;Griffe bestiale;4;1;1;0;1/2/2;1/1/2;40;yes;no;;90;deduced;
+20393;10;3;Griffe bestiale;4/4/3;1;1/2/3;0;1/2/2;1/1/2;40;yes;no;;90;deduced;
 20394;10;4;Croissant de lune;3;1;3;0;1;;;yes;no;free;90;deduced;
 20400;4;0;Esquive instinctive;;;;;;;;;;;;;
 20401;4;1;Vol à la tire;3;1;1;0;0;;;yes;no;;;official;

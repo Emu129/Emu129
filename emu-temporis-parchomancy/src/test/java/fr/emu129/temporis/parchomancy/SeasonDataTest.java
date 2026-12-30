@@ -34,9 +34,9 @@ class SeasonDataTest {
     @Test
     void activesHaveACostAndARange() {
         assertThat(read("class_spells.csv")).filteredOn(row -> !row.get("slot").equals("0")).allSatisfy(row -> {
-            assertThat(Integer.parseInt(row.get("ap"))).isBetween(1, 6);
             assertThat(row.get("ranks")).isIn("official", "deduced", "");
             for (int rank = 1; rank <= 3; rank++) {
+                assertThat(SpellEffectTable.atRank(row.get("ap"), rank)).isBetween(1, 6);
                 assertThat(SpellEffectTable.atRank(row.get("min_range"), rank)).isBetween(0,
                         SpellEffectTable.atRank(row.get("max_range"), rank));
             }

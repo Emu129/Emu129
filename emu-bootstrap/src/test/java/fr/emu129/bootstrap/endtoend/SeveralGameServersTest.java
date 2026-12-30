@@ -130,6 +130,7 @@ class SeveralGameServersTest {
                 "--emu.servers[1].rules.fights.experience-rate=3",
                 "--emu.servers[1].rules.drops.all-items=true",
                 "--emu.servers[1].rules.characters.start-level=60",
+                "--emu.servers[1].rules.duty-free.enabled=false",
                 // Là, chaque classe commence à sa statue.
                 "--emu.servers[1].rules.characters.start-map-id=0",
                 "--emu.servers[1].rules.characters.spell-points-per-level=0",
@@ -366,6 +367,35 @@ class SeveralGameServersTest {
             back.send("GC1");
             assertThat(readUntilPrefix(back, "YT2|sqc")).startsWith("YT2|sqc1~0|Deck 1|")
                     .contains("20200,14,0", "~1|Glace|");
+        }
+    }
+
+    /** EMU129-407 : le Duty Free se ferme sur un seul serveur ; qui s'y trouvait, et s'y était sauvegardé, en revient. */
+    @Test
+    void aServerCanCloseTheDutyFree() throws Exception {
+        int dutyFree = 10114;
+        try (TestPlayer player = play(classic, account("acheteuse"), "Acheteuse")) {
+            player.client().send("BM*|!shop|");
+            assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + dutyFree + '|');
+        }
+
+        AccountId account = account("cliente");
+        try (TestPlayer player = play(heroic, account, "Cliente")) {
+            player.client().send("BM*|!shop|", "BD");
+            assertThat(player.readThrough("BD")).anyMatch(message -> message.contains("Le Duty Free est fermé"))
+                    .noneMatch(message -> message.startsWith("GDM|"));
+            goTo(player, dutyFree, 239);
+            heroic.getBean(JdbcClient.class)
+                    .sql("UPDATE characters SET save_map_id = ?, save_cell_id = 239 WHERE id = ?")
+                    .params(dutyFree, Long.valueOf(player.id())).update();
+        }
+        try (FakeClient back = join(heroic, account)) {
+            back.send("AL");
+            String[] character = readUntilPrefix(back, "ALK").split("\\|")[2].split(";");
+            back.send("AS" + character[0]);
+            back.send("GC1");
+            int statue = heroic.getBean(ClassPlaces.class).start(Breed.IOP).mapId();
+            assertThat(readUntilPrefix(back, "GDM|")).startsWith("GDM|" + statue + '|');
         }
     }
 

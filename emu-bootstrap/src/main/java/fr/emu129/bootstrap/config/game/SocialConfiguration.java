@@ -39,6 +39,7 @@ import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.vitality.Lives;
+import fr.emu129.application.service.world.DutyFreeAccess;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.achievement.Deed;
 
@@ -93,10 +94,10 @@ class SocialConfiguration {
     CustomChatCommands customChatCommands(CustomCommandRepository commands, TeleportService teleport,
                                           MapRepository maps, Inventories inventories, Wearers wearers,
                                           Allegiances allegiances, Spellbooks spellbooks,
-                                          ExchangeService exchanges) {
+                                          ExchangeService exchanges, DutyFreeAccess dutyFree) {
         return new CustomChatCommands(commands, teleport, maps, inventories,
                 new DialogConditions(inventories, wearers, allegiances, spellbooks)::areMetBy,
-                exchanges::isExchanging);
+                exchanges::isExchanging, dutyFree::closes);
     }
 
     @Bean

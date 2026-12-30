@@ -56,6 +56,7 @@ import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Dungeons;
+import fr.emu129.application.service.world.DutyFreeAccess;
 import fr.emu129.application.service.world.Gates;
 import fr.emu129.application.service.world.MovingMaze;
 import fr.emu129.application.service.world.ReadDocumentService;
@@ -183,6 +184,11 @@ class WorldConfiguration {
                                   Inventories inventories, ServerRules rules, VipPerks perks) {
         return new UseZaapService(presence, maps, zaaps, teleport, savePoints, discoveries, inventories,
                 rules.zaapFares(), perks);
+    }
+
+    @Bean
+    DutyFreeAccess dutyFreeAccess(ServerRules rules, MapRepository maps) {
+        return new DutyFreeAccess(rules.dutyFreeOpen(), maps);
     }
 
     @Bean

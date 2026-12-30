@@ -74,6 +74,8 @@ emu:
   zaaps:
     kamas-per-map: 10              # prix d'un trajet en zaap, par carte de distance (0 : gratuit)
     known-from-start: false        # true : tous les zaaps sont connus sans les avoir découverts
+  duty-free:
+    enabled: true                  # false : le Duty Free est fermé, !shop n'y mène plus
   events:
     halloween:                     # Halouine : monstres maudits, masques et Jack'O Lent et Terne
       mode: auto                   # auto : à ces dates ; on : tout le temps ; off : jamais

@@ -3,8 +3,10 @@ package fr.emu129.application.service.chat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +58,7 @@ class CustomChatCommandsTest {
             new FixedExperience(), new Lives(characters, presence, new TestClock()));
     private final List<CustomCommand> stored = new ArrayList<>();
     private final List<CharacterId> exchanging = new ArrayList<>();
+    private final Set<Integer> closed = new HashSet<>();
     private final ChatCommandService commands = new ChatCommandService(presence);
     private final CharacterId player;
 
@@ -63,7 +66,7 @@ class CustomChatCommandsTest {
         maps.saveAll(List.of(map(ASTRUB), map(DUTY_FREE)));
         commands.extendWith(new CustomChatCommands(() -> stored,
                 new TeleportService(presence, maps, characters, new RecordingEventPublisher()), maps, inventories,
-                (online, conditions) -> conditions.isEmpty() || online.gameMaster(), exchanging::contains));
+                (online, conditions) -> conditions.isEmpty() || online.gameMaster(), exchanging::contains, closed::contains));
         player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Joueur"), Breed.IOP,
                 Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, new Kamas(100),
                 new MapPosition(ASTRUB, 100))).id();
@@ -101,6 +104,19 @@ class CustomChatCommandsTest {
         });
         assertThat(inventories.kamasOf(player)).contains(new Kamas(100));
         assertThat(run("!shop").lines()).containsExactly(Line.chat("Tu y es déjà."));
+    }
+
+    /** EMU129-407 : le Duty Free fermé, aucune commande n'y mène, et l'aide n'en parle plus. */
+    @Test
+    void noCommandLeadsToAClosedDutyFree() {
+        store("taxi", "TELEPORT 10114 239", ItemConditions.NONE, 50);
+        store("info", "MESSAGE Bonjour", ItemConditions.NONE, 0);
+        closed.add(DUTY_FREE);
+
+        assertStaysPut("!shop", "Le Duty Free est fermé sur ce serveur.");
+        assertStaysPut("!taxi", "Le Duty Free est fermé sur ce serveur.");
+        assertThat(run("!help").lines()).extracting(Line::text).containsExactly("Commandes du tchat :",
+                "!help : liste des commandes du tchat", "!info : description de info");
     }
 
     @Test

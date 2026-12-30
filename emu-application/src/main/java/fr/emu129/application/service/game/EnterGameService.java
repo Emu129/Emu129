@@ -3,6 +3,7 @@ package fr.emu129.application.service.game;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
@@ -42,6 +43,8 @@ public final class EnterGameService implements EnterGameUseCase {
     private final Function<CharacterId, Optional<Title>> titleOf;
     private final Function<CharacterId, Optional<GuildIdentity>> guildOf;
     private volatile Function<CharacterId, Appearance> looks = characterId -> Appearance.NORMAL;
+    private volatile IntPredicate closedMaps = mapId -> false;
+    private volatile Function<CharacterId, MapPosition> refuges = characterId -> null;
     private final IntroductionRepository introductions;
 
     /**
@@ -90,17 +93,30 @@ public final class EnterGameService implements EnterGameUseCase {
         looks = Objects.requireNonNull(looksOf, "looksOf");
     }
 
+    /**
+     * @param closed   les cartes fermées sur ce serveur
+     * @param refugeOf où ramener un personnage qui s'est déconnecté sur l'une d'elles
+     */
+    public void closeMaps(IntPredicate closed, Function<CharacterId, MapPosition> refugeOf) {
+        refuges = Objects.requireNonNull(refugeOf, "refugeOf");
+        closedMaps = Objects.requireNonNull(closed, "closed");
+    }
+
     @Override
     public EnterGameResult enterGame(PlayerCharacter savedCharacter, PlayerConnection connection,
                                      boolean gameMaster) {
-        Optional<GameMap> savedMap = maps.findById(savedCharacter.position().mapId());
-        if (savedMap.isPresent()) {
+        int savedMapId = savedCharacter.position().mapId();
+        boolean closed = closedMaps.test(savedMapId);
+        Optional<GameMap> savedMap = maps.findById(savedMapId);
+        if (savedMap.isPresent() && !closed) {
             return enter(savedCharacter, savedMap.get(), connection, gameMaster);
         }
-        MapPosition fallback = fallbacks.apply(savedCharacter.breed());
+        MapPosition fallback = closed
+                ? refuges.apply(savedCharacter.id())
+                : fallbacks.apply(savedCharacter.breed());
         Optional<GameMap> startMap = maps.findById(fallback.mapId());
         if (startMap.isEmpty()) {
-            return new EnterGameResult.MapNotFound(savedCharacter.position().mapId());
+            return new EnterGameResult.MapNotFound(savedMapId);
         }
         characters.updatePosition(savedCharacter.id(), fallback);
         return enter(savedCharacter.movedTo(fallback), startMap.get(), connection, gameMaster);

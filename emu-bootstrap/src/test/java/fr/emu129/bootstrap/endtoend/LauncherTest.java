@@ -41,6 +41,7 @@ class LauncherTest {
     private static final String CHARACTER = "Rescape";
     /** Une sauvegarde à part : les autres tests partagent celle du compte admin. */
     private static final String SCHEMA = "launcher";
+    private static final String COMMON_SCHEMA = "launcher_common";
     private static final String OTHER_SCHEMA = "launcher_other";
 
     @TempDir
@@ -77,7 +78,7 @@ class LauncherTest {
     }
 
     private static void dropSchemas() {
-        for (String schema : List.of(SCHEMA, OTHER_SCHEMA)) {
+        for (String schema : List.of(SCHEMA, COMMON_SCHEMA, OTHER_SCHEMA)) {
             EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
         }
     }
@@ -189,7 +190,7 @@ class LauncherTest {
         int gameWebPort = TestPorts.free();
         String[] game = {"--emu.role=game", "--emu.game.link-port=" + linkPort};
         gameContainer = start("game.txt", gameWebPort, game);
-        waitForOutput("game.txt", "Waiting for the databases to be updated");
+        waitForOutput("game.txt", "Waiting for the login server to update the accounts");
 
         launch("--emu.role=login", "--emu.login.game-addresses=localhost:" + linkPort + ":" + gameWebPort);
         waitForGameServer(ONLINE);
@@ -259,6 +260,7 @@ class LauncherTest {
         String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
         if (postgresql != null) {
             process.environment().put("SPRING_DATASOURCE_URL", postgresql + "/emu129?currentSchema=" + SCHEMA);
+            process.environment().put("EMU_LOGIN_DATABASE_SCHEMA", COMMON_SCHEMA);
             process.environment().put("EMU_WORLD_DATABASE_URL", postgresql + "/emu129_world");
         }
         return process;

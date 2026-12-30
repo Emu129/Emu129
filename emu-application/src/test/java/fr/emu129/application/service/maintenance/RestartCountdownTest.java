@@ -17,6 +17,8 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.SeasonResetStore;
+import fr.emu129.application.service.admin.SeasonResets;
 import fr.emu129.application.service.admin.ServerCommands;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -109,8 +111,23 @@ class RestartCountdownTest {
     }
 
     private String answer(String... arguments) {
-        ConsoleReply.ConsoleLine line = new ServerCommands(countdown).commands().getFirst().action()
+        ConsoleReply.ConsoleLine line = new ServerCommands(countdown, new SeasonResets(1, "Lithiniel", false, noSeason()))
+                .commands().getFirst().action()
                 .run(presence.all().getFirst(), List.of(arguments)).lines().getFirst();
         return line.level() + " " + line.text();
+    }
+
+    private static SeasonResetStore noSeason() {
+        return new SeasonResetStore() {
+            @Override
+            public void request(int serverId) {
+                throw new AssertionError("REBOOT keeps the characters");
+            }
+
+            @Override
+            public void cancel(int serverId) {
+                throw new AssertionError("REBOOT keeps the season as it is");
+            }
+        };
     }
 }

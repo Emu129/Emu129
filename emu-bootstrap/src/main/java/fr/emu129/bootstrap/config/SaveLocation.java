@@ -18,15 +18,22 @@ record SaveLocation(String url, String username, String password) {
     /** Sans eux, SQLite ignore les clés étrangères et refuse un écrivain au lieu de le faire attendre. */
     private static final String SQLITE_PARAMETERS = "?foreign_keys=true&transaction_mode=IMMEDIATE&busy_timeout=10000";
 
-    /** Celle des réglages généraux : elle porte aussi les comptes. */
+    /** Celle de {@code spring.datasource}. */
     static SaveLocation main(Environment environment) {
         return new SaveLocation(environment.getProperty("spring.datasource.url", ""),
                 environment.getProperty("spring.datasource.username", ""),
                 environment.getProperty("spring.datasource.password", ""));
     }
 
-    static SaveLocation of(EmuProperties.LoginDatabase database) {
-        return new SaveLocation(database.url(), database.username(), database.password());
+    /** La base des comptes : la sauvegarde de ce processus, sauf quand les réglages en donnent une autre. */
+    static SaveLocation accounts(EmuProperties.LoginDatabase database, SaveLocation save) {
+        return database.url().isBlank() ? save
+                : new SaveLocation(database.url(), database.username(), database.password());
+    }
+
+    /** Les tables communes de cette base : dans leur propre schéma, ou avec le reste quand il n'y en a pas (SQLite). */
+    SaveLocation common(String schema) {
+        return isPostgreSql() ? inSchema(schema) : this;
     }
 
     /** Une autre base ; sans nom d'utilisateur, celui de cette base-ci sert aussi pour elle. */

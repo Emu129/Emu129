@@ -79,7 +79,7 @@ class JdbcTaxCollectorRepositoryTest {
     @BeforeEach
     void migrateSave() {
         DataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         JdbcClient jdbc = JdbcClient.create(dataSource);
         collectors = new JdbcTaxCollectorRepository(jdbc, templates);
         guilds = new JdbcGuildRepository(jdbc);

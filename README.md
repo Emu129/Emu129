@@ -625,6 +625,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `BAN <personnage> [motif]` / `UNBAN <personnage>` | bannir le compte d'un personnage, en jeu ou non (il est déconnecté et ne peut plus se connecter, au jeu comme au site), ou lever le bannissement |
 | `JAIL <personnage>` / `UNJAIL <personnage>` | l'enfermer, en jeu ou non, dans une cellule de la prison (carte 666), dont il ne sort ni à pied, ni par potion, ni en se reconnectant ; puis le renvoyer à son point de sauvegarde. Refusé en combat et pour un mort |
 | `REBOOT <secondes>` / `REBOOT CANCEL` | redémarrer le serveur de jeu après un compte à rebours (0 : tout de suite, 86400 au plus), annoncé à tous : « Pour des raisons de maintenance, le serveur redémarrera dans 5 minutes. », puis à 1 h, 30, 15, 10, 5, 2 et 1 min, 30 et 10 s et les 5 dernières secondes. Un nouveau `REBOOT` remplace le précédent. Le serveur s'arrête proprement, tout est sauvegardé, et le lanceur de l'image Docker le relance ; sans lui (`run/Lancer.bat`), il faut le relancer à la main. Avec plusieurs serveurs de jeu, seul celui où tu es redémarre |
+| `NEWSEASON <nom du serveur>` / `NEWSEASON CANCEL` | repartir sans aucun personnage au prochain démarrage du serveur de jeu où tu es (`REBOOT`), ou y renoncer. Comptes et VIP restent ; l'ancienne saison est gardée dans un schéma `<schéma>_archive_<date>`. Seulement avec PostgreSQL et un schéma propre au serveur |
 | `MORPH <apparence> [personnage]` / `DEMORPH [personnage]` | prendre le dessin d'un monstre ou d'un PNJ par son numéro de gfx, ex. `MORPH 1563` (Larve Bleue), puis retrouver le sien ; vu par toute la carte, jusqu'à la déconnexion |
 | `SIZE <10 à 500> [personnage]` | taille du personnage en pourcentage (100 : normale), jusqu'à la déconnexion |
 | `CAPITAL <points> [personnage]` / `SPELLPOINT <points> [personnage]` | donner des points de caractéristiques / de sorts ; un nombre négatif en retire (sans descendre sous zéro) |
@@ -975,7 +976,7 @@ emu:
   servers:
     - id: 4007                 # le client choisit l'illustration d'après ce numéro
       name: Classique
-      port: 5555               # sans "save" : il garde la base principale, celle des comptes
+      port: 5555               # sans "save" : il garde la base principale
     - id: 22
       name: Rapide
       description: Trois fois plus d'expérience.
@@ -1027,7 +1028,8 @@ EMU_SERVERS_1_SAVE_SCHEMA=lithiniel
   le serveur ouvert.
 - La connexion ajoute le nouveau conteneur à `EMU_LOGIN_GAMEADDRESSES` ; le nouveau conteneur prend `EMU_ROLE=game` et
   `EMU_SERVERID=643`. Le client navigateur ajoute `nouveau:5556` à `EMU_GAME_PORT`.
-- Sa sauvegarde est créée au démarrage de la connexion.
+- Il crée lui-même sa sauvegarde à son premier démarrage. Dans l'image Docker, les schémas d'Eratz (4007) et de Lithiniel
+  (643) sont déjà réglés dans `emu.saves` (voir « Base de données ») : `EMU_SERVERS_1_SAVE_SCHEMA` n'y change plus rien.
 - Pour le fermer un temps, arrêter son conteneur : ses joueurs le voient hors ligne et ses personnages restent. Ne pas
   l'enlever de `EMU_SERVERS`.
 
@@ -1239,7 +1241,8 @@ avec le personnage. `PluginSpells.limitFightsToBar` réserve le combat aux sorts
 
 Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profiles.active=postgres`) :
 
-- **Sauvegarde** (`db/save/sqlite` et `db/save/postgresql`) : comptes, personnages et leurs objets. Les deux versions ne
+- **Sauvegarde** (`db/common/{sqlite,postgresql}` et `db/server/{sqlite,postgresql}`) : comptes, personnages et leurs objets.
+  `db/save` est l'ancienne suite, figée en V66 : elle ne sert plus qu'à reprendre une base d'avant la 1.4.1. Les deux versions ne
   diffèrent que par les clés auto-incrémentées et par la façon de modifier une contrainte.
 - **Monde** (`db/world`, le même SQL pour les deux) : le contenu fixe du jeu. `V1` crée les tables, les
   migrations suivantes les remplissent. Pour ajouter ou corriger du contenu (un PNJ, un dialogue, une
@@ -1248,14 +1251,39 @@ Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profil
 La sauvegarde contient deux familles de tables, qui ne se référencent jamais par une clé étrangère :
 
 - **communes à tous les serveurs de jeu** : `accounts`, `remembered_logins`, `character_counts` (nombre de personnages
-  de chaque compte par serveur, écrit par les serveurs de jeu), `login_news`, `login_banners` ;
+  de chaque compte par serveur, écrit par les serveurs de jeu), `login_news`, `login_banners`, VIP, sessions du site,
+  dernières connexions et remises à zéro demandées (`season_resets`) ;
 - **propres à un serveur de jeu** : toutes les autres, y compris la banque, les amis et les ennemis. Elles ne
   connaissent d'un compte que son identifiant (`account_id`).
 
-La première sauvegarde sert aussi de base des comptes. Un autre serveur de jeu garde ses personnages dans sa propre
-sauvegarde (`spring.datasource`) et lit les comptes dans la première (`emu.login.database.url`, `username`,
-`password`) ; ses tables de comptes restent alors vides. Un compte ne se supprime pas, il se bannit : effacer sa ligne à la
-main laisserait ses personnages dans chaque sauvegarde.
+Avec SQLite, les deux familles du premier serveur sont dans `data/save.db`. Avec PostgreSQL, chacune a son schéma dans la base
+principale :
+
+- `common` pour les tables communes (`emu.login.database.schema`), créé et mis à jour par la connexion ;
+- un schéma par serveur, créé et mis à jour par ce serveur, qui attend seulement que `common` soit prêt.
+
+```yaml
+emu:
+  saves:                       # par identifiant de serveur ; l'emporte sur `save.schema` de emu.servers
+    643:
+      schema: lithiniel
+      copy-from: lithiniel_140 # facultatif : d'où reprendre les personnages tant que son schéma n'existe pas (main : le principal)
+```
+
+`docker/application.yml` règle ainsi Eratz et Lithiniel. Un serveur PostgreSQL sans schéma garde ses personnages dans le schéma
+principal.
+
+**Passage d'une base d'avant la 1.4.1.** Il se fait seul, au premier démarrage, dans n'importe quel ordre de conteneurs : la
+connexion attend l'arrêt des anciens serveurs de jeu, copie les comptes, puis chaque serveur copie ses personnages. La copie est
+comparée ligne à ligne à l'original avant de prendre son nom ; interrompue, elle recommence. Rien n'est effacé : les anciens
+schémas restent, et un ancien schéma qui portait déjà le nom voulu devient `<nom>_archive_<date>`. Un serveur qui s'ouvrirait
+vide alors que des comptes y ont des personnages refuse de démarrer et dit pourquoi.
+
+Revenir à la 1.4.0 retrouve les anciens schémas, tels qu'ils étaient au passage : ce qui a été joué depuis reste dans les nouveaux.
+Repasser ensuite en 1.4.1 reprend les nouveaux schémas, pas ce qui a été joué en 1.4.0 ; pour repartir de la 1.4.0, renommer
+d'abord `common`, `eratz` et `lithiniel`.
+
+Un compte ne se supprime pas, il se bannit : effacer sa ligne à la main laisserait ses personnages dans chaque sauvegarde.
 
 Règles du schéma : noms en anglais, une valeur par colonne (une liste devient une table avec une colonne
 `position`), `NULL` plutôt que des valeurs magiques, clés étrangères et `CHECK` partout où c'est possible,

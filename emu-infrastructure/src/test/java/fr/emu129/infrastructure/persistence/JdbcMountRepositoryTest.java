@@ -90,7 +90,7 @@ class JdbcMountRepositoryTest {
     @BeforeEach
     void migrateSave() {
         DataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         save = JdbcClient.create(dataSource);
         mounts = new JdbcMountRepository(save, catalog);
         characters = new JdbcCharacterRepository(save);

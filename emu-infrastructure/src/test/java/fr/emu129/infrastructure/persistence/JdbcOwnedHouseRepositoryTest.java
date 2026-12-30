@@ -77,7 +77,7 @@ class JdbcOwnedHouseRepositoryTest {
     @BeforeEach
     void migrateSave() {
         DataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         save = new JdbcTemplate(dataSource);
         JdbcClient client = JdbcClient.create(dataSource);
         houses = new JdbcOwnedHouseRepository(client);

@@ -42,6 +42,7 @@ import fr.emu129.application.service.admin.ModerationCommands;
 import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
+import fr.emu129.application.service.admin.SeasonResets;
 import fr.emu129.application.service.admin.ServerCommands;
 import fr.emu129.application.service.admin.SoulStoneCommands;
 import fr.emu129.application.service.admin.TravelCommands;
@@ -73,7 +74,11 @@ import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Dungeons;
+import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.bootstrap.config.LoginDatabase;
 import fr.emu129.bootstrap.config.RandomSource;
+import fr.emu129.bootstrap.config.SaveSettings;
+import fr.emu129.infrastructure.persistence.JdbcSeasonResetStore;
 import fr.emu129.network.account.ConnectionRegistry;
 
 /** La console des maîtres du jeu. */
@@ -113,6 +118,12 @@ class AdminConsoleConfiguration {
                 .start(() -> System.exit(SpringApplication.exit(application))));
     }
 
+    @Bean
+    SeasonResets seasonResets(EmuProperties properties, LoginDatabase login, SaveSettings save) {
+        return new SeasonResets(properties.login().serverId(), properties.server().name(), save.hasOwnSchema(),
+                new JdbcSeasonResetStore(login.jdbc()));
+    }
+
     /** L'ordre des groupes est celui de HELP. */
     @Bean
     ConsoleCommandRegistry consoleCommandRegistry(TravelCommands travel, PresenceRegistry presence,
@@ -129,7 +140,8 @@ class AdminConsoleConfiguration {
                                                   SoulArena souls, ConquestService conquest, HuntService hunts,
                                                   KnownEmotes emotes, WorldEvents events,
                                                   EventWanderers wanderers, EggHunts eggs, Clock clock,
-                                                  ModerationCommands moderation, RestartCountdown restart) {
+                                                  ModerationCommands moderation, RestartCountdown restart,
+                                                  SeasonResets seasons) {
         MapCommands mapCommands = new MapCommands(presence, maps, populations, npcs, monsters,
                 randoms.forUser(MapCommands.class));
         return new ConsoleCommandRegistry(List.of(
@@ -142,7 +154,7 @@ class AdminConsoleConfiguration {
                 new DungeonCommands(dungeons, teleport, maps),
                 new PlayerCommands(presence, teleport),
                 moderation,
-                new ServerCommands(restart),
+                new ServerCommands(restart, seasons),
                 new CharacterCommands(progressions, spellbooks, combat, presence),
                 new WorldEditCommands(maps, teleporters),
                 new IdentityCommands(titles, progressions, emotes),

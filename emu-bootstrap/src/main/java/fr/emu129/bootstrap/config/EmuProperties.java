@@ -55,6 +55,7 @@ public record EmuProperties(
         @Valid @DefaultValue Web web) {
 
     private static final String MONTH_DAY = "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$";
+    private static final String SCHEMA = "[a-z_][a-z0-9_]{0,62}";
     private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
 
     /**
@@ -111,12 +112,14 @@ public record EmuProperties(
     /**
      * Base commune à tous les serveurs de jeu : comptes, connexions mémorisées, écran de connexion.
      *
-     * @param url vide : les comptes sont dans la sauvegarde (spring.datasource)
+     * @param url    vide : la base de la sauvegarde (spring.datasource)
+     * @param schema leur schéma, sur PostgreSQL
      */
     public record LoginDatabase(
             @NotNull @DefaultValue("") String url,
             @NotNull @DefaultValue("") String username,
-            @NotNull @DefaultValue("") String password) {
+            @NotNull @DefaultValue("") String password,
+            @Pattern(regexp = SCHEMA) @DefaultValue("common") String schema) {
     }
 
     /**

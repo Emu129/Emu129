@@ -62,7 +62,7 @@ class LoginDatabaseConfigurationTest {
     private SQLiteDataSource migrated(String file) {
         SQLiteDataSource dataSource = new SQLiteDataSource();
         dataSource.setUrl(url(file));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/common/sqlite").load().migrate();
         return dataSource;
     }
 

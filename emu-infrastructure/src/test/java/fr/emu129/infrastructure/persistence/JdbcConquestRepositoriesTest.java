@@ -186,7 +186,7 @@ class JdbcConquestRepositoriesTest {
     @Test
     void prismsAreKept(@TempDir Path saveDirectory) {
         SQLiteDataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         JdbcPrismRepository prisms = new JdbcPrismRepository(JdbcClient.create(dataSource));
         Instant noon = Instant.parse("2026-12-27T12:00:00Z");
 

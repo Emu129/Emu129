@@ -258,7 +258,8 @@ abstract class EndToEndTest {
             String database = file.equals("world.db") ? "emu129_world" : "emu129";
             return new JdbcTemplate(new DriverManagerDataSource(
                     // Les tests passent souvent en texte les identifiants lus dans les messages.
-                    postgresql + "/" + database + "?stringtype=unspecified", "emu129", "emu129"));
+                    postgresql + "/" + database + "?stringtype=unspecified&currentSchema=public,common",
+                    "emu129", "emu129"));
         }
         SQLiteDataSource database = new SQLiteDataSource();
         database.setUrl("jdbc:sqlite:" + DATABASES.resolve(file));

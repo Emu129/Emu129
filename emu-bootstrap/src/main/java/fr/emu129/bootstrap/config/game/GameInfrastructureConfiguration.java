@@ -12,10 +12,12 @@ import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.game.ExtensionMonsters;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.rules.ServerRules;
@@ -125,8 +127,13 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    BreedRepository breedRepository(WorldDatabase world, ExtensionSpells extensions) {
-        return extensions.over(new JdbcBreedRepository(world.jdbc()));
+    ExtensionRules extensionRules() {
+        return new ExtensionRules();
+    }
+
+    @Bean
+    BreedRepository breedRepository(WorldDatabase world, ExtensionSpells spells, ExtensionRules rules) {
+        return rules.over(spells.over(new JdbcBreedRepository(world.jdbc())));
     }
 
     @Bean
@@ -190,8 +197,8 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcMapRepository mapRepository(WorldDatabase world) {
-        return new JdbcMapRepository(world.jdbc(), world.transaction());
+    MapRepository mapRepository(WorldDatabase world, ExtensionWorld extensions) {
+        return extensions.over(new JdbcMapRepository(world.jdbc(), world.transaction()));
     }
 
     @Bean

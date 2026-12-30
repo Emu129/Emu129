@@ -16,10 +16,13 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.character.SpellBars;
 import fr.emu129.application.service.fight.Defeats;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
 import fr.emu129.application.service.fight.SoulArena;
+import fr.emu129.application.service.game.ExtensionMonsters;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
@@ -54,18 +57,24 @@ class FightConfiguration {
                               Incarnations incarnations, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                               Dungeons dungeons, MountService mounts, SoulArena souls, MoveService moves,
-                              PartyService parties, Clock clock, ExtensionSpells extensionSpells) {
+                              PartyService parties, Clock clock, ExtensionSpells extensionSpells,
+                              ExtensionRules extensionRules, ExtensionMonsters extensionMonsters,
+                              SpellBars spellBars) {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories,
                 incarnations.fightingSpellbooks(extensionSpells::fighting), lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
                 randoms.forUser(FightService.class), mounts::shareFightExperience, rules.fights());
         service.captureMountsWith(mounts::capture);
+        service.scriptMonstersWith(extensionMonsters::scriptOf);
+        service.arrangeWith(extensionMonsters::fightOf);
         service.embodyWith(incarnations::bodyOf);
         service.absorbExperienceWith(incarnations::absorb);
         service.captureSoulsWith(souls);
+        service.onRoleLeft(spellBars::restore);
         moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,
                 service.aggressions().stopNearMonsters(player, layout, path)));
         moves.onStep(new Disguises(presence)::step);
+        service.limitTeamsWith(extensionRules::monsterFightTeam);
         service.recognizePartiesWith((leader, newcomer) -> parties.partyOf(leader).contains(newcomer));
         return service;
     }

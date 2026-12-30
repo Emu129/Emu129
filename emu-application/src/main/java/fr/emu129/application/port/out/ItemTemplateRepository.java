@@ -9,7 +9,9 @@ import java.util.Optional;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.NpcBarter;
+import fr.emu129.domain.npc.NpcTokenSale;
 
 /** Modèles d'objets de la base monde. */
 public interface ItemTemplateRepository {
@@ -25,6 +27,11 @@ public interface ItemTemplateRepository {
 
     /** Étal d'un PNJ marchand, dans l'ordre ; vide si ce PNJ ne vend rien. */
     List<ItemTemplate> findSoldBy(int npcTemplateId);
+
+    /** Ce que ce PNJ marchand vend contre des jetons, après le reste. Le jeu n'en a pas : seuls les modules en ajoutent. */
+    default List<NpcTokenSale> findTokenSalesOf(int npcTemplateId) {
+        return List.of();
+    }
 
     /** Trocs que propose un PNJ, dans l'ordre ; vide s'il n'échange rien. */
     List<NpcBarter> findBartersOf(int npcTemplateId);
@@ -43,6 +50,11 @@ public interface ItemTemplateRepository {
      * d'un parchemin, contenu d'un cadeau, fée d'artifice. Vide pour la plupart des objets.
      */
     List<UseAction> findUseActions(int templateId);
+
+    /** Où il s'utilise et ce qu'on répond sinon ; vide si le jeu n'a rien de plus à dire que ses conditions. */
+    default Optional<UseRule> findUseRule(int templateId) {
+        return Optional.empty();
+    }
 
     /** Objet d'apparat : il s'utilise pour donner son apparence à l'objet porté au même emplacement. */
     boolean isCosmetic(int templateId);

@@ -11,7 +11,6 @@ import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.guild.GuildExperienceShare;
-import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
 
 /**
@@ -140,7 +139,7 @@ public final class FightRewards {
 
     private static void tryPersonalDrop(MonsterLoot.Drop drop, double chance, Map<Integer, Integer> won,
                                         RandomGenerator random) {
-        boolean alreadyWon = drop.condition() instanceof DropCondition.FirstCopy
+        boolean alreadyWon = drop.condition().isUnique()
                 && won.containsKey(drop.itemTemplateId());
         if (!alreadyWon && random.nextDouble() * PERCENT < chance) {
             won.merge(drop.itemTemplateId(), 1, Integer::sum);

@@ -3,33 +3,91 @@
 # trois couleurs, -1 pour celle du dessin ; vide pour les siennes. resistances : neutre, terre, feu, eau, air, esquive PA, esquive PM.
 # drops : les Dofus qu'il laisse à chaque vainqueur qui n'en a pas sur lui (Gamosaurus) ; le taux est un réglage.
 # Retrouvés dans les langs officiels, race « Monstre de Temporis » : dessin, niveau et résistances de Momie Nova, des quatre
-# Parchomanciens et des douze gardiens des mois ; résistances des deux coffres (niveaux 80 et 100, baissés ici, et dessin
-# absent du client) et du Chef de Guerre Boufmouth (niveau 102, baissé ici). Les noms des autres viennent des guides de la
-# saison, sauf le Trooll coulé, entièrement inventé. Vie, PA, PM, caractéristiques, expérience, sorts et couleurs sont inventés.
+# Parchomanciens, des douze gardiens des mois, des trois percepteurs et des deux coffres ; vie, PA et PM d'Intimimicro ;
+# niveaux, résistances et sorts des trois Boufmouths (vie, PA, PM et caractéristiques à nous). Les noms des autres viennent des guides de la
+# saison. Vie, PA, PM, caractéristiques, expérience, sorts et couleurs sont inventés.
+# Les héros des souvenirs, un par rôle : dessins, niveaux, vie, PA et PM de ceux qu'on joue vus dans les vidéos, comme Flèche
+# d'entrave et Trait Répulsif de Lithiniel, et ce que ses autres icônes laissent reconnaître. Leurs autres sorts sont inventés.
+# Étages 11, 14 et 16 (EMU129-389) : noms, niveaux, vie de Manaia et des chafers, PA et sorts des chafers et du Trooll vus aussi.
+# Étages 36 à 42 (EMU129-392) : niveaux, vie, PA et PM du reflet d'Annabeth et de Behef vus, avec leurs résistances, et la vie du
+# reflet de Lithiniel et des portails. Le reste des reflets en est déduit ; les sorts de Behef et des portails sont inventés.
 # L'étage de chaque monstre est supposé, d'après le nom de l'étage : une saison par défi, trois gardiens de même niveau chacune.
-id;name;gfx;colors;level;life;ap;mp;characteristic;resistances;experience;drops;spells
-20450;Bouftoutou;1574;;25;320;6;4;80;;4000;8574;202:1,251:1
-20451;Bull Angry;1075;;40;750;7;3;120;;12000;20508,20510;222:5,256:5
-20452;Intimimicro;1083;;60;700;8;4;160;0:25:25:25:25:55:55;20000;20512;243:3,339:3
-20453;Intimimicrok;1083;;60;800;8;4;160;0:30:30:30:30:60:60;20000;20512;243:5,339:5
-20454;Trooll coulé;1131;;68;2200;9;3;200;;35000;;206:3,307:3
-20455;Momie Nova;1199;;125;4000;9;4;260;20:20:-5:20:20:145:225;60000;20509;48:5,227:5,288:5
-20456;Minotoboule;1254;;165;6000;10;5;420;;150000;7043;229:5,616:5,618:5
-20457;Nakunnoeil;1132;;200;9000;11;4;550;;300000;20511;204:5,223:5,248:5
-20458;Chef de Guerre Boufmouth;1091;;26;300;7;4;90;50:20:-38:30:15:15:15;4500;;855:2,856:3
-20460;Parchomancien Ignis;1723;d8481c,ffb040,-1;150;1000;7;3;80;20:20:90:-10:20:245:225;20000;;163:5,21:5
-20461;Parchomancien Aqua;1723;2870c8,a0d8ff,-1;150;1000;7;3;80;25:25:-10:90:25:245:225;20000;;195:5,81:5
-20462;Parchomancien Terra;1723;6b7a2a,b08040,-1;150;1000;7;3;80;25:90:25:25:-10:245:225;20000;;175:4,141:6
-20463;Parchomancien Aera;1723;e8e0b0,ffffff,-1;150;1000;7;3;80;25:-10:25:25:90:245:225;20000;;173:5,157:4
-20464;Ulgrude du Tonnerre;8018;;130;1200;8;4;130;20:5:20:20:90:75:175;25000;;173:5,157:4
-20465;Silouate;8014;;130;1200;8;4;130;25:90:25:25:5:125:125;25000;;175:4,48:5
-20466;Rosal;8020;;130;1200;8;4;130;40:90:5:20:20:145:135;25000;;48:5,1138:5
-20467;Sumens;8012;;150;1700;8;4;150;30:15:10:15:50:100:100;32000;;173:5,1151:1
-20468;Hécate La Mystificatrice;8013;;150;1700;8;4;150;23:23:23:23:23:275:275;32000;;163:5,81:5
-20469;Pouchecot le Grand Fruité;8019;;150;1700;8;4;150;50:50:50:-25:-25:95:90;32000;;58:4,1152:5
-20470;Raval le Terrible;8021;;170;2200;9;4;170;0:38:38:-8:-8:125:125;40000;;21:6,153:4
-20471;Maïmane le Stabilisateur;8015;;170;2200;9;4;170;21:26:10:10:28:95:105;40000;;48:6,1138:5
-20472;Brumaire le Saigneur Macabre;8016;;170;2200;9;4;170;-5:16:-12:63:13:170:160;40000;;195:6,288:5
-20473;Djaul le Grand Pataugeur;8017;;180;2600;9;4;190;10:5:3:33:10:200:200;46000;;58:5,81:5
-20474;Jiva la Sage;8023;;180;2600;9;4;190;23:23:23:33:23:150:150;46000;;195:6,96:5
-20475;Silvosse;8022;;180;2600;9;4;190;35:70:30:20:25:225:175;46000;;175:5,48:6
+# Vus dans les vidéos (EMU129-388) : les niveaux de Bull Angry et de ses Kignons, la vie, les PA et les PM de Silouate, donnés
+# aussi à Ulgrude et à Rosal, les PA et les PM de Momie Nova.
+# Étages 18 et 21 (EMU129-390) : noms et niveaux vus dans les vidéos ; dessins et résistances des langs officiels, race
+# « Archimonstre » ; PA, PM et sorts du monstre dont chacun est l'archimonstre, vie doublée. La Momie Nova du 21 est celle du jeu,
+# avec UnDeuxTrois Soleil en plus.
+# Étages 28 à 33 et gardiens des saisons (EMU129-391) : niveaux, résistances, noms et valeurs des sorts officiels ; vie, PA et PM de
+# Brumaire et de Mordsdoor vus, vie de Jiva vue, donnés aussi à ceux de leur saison. Ceux de l'été en sont déduits. Les sorts qui
+# appellent des monstres absents du jeu manquent. Pylône : il est du niveau de Péki Garou, d'où l'idée des quatre autour de lui.
+# Symmetron (EMU129-387) : niveau, vie, PA, PM et résistances relevés dans la vidéo. Il ne se bat pas : voir Symmetron.java, qui
+# dresse aussi ses barrières.
+id;name;gfx;colors;level;life;ap;mp;initiative;characteristic;resistances;experience;drops;spells
+20450;Bouftoufou;1574;;90;900;7;4;0;130;;4000;8574;202:1,251:1
+20451;Bull Angry;1075;;80;3000;8;4;0;200;;12000;20508,20510;222:5,256:5
+20452;Intimimicro;9328;;80;1100;8;6;0;160;0:25:25:25:25:132:132;20000;20512;243:3,339:3
+20453;Intimimicrok;9328;;100;2500;8;5;0;160;0:30:30:30:30:180:180;20000;20512;243:5,339:5
+20455;Momie Nova;1199;;145;8000;14;8;0;260;20:20:-5:20:20:145:225;60000;20509;48:5,227:5,288:5
+20456;Minotoboule de Nowel;1254;;440;6400;13;5;0;420;60:20:10:50:40:150:150;600000;7043;616:5,1943:5,1944:5,1945:5
+20457;Behef;9325;;1000;100000;20;0;9999;300;100:25:25:25:25:390:390;0;20511,7112;20484:3,20486:3,20487:3,20488:3
+20458;Chef de Guerre Boufmouth;1091;;102;1700;7;4;0;60;50:20:-38:30:15:50:50;14000;;20493:1,20494:1,20495:1
+20459;Boufmouth;1091;;94;1400;7;5;0;60;15:15:5:-32:45:50:50;10000;;20490:1,20491:1,20492:1
+20505;Boufmouth légendaire;1091;;108;1700;7;5;0;60;15:-35:51:10:19:50:50;14000;;20496:1,20497:1,20498:1
+20460;Parchomancien Ignis;1723;d8481c,ffb040,-1;150;5000;8;4;0;150;35:20:90:-10:20:245:225;20000;;163:5,21:5
+20461;Parchomancien Aqua;1723;2870c8,a0d8ff,-1;150;5000;8;4;0;150;25:25:-10:90:25:245:225;20000;;195:5,81:5
+20462;Parchomancien Terra;1723;6b7a2a,b08040,-1;150;5000;8;4;0;150;25:90:25:25:-10:245:225;20000;;175:4,141:6
+20463;Parchomancien Aera;1723;e8e0b0,ffffff,-1;150;5000;8;4;0;150;25:-10:25:25:90:245:225;20000;;173:5,157:4
+20464;Ulgrude du Tonnerre;8018;;130;10000;9;8;0;130;20:5:20:20:90:75:175;25000;;20446:3,20447:3
+20465;Silouate;8014;;130;10000;9;8;0;130;25:90:25:25:5:125:125;25000;;1373:3,1374:3,1376:3,1377:3,1378:3
+20466;Rosal;8020;;130;10000;9;8;0;130;40:90:5:20:20:145:135;25000;;20448:3,20449:3,1138:5
+20467;Sumens;8012;;150;11000;10;7;0;150;38:23:18:23:58:110:110;32000;;1380:3,1381:3,1382:3,1383:3,1384:3,1385:3
+20468;Hécate La Mystificatrice;8013;;150;11000;10;7;0;150;25:25:25:25:25:275:275;32000;;1395:3,1396:3,1397:3,1398:3,1399:3,1400:3,1401:3,1402:3,1403:3,1404:3,1405:3,1406:3,1408:3,1409:3
+20469;Pouchecot le Grand Fruité;8019;;150;11000;10;7;0;150;58:58:58:-17:-17:115:98;32000;;1388:3,1390:3,1391:3,1392:3,1394:3
+20470;Raval le Terrible;8021;;170;12000;12;7;0;170;0:36:36:-10:-10:125:125;40000;;20450:3,20451:3,20452:3,20453:3
+20471;Maïmane le Stabilisateur;8015;;170;12000;12;7;0;170;21:26:10:10:28:95:105;40000;;20454:3,20455:3,20456:3,20474:3,1138:5
+20472;Brumaire le Saigneur Macabre;8016;;170;12000;12;7;0;170;-5:16:-12:63:13:170:160;40000;;20457:3,20458:3,20459:3
+20473;Djaul le Grand Pataugeur;8017;;180;15000;12;7;0;190;18:13:15:41:18:250:250;46000;;1367:3,1368:3,1370:3,1371:3,1372:3
+20474;Jiva la Sage;8023;;180;15000;12;7;0;190;35:35:35:45:35:150:150;46000;;20460:3,20461:3,20462:3,20473:3,1387:3
+20475;Silvosse;8022;;180;15000;12;7;0;190;35:70:30:20:25:225:175;46000;;20463:3,20464:3,20465:3,20466:3
+20481;Lazarus;9301;;150;4500;12;6;600;350;;0;;141:6,143:6,159:5
+20482;Annabeth;9310;;145;3500;10;5;500;320;;0;;183:6,188:6,194:5
+20483;Drakmar;9303;;140;3500;10;5;500;320;;0;;51:6,43:6,56:5
+20484;Lithiniel;9309;;140;3752;8;5;550;320;;0;;162:5,179:5,1213:5,1214:5
+20485;Péki Garou;1478;;160;9000;10;6;400;300;0:15:15:15:15:100:100;0;;20467:3,20468:3,20469:3
+20486;Kignon;1075;;20;180;7;3;0;60;20:10:50:0:0:20:20;0;;222:5,256:5
+20487;Percepteur Perfide;6000;;70;1400;8;4;0;160;25:25:25:25:25:187:237;0;;163:3,195:3
+20488;Percepteur Gardien;6000;;70;1400;8;4;0;160;25:25:25:25:25:187:237;0;;175:3,48:3
+20489;Percepteur Sauvage;6000;;70;1400;8;4;0;160;25:25:25:25:25:187:237;0;;173:3,157:3
+20490;Chafer Yen;1728;;100;99999;20;0;100;0;;0;;20440:1
+20491;Chafer;1728;;100;99999;20;0;200;0;;0;;20440:1
+20492;Lithiniel;9309;;140;3500;14;6;550;320;;0;;162:5,179:5,1213:5,1214:5
+20493;Drakmar;9303;;140;4500;14;6;500;320;;0;;43:6,49:6,51:6,56:6
+20494;Djinn;40;1c1c1c,2b2b33,3a3a44;80;2400;8;4;0;180;;0;;61:3,65:3,72:3
+20495;Manaia;41;1c1c1c,2b2b33,3a3a44;60;4500;8;4;0;150;;0;;61:3,72:3
+20496;Azuly;40;1c1c1c,2b2b33,3a3a44;60;1800;8;4;0;150;;0;;61:3,65:3
+20497;Nazkan;40;1c1c1c,2b2b33,3a3a44;60;1800;8;4;0;150;;0;;61:3,72:3
+20498;Trooll au loin;1131;;110;5500;12;0;0;500;29:29:-2:-12:15:70:70;0;;20441:1,20442:1
+20476;Symmetron;9338;;100;99999;10;0;9999;0;100:100:100:100:100:999:999;0;;
+20477;Barrière;9342;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
+20478;Barrière;9343;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
+20479;Barrière;9340;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
+20480;Barrière;9341;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
+20440;Fanlagoel le Comique;1288;;230;12000;12;5;1100;250;30:50:20:80:1:60:60;0;;549:1,550:1,579:1
+20441;Faufoll la Joyeuse;1447;;120;4800;8;2;1020;260;48:28:4:38:4:79:150;0;;368:5,779:5,780:5,781:5
+20442;Fantoch le Pantin;1194;;73;980;8;3;1030;260;68:68:68:68:68:67:77;0;;24:5,34:5,37:5,38:5
+20443;Fandanleuil le Précis;1193;;73;1500;7;3;930;270;10:100:10:100:10:57:67;0;;4:5,152:5,156:5,288:5
+20444;Fantrask le Rêveur;1195;;73;1100;8;3;500;240;28:10:100:10:100:69:76;0;;4:5,165:5,179:5,460:5
+20454;Momie Nova;1199;;125;18000;9;3;1;80;65:25:25:35:10:90:175;0;;48:1,227:1,288:1,446:1,20444:1
+20499;Lazarus;9301;;150;5000;14;6;600;350;;0;;141:6,143:6,159:5
+20437;Annabeth;9310;;145;4000;14;6;500;320;;0;;183:6,188:6,194:5
+20445;Mordsdoor;9326;;170;200000;4;0;1;200;-45:-45:-45:-45:-45:666:666;0;;20477:3,20479:3,20480:3,20481:3
+20446;Kaptain Alvi;9335;;160;4000;10;5;700;220;15:10:15:10:10:112:112;0;;20470:3,20471:3,20472:3
+20447;Bosko;9336;;160;3000;9;5;600;200;15:10:15:10:10:112:112;0;;20470:3,20472:3
+20448;Pirate des Mers;9337;;160;2500;8;5;400;200;20:10:15:10:15:115:125;0;;20471:3,20472:3
+20449;Pylône;9332;;160;1500;0;0;0;0;-5:25:25:25:25:20:0;0;;20475:3
+20438;Annabeth;9310;;145;4500;10;5;500;320;;0;;183:6,188:6,194:5
+20500;Reflet d'Annabeth;9324;;145;12000;14;8;500;320;15:5:5:15:15:180:220;0;;183:6,188:6,194:5
+20501;Reflet de Lithiniel;9323;;140;12000;14;6;550;320;15:5:5:15:15:180:220;0;;162:5,179:5,1213:5,1214:5
+20502;Reflet de Lazarus;9327;;150;12000;14;6;600;350;15:5:5:15:15:180:220;0;;141:6,143:6,159:5
+20503;Reflet de Drakmar;9322;;140;12000;14;6;500;320;15:5:5:15:15:180:220;0;;43:6,49:6,51:6,56:6
+20504;Portail de Rushu;9346;;200;100;6;0;0;0;0:0:0:0:0:100:0;0;;20489:3

@@ -39,6 +39,8 @@ import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.game.DescribeMapService;
+import fr.emu129.application.service.game.ExtensionWorld;
+import fr.emu129.application.service.game.GuardedExits;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.TeleportService;
@@ -88,11 +90,14 @@ class WorldConfiguration {
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                             CharacterRepository characters, DomainEventPublisher events, Lives lives,
-                            Inventories inventories, Gates gates, MovingMaze maze) {
+                            Inventories inventories, Gates gates, MovingMaze maze,
+                            ExtensionWorld extensions) {
         MoveService move = new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
         move.readLayoutsWith(map -> maze.withDoors(map.id(), gates.layoutOf(map)));
         move.onDeparture(maze::leftThrough);
         move.onArrival(gates::steppedOn);
+        move.guardPassagesWith(new GuardedExits(extensions, presence));
+        move.watchStepsWith(extensions::watcherOf);
         return move;
     }
 
@@ -124,8 +129,11 @@ class WorldConfiguration {
     }
 
     @Bean
-    DescribeMapService describeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations) {
-        return new DescribeMapService(presence, maps, populations);
+    DescribeMapService describeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                                          ExtensionWorld extensions) {
+        DescribeMapService service = new DescribeMapService(presence, maps, populations);
+        service.hideNpcsWith(extensions::hidesNpc);
+        return service;
     }
 
     @Bean
@@ -200,7 +208,8 @@ class WorldConfiguration {
                                                             FightService fights, Gates gates, MovingMaze maze,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
                                                             Inventories inventories, KnownEmotes emotes,
-                                                            Shrines shrines, ClassPlaces places) {
+                                                            Shrines shrines, ClassPlaces places,
+                                                            ExtensionWorld extensions) {
         UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
                 lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
@@ -212,6 +221,7 @@ class WorldConfiguration {
         service.fitWith(gates, maze,
                 new TouchableScenery(touches, teleport, savePoints, inventories, emotes, gifts, shrines),
                 new TrashBins(exchanges), inventories);
+        service.watchTouchesWith(extensions::touchWatcherOf);
         return service;
     }
 

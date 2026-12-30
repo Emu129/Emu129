@@ -433,6 +433,11 @@ class JdbcRepositoriesTest {
         CharacterId owner = characters.add(aCharacter(anAccount(), "Module")).id();
         assertThat(modules.find(owner, "season")).isEmpty();
 
+        modules.saveShared("season", "finder.1", "Ana");
+        modules.saveShared("season", "finder.1", "Bob");
+        assertThat(modules.findShared("season")).containsExactly(Map.entry("finder.1", "Bob"));
+        assertThat(modules.findShared("other")).isEmpty();
+        assertThat(modules.find(owner, "season")).isEmpty();
         modules.save(owner, "season", "deck.0.name", "Feu");
         modules.save(owner, "season", "deck.0.name", "Glace");
         modules.save(owner, "season", "deck.1.name", "Terre");

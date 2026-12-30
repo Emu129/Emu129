@@ -1,6 +1,5 @@
 package fr.emu129.temporis.parchomancy;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,15 +50,12 @@ final class SpellSheets {
     }
 
     /**
-     * « i » : le sort du jeu dont notre client prend l'icône.
+     * Le client a une icône au numéro de chaque sort de la saison.
      *
      * @param traits où la fenêtre de collection du client range ce sort
      */
     String text(Spell spell, Map<String, Object> traits) {
-        Map<String, String> look = looks.get(spell.id());
-        Map<String, Object> all = new HashMap<>(traits);
-        all.put("i", look.get(look.get("icon").isEmpty() ? "like" : "icon"));
-        return SpellText.of(spell, look.get("description"), all);
+        return SpellText.of(spell, looks.get(spell.id()).get("description"), traits);
     }
 
     private static boolean passive(Map<String, String> row) {
@@ -74,12 +70,13 @@ final class SpellSheets {
         String cell = ofRank(row, "cell", rank);
         boolean placed = normal.stream().anyMatch(effect -> PLACED_EFFECTS.contains(effect.effectId()));
         int criticalRate = number(row, "critical_rate", rank);
+        int failure = number(row, "failure", rank);
         return new SpellLevel(id, rank, requiredLevel, number(row, "ap", rank),
                 new SpellLevel.CastRange(number(row, "min_range", rank), maxRange, says(row, "boostable", rank, maxRange > 1),
                         cell.contains("line"), says(row, "sight", rank, maxRange > 0 && !placed),
                         placed || cell.contains("free")),
                 critical.isEmpty() ? 0 : criticalRate == 0 ? CRITICAL_HIT_RATE : criticalRate,
-                passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
+                passive(row) ? 0 : failure == 0 ? CRITICAL_FAILURE_RATE : failure, failure != 0,
                 new SpellLevel.CastLimits(number(row, "per_turn", rank), number(row, "per_target", rank),
                         number(row, "cooldown", rank)),
                 normal, critical, requiredStates(row), passive(row) ? Set.of() : FORBIDDEN_STATES);

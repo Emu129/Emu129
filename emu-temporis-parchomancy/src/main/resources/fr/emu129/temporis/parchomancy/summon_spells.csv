@@ -1,16 +1,89 @@
 # Sorts des invocations de la saison, avec les colonnes de class_spells.csv. slot 0 : un passif.
 # Noms, PA, portées maximales et rôles des sorts des démons : devblog officiel. Le reste est inventé.
-id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell
-20416;0;Terre sacrée;;;;;;
-20417;0;Feu sacré;;;;;;
-20418;0;Eau sacrée;;;;;;
-20419;0;Vent sacré;;;;;;
-20430;0;Vie brève;;;;;;
-20431;1;Rituel obscur;1;0;0;0;1;
-20432;1;Shucrifix;4;1;1;0;1;
-20433;1;Flux démoniaque;3;1;6;0;0;
-20434;1;Sombres murmures;3;1;6;2;1;
-20435;1;Frappe de goût;3;1;3;0;0;
-20436;1;Corruption de l'âme;4;1;3;0;1;
-20437;1;Menace fantôme;4;1;3;0;1;free
-20438;1;Crocus;3;1;1;0;0;
+# failure : une chance sur ce nombre d'échouer, et de finir son tour ; vide pour l'échec habituel.
+# Sorts des étages 14 et 16 (EMU129-389) : relevés dans les vidéos, sauf Tu l'as dit.
+id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sight
+20416;0;Terre sacrée;;;;;;;;;
+20417;0;Feu sacré;;;;;;;;;
+20418;0;Eau sacrée;;;;;;;;;
+20419;0;Vent sacré;;;;;;;;;
+20430;0;Vie brève;;;;;;;;;
+20431;1;Rituel obscur;1;0;0;0;1;;;;
+20432;1;Shucrifix;4;1;1;0;1;;;;
+20433;1;Flux démoniaque;3;1;6;0;0;;;;
+20434;1;Sombres murmures;3;1;6;2;1;;;;
+20435;1;Frappe de goût;3;1;3;0;0;;;;
+20436;1;Corruption de l'âme;4;1;3;0;1;;;;
+20437;1;Menace fantôme;4;1;3;0;1;free;;;
+20438;1;Crocus;3;1;1;0;0;;;;
+20440;1;« Chafer Trémal ? »;4;1;4;0;1;free;no;10;
+20441;0;Dissimulation Troollesque;;;;;;;;;
+20442;1;Lancer de Marteau;4;1;40;0;3;;no;;
+20443;1;Tu l'as dit;1;1;40;0;1;;no;;no
+20444;0;UnDeuxTrois Soleil;;;;;;;;;
+20445;0;Soleil;;;;;;;;;
+# Les gardiens des saisons, Péki Garou et les pirates (EMU129-391) : noms, coûts, portées et relances officiels.
+# De 20473 à 20483 : passifs officiels simplifiés, et sorts de Mordsdoor, inventés sauf Rituel Obscur.
+20446;1;Éclaircie;3;1;6;0;1;;no;;no
+20447;1;Lignetek;3;1;4;0;0;line;no;;
+20449;0;Croissance effrénée;;;;;;;;;
+20448;1;Séverum;3;1;7;0;1;;no;;
+20450;1;Jardin des âmes;4;1;5;0;1;;no;;
+20451;1;Moisson des âmes;3;1;4/5/6;0;0;;no;;
+20452;1;Ossuaire;3;1;1;4;0;free;no;;
+20454;1;Totem Stabilisateur;4;1;1;5;0;free;no;;
+20455;1;Sérénité;4;1;2;0;1;;no;;
+20456;1;Détente;3;1;3/4/5;4;0;;no;;
+20457;1;Brouillard;3;0;0;2;0;;no;;no
+20458;1;Froid Mordant;4;1;4/5/6;0;2;;no;;
+20460;1;Invisibilité;2;0;0;5;0;;no;;
+20461;1;Eclats glacés;3;1;4/5/6;0;2;line;no;;
+20462;1;Blizzard;3;1;5;0;1;;no;;
+20463;1;Renouveau;3;0;0;5;0;;no;;no
+20464;1;Racines féroces;3;0;4/5/6;0;1;line;no;;
+20465;1;Regard trouble;3;1;5/6/7;0;3;;no;;
+20466;1;Alliés sylvestres;3;1;1;2;0;free;no;;
+20467;1;Appel de la Meute;3;1;1;3;0;free;no;;no
+20468;1;Eclipse;3;0;0;3;1;;no;;no
+20469;1;Griffes acérées;3;1;1;0;2;;no;;
+20470;1;Flaque de Rhum;3;1;4/5/6;0;1;;no;;
+20471;1;Proutection;3;0;0;0;1;;no;;
+20472;1;Coup de Sabre;3;1;1;0;2;;no;;
+20453;0;Nécromancie;;;;;;;;;
+20459;0;Fureur;;;;;;;;;
+20473;0;Intangibilité;;;;;;;;;
+20474;0;Havre de Paix;;;;;;;;;
+20475;0;Cercle Lunaire;;;;;;;;;
+20476;0;Lunatik;;;;;;;;;
+20477;0;Rituel Obscur;;;;;;;;;
+20478;0;Charnières rouillées;;;;;;;;;
+20479;1;Claquement;3;1;2;0;1;;no;;
+20480;1;Courant d'air;3;1;12;0;2;;no;;
+20481;1;Porte dérobée;2;2;8;2;1;;no;;no
+20482;0;Stabilité;;;;;;;;;
+20483;0;Vie réduite;;;;;;;;;
+# Behef et ses portails (EMU129-392) : Chaozium vu dans les vidéos, le reste inventé.
+20484;0;Chaozium;;;;;;;;;
+20485;0;Chaozium;;;;;;;;;
+20486;1;Regard sans fond;6;1;14;0;2;line;no;;
+20487;1;Porte des Temps;2;2;14;2;1;;no;;no
+20488;1;Morsure des Heures;5;1;1;0;2;;no;;
+20489;1;Ouverture;6;1;3;4;1;free;no;;no
+# Les Boufmouths de l'étage 6 (EMU129-394) : noms, coûts, portées, relances et effets officiels. Qui a quel sort : guide JeuxOnLine.
+20490;1;Krouth;5;1;1;0;2;;no;;
+20491;1;Klougmouth;5;1;6;0;2;line;yes;;
+20492;1;Moumouth;5;1;5;4;1;;yes;;
+20493;1;Koudblouze;5;1;6;0;1;;yes;;
+20494;1;Boufbaffe;5;1;7;0;2;line;no;;
+20495;1;Hubermouth;5;0;0;3;1;;no;;
+20496;1;Koudkorn;5;1;1;0;2;;no;;
+20497;1;Moutharde;5;4;5;0;2;line;yes;;
+20498;1;Moubilité;5;1;5;3;1;;yes;;
+20499;0;Énergie du crystal;;;;;;;;;
+# Les attaques des invocations apprises (EMU129-382), inventées.
+20500;1;Griffe brûlante;4;1;1;0;0;;;;
+20501;1;Éclat de terre;4;1;4;0;0;;;;
+20502;1;Éclat de feu;4;1;4;0;0;;;;
+20503;1;Éclat d'eau;4;1;4;0;0;;;;
+20504;1;Éclat d'air;4;1;4;0;0;;;;
+20505;1;Taille vorpale;3;1;1;0;0;;;;

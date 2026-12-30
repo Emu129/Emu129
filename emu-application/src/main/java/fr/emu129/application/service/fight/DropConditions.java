@@ -38,6 +38,8 @@ public final class DropConditions {
             case DropCondition.OngoingQuest quest -> quests.ongoingQuestIds(characterId).contains(quest.questId());
             case DropCondition.CarriedItem item -> inventories.of(characterId).carried(item.itemTemplateId()) > 0;
             case DropCondition.FirstCopy first -> inventories.of(characterId).carried(drop.itemTemplateId()) == 0;
+            case DropCondition.Deserved deserved -> inventories.of(characterId).carried(drop.itemTemplateId()) == 0
+                    && deserved.judge().test(characterId);
         };
     }
 

@@ -5,31 +5,45 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
@@ -57,8 +71,16 @@ class ExtensionWorldTest {
         assertThat(items.findById(468)).contains(WORLD_ITEM);
         assertThat(items.findByIds(List.of(KEY, 468, 1))).isEqualTo(Map.of(KEY, ADDED_ITEM, 468, WORLD_ITEM));
         assertThat(items.findUseActions(KEY)).containsExactly(travel);
+        UseRule rule = new UseRule(Set.of(MAP), "Pas ici.", "");
+        extensions.addUseRule(KEY, rule);
+        assertThat(items.findUseRule(KEY)).contains(rule);
+        assertThat(items.findUseRule(468)).isEmpty();
         assertThat(items.findUseActions(468)).containsExactly(new UseAction.RestoreLife(1, 1));
         assertThat(items.findSoldBy(9)).containsExactly(WORLD_ITEM);
+        NpcTokenSale sale = new NpcTokenSale(KEY, 468, 3);
+        assertThat(items.findTokenSalesOf(9)).isEmpty();
+        extensions.addTokenSales(9, List.of(sale));
+        assertThat(items.findTokenSalesOf(9)).containsExactly(sale);
         assertThat(items.isCosmetic(468)).isTrue();
         assertThat(items.isCosmetic(KEY)).isFalse();
         assertThat(items.isTargetable(468)).isTrue();
@@ -165,6 +187,49 @@ class ExtensionWorldTest {
         assertThat(exits.count()).isEqualTo(world.count() + 2);
         exits.remove(kept.location());
         assertThat(world.findAt(kept.location())).isEmpty();
+    }
+
+    @Test
+    void onlyThoseTheGuardLetsThroughPassAnExit() {
+        MapPosition stairs = new MapPosition(MAP, 10);
+        extensions.guardExit(stairs, player -> player.value() == 1 ? Optional.empty() : Optional.of("closed"));
+        GuardedExits guarded = new GuardedExits(extensions, new InMemoryPresence());
+
+        assertThat(guarded.mayPass(new CharacterId(1), stairs, new MapPosition(1, 1))).isTrue();
+        assertThat(guarded.mayPass(new CharacterId(2), stairs, new MapPosition(1, 1))).isFalse();
+        assertThat(guarded.mayPass(new CharacterId(2), new MapPosition(MAP, 11), new MapPosition(1, 1))).isTrue();
+    }
+
+    @Test
+    void anNpcIsHiddenFromThoseItsVeilNames() {
+        extensions.veilNpc(20500, player -> player.value() == 1);
+
+        assertThat(extensions.hidesNpc(20500, new CharacterId(1))).isTrue();
+        assertThat(extensions.hidesNpc(20500, new CharacterId(2))).isFalse();
+        assertThat(extensions.hidesNpc(20501, new CharacterId(1))).isFalse();
+    }
+
+    @Test
+    void aMapOfTheModuleTakesThePlaceOfThatOfTheWorld() {
+        GameMap lake = new GameMap(3573, "0706131721", "6a", 15, 17, new MapCoordinates(-6, -40, 38), "");
+        GameMap redrawn = new GameMap(3573, "2612290000", "", 15, 17, new MapCoordinates(-6, -40, 38), "");
+        GameMap neighbour = new GameMap(6249, "0706131721", "6a", 15, 17, new MapCoordinates(-6, -40, 38), "");
+        FightPlaces places = new FightPlaces(List.of(329), List.of(314));
+        InMemoryMapRepository world = new InMemoryMapRepository();
+        world.saveAll(List.of(lake, neighbour));
+        MapRepository maps = extensions.over(world);
+        extensions.addMap(new AddedMap(new MapPlace(redrawn, "Plaine", "Cania", "Continent"), 8,
+                new MapCapabilities(3), Optional.of(places)));
+
+        assertThat(maps.findById(3573)).contains(redrawn);
+        assertThat(maps.findById(6249)).contains(neighbour);
+        assertThat(maps.findByCoordinates(-6, -40)).containsExactlyInAnyOrder(redrawn, neighbour);
+        assertThat(maps.findPlace(3573).orElseThrow().map()).isEqualTo(redrawn);
+        assertThat(maps.findPlacesAt(-6, -40)).extracting(MapPlace::map).contains(redrawn).doesNotContain(lake);
+        assertThat(maps.findAreaId(3573)).hasValue(8);
+        assertThat(maps.findFightPlaces(3573)).contains(places);
+        assertThat(maps.findCapabilities(3573)).isEqualTo(new MapCapabilities(3));
+        assertThat(maps.findAll()).contains(lake).doesNotContain(redrawn);
     }
 
     @Test

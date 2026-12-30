@@ -1,19 +1,21 @@
 # Objets de la saison. game_item : l'objet que le jeu a déjà, qui garde son nom et son dessin ; vide pour un nouvel objet.
-# Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les noms sont retrouvés, sauf ceux des pâtées,
+# Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les reliques (20800 et suivants) viennent de relics.csv. Les noms sont retrouvés, sauf ceux des pâtées,
 # hors la Pâtée Mûre.
 # effects : bonus retrouvés dans les guides. invented dit ce qui reste inventé.
+# kind purse : l'ouvrir donne effects, objet:quantité.
+# kind living : le numéro et le dessin du client Retro officiel, que le jeu de base n'a pas encore.
 # Les clés des étages (20531 à 20572) viennent de tower_floors.csv.
 id;name;kind;game_item;effects;origin;invented
-20500;Page de parchomancie - Commune;page;;;monster;
-20501;Page de parchomancie - Rare;page;;;monster;
-20502;Page de parchomancie - Épique;page;;;monster;
-20503;Page de parchomancie - Légendaire;page;;;monster;
+20500;Page cryptée de Parchomancie : Commun;page;;;monster;
+20501;Page cryptée de Parchomancie : Rare;page;;;monster;
+20502;Page cryptée de Parchomancie : Épique;page;;;monster;
+20503;Page cryptée de Parchomancie : Légendaire;page;;;monster;
 20504;Parchoton;currency;;;recycled_page;
 20505;Tempoton;currency;;;tower_floor;
 20506;Clé de Sydre;teleport;;teleport:tower;lazarus;origin
 13068;Parchouette;pet;13068;action_points:1;ellie_nyage;
 20513;Sablé Yé;food;;life:50,bound;monster;
-20514;Corne de ralliement;rally;;rally:50:300,bound;monster;origin
+20514;Corne de ralliement;rally;;rally:50:300,bound;none;origin
 20515;Pâtée Fraise;pet_food;;strength:1;ellie_nyage;name,effects
 20516;Pâtée Citron;pet_food;;intelligence:1;ellie_nyage;name,effects
 20517;Pâtée Myrtille;pet_food;;chance:1;ellie_nyage;name,effects
@@ -21,12 +23,27 @@ id;name;kind;game_item;effects;origin;invented
 20519;Pâtée Pomme;pet_food;;vitality:1;ellie_nyage;name,effects
 20520;Pâtée Mûre;pet_food;;wisdom:1;ellie_nyage;effects
 7043;Dofus des Glaces;dofus;7043;resistance_percent:1-10,resistance:1-10;tower_floor:39;
-7112;Dofus Tâcheté;dofus;7112;summons:3;parchotons:500:after_floor:42;origin
+7112;Dofus Tâcheté;dofus;7112;summons:3;tower_floor:42;origin
 8574;Dofus Vinaigrette;dofus;8574;pods:1500-2000;tower_floor:5;
 20508;Dofus au Chocolat Blanc;dofus;;heals:15-20;tower_floor:10;
 20509;Dofus Nébuleux;dofus;;strength:26-50,intelligence:26-50,chance:26-50,agility:26-50;tower_floor:25;
 20510;Dofus au Lait;dofus;;dodge_percent:26-50;tower_floor:10;
 20511;Dofus Noeunoeul;dofus;;initiative:800-1200;tower_floor:42;
 20512;Dofus Dokille;dofus;;reflect:20-40;tower_floor:15;
-737;Dofus Emeraude;dofus;737;;parchotons:300:after_floor:20;
-694;Dofus Pourpre;dofus;694;;parchotons:400:after_floor:30;
+20521;Dofus Émeraude Pur;dofus;;vitality:100,bound;cleo_melette;effects
+20522;Dofus Pourpre Pur;dofus;;damage_percent:50,bound;cleo_melette;effects
+20523;Dofus Turquoise Pur;dofus;;critical_hits:20,bound;cleo_melette;effects
+20524;Dofus Ocre Pur;dofus;;action_points:1,bound;cleo_melette;effects
+20573;Dofus Ivoire Pur;dofus;;range:2,bound;cleo_melette;
+20574;Dofus Ébène Pur;dofus;;damage:15,bound;cleo_melette;
+20575;Dofus Vulbis Pur;dofus;;movement_points:1,bound;cleo_melette;effects
+20529;Bon pour une Parchouette;voucher;;;portal_chest;name
+20526;Petite bourse de parchotons;purse;;20504:10;floor_chest;name,effects
+20527;Moyenne bourse de parchotons;purse;;20504:25;floor_chest;effects
+20528;Grande bourse de parchotons;purse;;20504:50;floor_chest;name,effects
+12936;Cape vestige de Parchomancia;living;;;portal_chest;
+12937;Coiffe vestige de Parchomancia;living;;;portal_chest;
+12935;Bouclier vestige de Parchomancia;living;;;portal_chest;
+# L'énigme des leviers (EMU129-395). kind document : le livre du client à son numéro, lu d'un double-clic.
+20576;Parchemin mâchouillé;clue;;;bouftou;name,description
+20577;Grimoire de l'étourdi;document;;;tomb;name,description

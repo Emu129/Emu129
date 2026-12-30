@@ -9,6 +9,7 @@ import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.guild.TaxCollectorName;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.mount.MountLook;
 
 /** Qui se cache derrière un combattant : ce qu'il faut au client pour le dessiner. */
@@ -29,9 +30,11 @@ public sealed interface Combatant {
      * @param mount  dragodinde qu'il chevauche ; vide s'il combat à pied
      * @param weapon arme portée ; vide s'il frappe à mains nues
      * @param look   dessin de l'incarnation que lui donne son arme ; vide pour le sien
+     * @param role   le monstre qu'il incarne le temps d'un combat, avec ses sorts ; vide s'il reste lui-même
      */
     record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
-                  Optional<Weapon> weapon, Gear gear, OptionalInt look) implements Combatant {
+                  Optional<Weapon> weapon, Gear gear, OptionalInt look, Optional<SummonedMonster> role)
+            implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
@@ -39,6 +42,12 @@ public sealed interface Combatant {
             Objects.requireNonNull(weapon, "weapon");
             Objects.requireNonNull(gear, "gear");
             Objects.requireNonNull(look, "look");
+            Objects.requireNonNull(role, "role");
+        }
+
+        public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
+                      Optional<Weapon> weapon, Gear gear, OptionalInt look) {
+            this(character, accessories, mount, weapon, gear, look, Optional.empty());
         }
 
         /** Sous ses propres traits. */
@@ -58,6 +67,12 @@ public sealed interface Combatant {
 
         public Player(PlayerCharacter character, Accessories accessories) {
             this(character, accessories, Optional.empty());
+        }
+
+        /** Le même joueur dans la peau de ce monstre : à pied, et sans rien de ce qu'il porte. */
+        public Player playing(SummonedMonster monster, int gfxId) {
+            return new Player(character, Accessories.NONE, Optional.empty(), Optional.empty(), Gear.NONE,
+                    OptionalInt.of(gfxId), Optional.of(monster));
         }
 
         /** Son dessin. */

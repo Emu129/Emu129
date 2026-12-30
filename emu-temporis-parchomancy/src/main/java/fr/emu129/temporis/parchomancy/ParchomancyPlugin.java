@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.character.PlayerEnteredGame;
+import fr.emu129.domain.scene.PlayerEnteredMap;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.temporis.common.SeasonChannel;
@@ -54,21 +55,30 @@ public final class ParchomancyPlugin implements GamePlugin {
         scrolls.install(context);
         new LostPages(scrolls).install(context.monsters(), context.settings());
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
-        TowerBosses.read().forEach(context.monsters()::add);
+        TowerBosses.read(context.settings()).forEach(context.monsters()::add);
+        context.monsters().script(Symmetron.MONSTER, new Symmetron());
+        context.monsters().script(Behef.MONSTER, new Behef());
         TowerBosses.drop(context.monsters(), context.settings());
         ChallengeTower tower = ChallengeTower.read();
-        tower.install(context.world(), context.settings());
-        tower.drop(context.monsters(), context.settings());
+        TowerDoors doors = new TowerDoors(context.storage(), context.players(), context.settings());
+        tower.install(context.world(), context.settings(), context.players(), doors,
+                player -> scrolls.known(context.spells().spellbookOf(player)),
+                player -> context.spells().spellbookOf(player).find(SpellScrolls.HIDDEN_SPELL).isPresent());
+        tower.drop(context.monsters(), context.settings(), context.players(), doors);
 
+        context.events().subscribe(PlayerEnteredMap.class,
+                event -> tower.entered(context.players(), event.character().id(), event.map().id()));
+
+        SeasonRules.install(context);
         context.spells().limitFightsToBar(SpellDecks.CELLS);
         SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);
         context.events().subscribe(PlayerEnteredGame.class, event -> decks.show(event.character().id()));
         SeasonProgress progress = SeasonProgress.open(channel, context.events(), "TEMPORIS_2_NAME",
                 player -> Stream.concat(Stream.of(scrolls.progress(context.spells().spellbookOf(player))),
-                        tower.progress(context.players(), player).gauges().stream()).toList());
+                        tower.progress(context.players(), doors, player).gauges().stream()).toList());
         channel.receive((character, request) -> {
             if (request.equals(TOWER)) {
-                channel.send(character.id(), TOWER + tower.progress(context.players(), character.id()).encode());
+                channel.send(character.id(), TOWER + tower.progress(context.players(), doors, character.id()).encode());
             } else if (!progress.received(character.id(), request)) {
                 decks.received(character, request);
             }

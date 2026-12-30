@@ -537,6 +537,10 @@ class QuestsTest {
         assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(15));
     }
 
+    private static MonsterLoot.Drop deserved(int itemTemplateId, boolean judgement) {
+        return new MonsterLoot.Drop(itemTemplateId, 100, 0, 0, new DropCondition.Deserved(player -> judgement), Set.of());
+    }
+
     @Test
     void personalDropsAskForTheQuestTheItemOrTheHuntingSkill() {
         InMemoryCharacterJobRepository trades = new InMemoryCharacterJobRepository();
@@ -556,6 +560,9 @@ class QuestsTest {
         gifts.giveItem(player.id(), WHEAT, 1, false);
         assertThat(conditions.areMetBy(player.id(), proof)).isTrue();
         assertThat(conditions.areMetBy(player.id(), mask)).isFalse();
+        assertThat(conditions.areMetBy(player.id(), deserved(FLAX, true))).isTrue();
+        assertThat(conditions.areMetBy(player.id(), deserved(FLAX, false))).isFalse();
+        assertThat(conditions.areMetBy(player.id(), deserved(WHEAT, true))).as("one copy is enough").isFalse();
 
         trades.save(player.id(), new CharacterJob(41, 10, 0, JobOptions.DEFAULT));
         assertThat(conditions.areMetBy(player.id(), meat)).as("a hunter without a hunting weapon").isFalse();

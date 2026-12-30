@@ -13,6 +13,7 @@ import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -114,6 +115,7 @@ import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.chat.Dice;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
@@ -556,8 +558,9 @@ class GameSessionTest {
                     @Override
                     public ShopOpening openShop(CharacterId characterId, int npcActorId) {
                         return npcActorId == -1
-                                ? new ShopOpening.Opened(-1, List.of(BREAD, new ItemTemplate(8243, "Coiffe du Bouftou",
-                                        16, ItemSuperType.HAT, 1, 5, 300, List.of(new ItemEffect(125, 1, 30)))))
+                                ? new ShopOpening.Opened(-1, Stream.of(BREAD, new ItemTemplate(8243, "Coiffe du Bouftou",
+                                        16, ItemSuperType.HAT, 1, 5, 300, List.of(new ItemEffect(125, 1, 30))))
+                                        .map(ShopOpening.Offer::inKamas).toList())
                                 : new ShopOpening.Refused("no shop");
                     }
 
@@ -720,8 +723,8 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
-                        summoned.forEach(monster -> fightCalls.add(
+                    public boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
+                        arranged.monsters().forEach(monster -> fightCalls.add(
                                 "monster " + monster.monsterId() + " grade " + monster.grade()));
                         return true;
                     }
@@ -734,7 +737,7 @@ class GameSessionTest {
                     @Override
                     public Joining joinFight(CharacterId characterId, int fightId, long teamId) {
                         fightCalls.add("join " + fightId + " " + teamId);
-                        return teamId == 0 ? Joining.TEAM_CLOSED : Joining.REFUSED;
+                        return teamId == 0 ? Joining.TEAM_CLOSED : teamId == 1 ? Joining.TEAM_FULL : Joining.REFUSED;
                     }
 
                     @Override
@@ -2240,6 +2243,8 @@ class GameSessionTest {
                 "cell 250", "target of 3");
         session.onMessage("GA9035;0");
         assertThat(sink.last()).isEqualTo("GA;903;;f");
+        session.onMessage("GA9035;1");
+        assertThat(sink.last()).isEqualTo("GA;903;;t");
 
         connection.notify(new FightNotification.TeamOptionChanged(TeamOption.CLOSED, true));
         connection.notify(new FightNotification.TeamOptionChanged(TeamOption.PARTY_ONLY, false));

@@ -9,9 +9,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.IntSupplier;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -35,10 +38,13 @@ import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -144,6 +150,11 @@ public final class FightService implements FightUseCase {
                 prismSieges);
     }
 
+    /** @param byMonster ce que fait un monstre de ce modèle à son tour, s'il ne joue pas comme les autres */
+    public void scriptMonstersWith(IntFunction<Optional<MonsterScript>> byMonster) {
+        turns.scriptMonstersWith(byMonster);
+    }
+
     /** @param bodies monstre dont un joueur incarné prend la vie et les forces ; vide pour les autres */
     public void embodyWith(Function<CharacterId, Optional<SummonedMonster>> bodies) {
         fighterFactory.embodyWith(bodies);
@@ -186,6 +197,11 @@ public final class FightService implements FightUseCase {
     /** Appelle listener pour chaque joueur qui finit un combat, gagné, perdu ou abandonné, sauf un défi. */
     public void onFightFought(Consumer<CharacterId> listener) {
         losses.onFightFought(listener);
+    }
+
+    /** Appelle listener pour chaque joueur qui finit de jouer le rôle d'un autre : ses sorts lui reviennent. */
+    public void onRoleLeft(Consumer<CharacterId> listener) {
+        ending.onRoleLeft(listener);
     }
 
     /** Appelle listener pour chaque joueur revenu sur sa carte après un combat, quel qu'il soit. */
@@ -233,6 +249,11 @@ public final class FightService implements FightUseCase {
     /** Un joueur n'attaque que les monstres que lui laisse ce choix. */
     public void shieldMonstersWith(BiPredicate<CharacterId, Integer> allowed) {
         engagements.shieldMonstersWith(allowed);
+    }
+
+    /** Attaquer un groupe pour lequel {@code fights} prévoit un combat lance celui-là, et le groupe reste sur la carte. */
+    public void arrangeWith(BiFunction<Integer, MonsterGroup, Optional<ArrangedFight>> fights) {
+        engagements.arrangeWith(fights);
     }
 
     /** @param listener prévenu de celui qui rejoint un monstre qu'il ne peut pas attaquer */
@@ -285,6 +306,11 @@ public final class FightService implements FightUseCase {
         teamOptions.recognizePartiesWith(sameParty);
     }
 
+    /** @param players joueurs qu'une équipe admet contre des monstres */
+    public void limitTeamsWith(IntSupplier players) {
+        reinforcements.limitTeamsWith(players);
+    }
+
     /** Les vainqueurs qui apprivoisent peuvent capturer une dragodinde sauvage. */
     public void captureMountsWith(MountHunt hunt) {
         spoils.captureMountsWith(hunt);
@@ -303,8 +329,8 @@ public final class FightService implements FightUseCase {
     }
 
     @Override
-    public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
-        return engagements.fightMonsters(characterId, summoned);
+    public boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
+        return engagements.fightMonsters(characterId, arranged);
     }
 
     @Override

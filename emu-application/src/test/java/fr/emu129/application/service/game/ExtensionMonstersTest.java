@@ -11,10 +11,16 @@ import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
 
 /** Les monstres d'un module se trouvent comme ceux de la base monde, qui garde les siens. */
 class ExtensionMonstersTest {
@@ -43,6 +49,24 @@ class ExtensionMonstersTest {
     }
 
     @Test
+    void championsOfAModuleStandOnTheMapAndLaunchTheirFight() {
+        extensions.add(totem, List.of(grade));
+        ArrangedFight fight = new ArrangedFight(List.of(new SummonedMonster(TOTEM, 1)));
+        extensions.place(new MapPosition(MAP + 1, 200), fight);
+
+        assertThat(monsters.findFixedGroups(MAP + 1)).singleElement().satisfies(group -> {
+            assertThat(group.position().cellId()).isEqualTo(200);
+            assertThat(group.members()).containsExactly(new FixedMonsterGroup.Member(TOTEM, totem.levels().getFirst(),
+                    totem.levels().getFirst()));
+        });
+        MonsterGroup standing = new MonsterGroup(-1, 214, Orientation.SOUTH_EAST,
+                List.of(new MonsterGroup.Member(totem, totem.levels().getFirst())));
+        assertThat(extensions.fightOf(MAP + 1, standing)).contains(fight);
+        assertThat(extensions.fightOf(MAP, standing)).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> extensions.place(new MapPosition(MAP + 1, 201), fight));
+    }
+
+    @Test
     void twoModulesCannotTakeTheSameMonster() {
         extensions.add(totem, List.of(grade));
         assertThatIllegalArgumentException().isThrownBy(() -> extensions.add(totem, List.of()))
@@ -61,6 +85,15 @@ class ExtensionMonstersTest {
 
         assertThat(combatData.findMonsterLoot(31)).isEqualTo(new MonsterLoot(31, 5, 9, List.of(own, dofus, page)));
         assertThat(combatData.findMonsterLoot(TOTEM).drops()).containsExactly(page);
+    }
+
+    @Test
+    void aModuleRemovesAnItemFromTheLootOfTheGame() {
+        MonsterLoot.Drop kept = new MonsterLoot.Drop(300, 10, 100, 0);
+        worldCombat.save(new MonsterLoot(31, 5, 9, List.of(kept, new MonsterLoot.Drop(8651, 1, 100, 0))));
+        extensions.removeDrops(List.of(8651));
+
+        assertThat(combatData.findMonsterLoot(31).drops()).containsExactly(kept);
     }
 
     @Test

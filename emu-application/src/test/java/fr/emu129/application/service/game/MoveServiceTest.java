@@ -2,6 +2,7 @@ package fr.emu129.application.service.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -123,6 +124,22 @@ class MoveServiceTest {
         assertThat(presence.find(walkerCharacter.id()).orElseThrow().orientation()).isEqualTo(Orientation.SOUTH_EAST);
         assertThat(events.published()).last().isInstanceOf(PlayerArrivedOnCell.class);
         assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.NothingInProgress());
+    }
+
+    @Test
+    void aWatcherSeesEveryStepAndMaySendElsewhere() {
+        List<List<Integer>> seen = new ArrayList<>();
+        move.watchStepsWith(mapId -> Optional.of((player, cells) -> {
+            seen.add(cells);
+            return cells.contains(130) ? Optional.of(new MapPosition(MAP_ID, 200)) : Optional.empty();
+        }));
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.SOUTH_EAST, 130)));
+
+        assertThat(move.finishMovement(walkerCharacter.id())).isInstanceOfSatisfying(MovementResult.ChangedMap.class,
+                changed -> assertThat(changed.cellId()).isEqualTo(200));
+
+        assertThat(seen).singleElement().satisfies(cells -> assertThat(cells).endsWith(130));
+        assertThat(characters.savedPosition(walkerCharacter.id())).contains(new MapPosition(MAP_ID, 200));
     }
 
     @Test

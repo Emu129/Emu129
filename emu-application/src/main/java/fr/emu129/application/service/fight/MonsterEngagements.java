@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 
 import fr.emu129.application.port.out.FightNotification;
@@ -18,6 +19,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.FightPlacement;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
@@ -53,6 +55,9 @@ final class MonsterEngagements {
     private volatile BiConsumer<CharacterId, Integer> shielded = (character, monster) -> {
     };
 
+    /** Le combat que lance ce groupe, s'il n'est pas celui de ses seuls monstres. */
+    private volatile BiFunction<Integer, MonsterGroup, Optional<ArrangedFight>> arrangements = (mapId, group) -> Optional.empty();
+
     MonsterEngagements(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                        MonsterRepository monsters, FighterFactory fighterFactory, Sentries sentries,
                        MonsterAggressions aggressions, RunningFights fights, FightOpenings openings, FightFlags flags,
@@ -74,6 +79,10 @@ final class MonsterEngagements {
     /** Un joueur n'attaque que les monstres que lui laissent tous ces choix. */
     void shieldMonstersWith(BiPredicate<CharacterId, Integer> allowed) {
         mayAttack = mayAttack.and(Objects.requireNonNull(allowed, "allowed"));
+    }
+
+    void arrangeWith(BiFunction<Integer, MonsterGroup, Optional<ArrangedFight>> fights) {
+        arrangements = Objects.requireNonNull(fights, "fights");
     }
 
     /** Un joueur a rejoint un monstre qu'il ne peut pas attaquer. */
@@ -106,6 +115,10 @@ final class MonsterEngagements {
                 // Celui qu'il a rejoint, avant un autre qui se tient juste à côté.
                 .min(Comparator.comparing(group -> group.cellId() != player.cellId()))
                 .or(() -> aggressions.attackerOf(player, layout, player.cellId()));
+        Optional<ArrangedFight> arranged = target.flatMap(wanted -> arrangements.apply(player.mapId(), wanted));
+        if (arranged.isPresent()) {
+            return fightMonsters(characterId, arranged.get());
+        }
         Optional<MonsterGroup> group = target.flatMap(wanted -> populations.takeGroup(player.mapId(),
                 wanted.actorId()));
         if (group.isEmpty()) {
@@ -117,7 +130,7 @@ final class MonsterEngagements {
             populations.returnGroup(map.get(), group.get());
             return false;
         }
-        start(player, map.get(), group.get(), places.get(), group);
+        start(player, map.get(), group.get(), places.get(), group, Optional.empty());
         return true;
     }
 
@@ -130,21 +143,29 @@ final class MonsterEngagements {
                 .ifPresent(monster -> shielded.accept(player.character().id(), monster));
     }
 
-    boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
+    boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
         Optional<OnlinePlayer> player = presence.find(characterId).filter(openings::free);
-        List<MonsterGroup.Member> members = player.map(found -> members(summoned, found.character().level().value()))
+        List<MonsterGroup.Member> members = player.map(found -> members(arranged.monsters(), found.character().level().value()))
+                .orElse(List.of());
+        List<MonsterGroup.Member> allies = player.map(found -> members(arranged.allies(), found.character().level().value()))
                 .orElse(List.of());
         Optional<GameMap> map = player.flatMap(found -> maps.findById(found.mapId()));
-        if (members.isEmpty() || map.isEmpty()) {
+        if (members.isEmpty() || map.isEmpty() || allies.size() < arranged.allies().size()) {
             return false;
         }
         MapLayout layout = MapLayout.of(map.get());
         // Ce groupe n'est pas posé sur la carte : il n'y revient ni après une défaite, ni après une victoire.
         MonsterGroup group = new MonsterGroup(SUMMONED_GROUP_ACTOR_ID, player.get().cellId(), Orientation.DEFAULT,
                 members, true);
-        Optional<FightPlaces> places = placesFor(map.get(), layout, player.get().cellId(), group);
-        places.ifPresent(chosen -> start(player.get(), map.get(), group, chosen, Optional.empty()));
+        Optional<FightPlaces> places = arranged.scene().flatMap(ArrangedFight.Scene::places)
+                .or(() -> placesFor(map.get(), layout, player.get().cellId(), group))
+                .filter(chosen -> chosen.challengers().size() > allies.size());
+        places.ifPresent(chosen -> start(player.get(), map.get(), group, chosen, Optional.empty(),
+                Optional.of(new Arrangement(arranged, allies))));
         return places.isPresent();
+    }
+
+    private record Arrangement(ArrangedFight fight, List<MonsterGroup.Member> allies) {
     }
 
     /** @return vide si l'un des monstres, ou son grade, n'existe pas */
@@ -175,17 +196,31 @@ final class MonsterEngagements {
                 .filter(chosen -> chosen.fits(1, monsters));
     }
 
-    /** @param onMap le groupe s'il était posé sur la carte, où il reviendra ; vide pour un monstre lancé par un PNJ */
+    /**
+     * @param onMap le groupe s'il était posé sur la carte, où il reviendra ; vide pour un monstre lancé par un PNJ
+     * @param arrangement ce que l'habitant qui le lance a prévu de plus
+     */
     private void start(OnlinePlayer player, GameMap map, MonsterGroup group, FightPlaces places,
-                       Optional<MonsterGroup> onMap) {
+                       Optional<MonsterGroup> onMap, Optional<Arrangement> arrangement) {
+        List<MonsterGroup.Member> allies = arrangement.map(Arrangement::allies).orElse(List.of());
+        Optional<ArrangedFight.Scene> scene = arrangement.flatMap(found -> found.fight().scene());
         List<Integer> challengerCells = openings.shuffled(places.challengers());
         List<Integer> defenderCells = openings.shuffled(places.defenders());
         List<Fighter> fighters = new ArrayList<>();
-        fighters.add(fighterFactory.playerFighter(player, challengerCells.getFirst()));
+        fighters.add(scene.map(found -> fighterFactory.actorFighter(player, challengerCells.getFirst(), found.role()))
+                .orElseGet(() -> fighterFactory.playerFighter(player, challengerCells.getFirst())));
         for (int i = 0; i < group.members().size(); i++) {
             fighters.add(fighterFactory.monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
         }
+        for (int i = 0; i < allies.size(); i++) {
+            fighters.add(fighterFactory.monsterFighter(-(group.members().size() + i + 1), allies.get(i),
+                    challengerCells.get(i + 1)).inTeam(FightTeam.CHALLENGERS));
+        }
         RunningFight running = openings.open(map, FightType.PVM, places, fighters, player.character().id(), onMap);
+        scene.ifPresent(found -> running.leadsBackTo(found.back()));
+        if (arrangement.filter(found -> !found.fight().rewarded()).isPresent()) {
+            running.withoutReward();
+        }
         onMap.ifPresent(found -> running.starBonus(populations.starBonus(found)));
         synchronized (running) {
             openings.enlist(running, player);
@@ -196,6 +231,7 @@ final class MonsterEngagements {
             player.connection().notify(new FightNotification.FightJoined(FightTeam.CHALLENGERS, places,
                     (int) FightService.PLACEMENT_TIME.toMillis(), FightType.PVM));
             player.connection().notify(new FightNotification.FightersShown(running.fight().fighters()));
+            RoleSpells.show(fighters.getFirst(), player);
             spectators.showFightCount(map.id());
             running.plantFlags(player.cellId(), group.actorId(), group.cellId());
             fights.notifyMap(running, flags.flagsOf(running));

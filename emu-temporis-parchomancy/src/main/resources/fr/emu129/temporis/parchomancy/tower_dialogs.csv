@@ -1,53 +1,78 @@
-# Dialogues de la tour, tous inventés. Une ligne par question, puis une par réponse : a, son numéro, ses actions.
+# Dialogues de la tour. Une ligne par question, puis une par réponse : a, son numéro, ses actions. source : « video » pour un texte
+# relevé tel quel à l'image ; vide pour un texte inventé, faute de source.
 # condition : à qui la réponse est proposée ; pour une question, « condition>question » : celle posée à sa place.
-# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, incarnam (statue de sa classe), reset,
+# actions, dans l'ordre : quest:id, item:id[:quantité], done:objectif, ask:question, teleport:carte:cellule, reset,
 # identify:rareté (prend une page de cette rareté, donne un de ses parchemins), adopt (offre la première Parchouette),
-# pay:item:quantité:question (posée à qui n'en a pas assez), end.
-kind;id;condition;content;text
-q;205001;Qa=20501|Qf=20501>205002;205101,205102;Ah, un nouveau visage ! Je m'appelle Lazarus. Une tour s'est rouverte dans les plaines de Cania, et des pages de magie perdue se sont répandues partout. J'ai besoin de bras. Tu viens ?
-q;205002;;205103,205102;Le hall de la Tour des défis t'est ouvert. Je t'y renvoie ?
-q;205011;Qf=20501>205013,Qa=20501>205012;205111,205102;Tu as trouvé la Tour des défis tout seul ? Bien joué. Moi, c'est Lazarus. Je peux t'expliquer comment tout marche ici.
-q;205012;;205113,205102;Commence par faire connaissance. Mord étudie les pages perdues, et le Maître des Clés garde les étages. Parle-leur, puis reviens me voir.
-q;205013;;205112,205113,205102;Tu sais l'essentiel : les parchemins n'ont plus de secret pour toi. Montre la clé du premier étage au Maître des Clés. Celles des autres étages sont cachées dans le Monde des Douze.
-q;205021;;205121,205102;Kirdor garder porte. Tour être dessous, pas dessus. Toi vouloir entrer ?
-q;205031;;{floors},205102;Une clé, un étage. Je garde la clé, et l'étage te reste ouvert jusqu'à ta victoire. Alors, où vas-tu ?
-q;205041;;205141,205142,205143,205144,205102;Des pages perdues, des sorts oubliés... Les monstres en ont plein les poches ! Apporte-les-moi : je te dirai quel sort elles cachent.
-q;205042;;205141,205142,205143,205144,205102;Voilà, elle est lisible : regarde dans ton sac. Si tu connais déjà ce sort, lis-le quand même, il progressera. Une autre ?
-q;205051;;205151,205102;Je peux effacer ce que tu as investi dans tes caractéristiques et te rendre tes points. Attention, les points gagnés avec des parchemins de caractéristique disparaissent aussi. C'est gratuit, mais définitif.
-q;205061;;205161,205162,205163,205164,205102;Les portails sont stables aujourd'hui. Quelle destination ?
-q;205071;;205171,205102;Trop de parchemins du même sort ? Je les recycle. Contre eux, je donne des Parchotons, et le Marchand de Dofus, juste à côté, en raffole.
-q;205072;;205102;Choisis « Échanger » et pose devant moi les parchemins d'un même sort. Tu verras combien de Parchotons j'en donne avant d'accepter : un parchemin recyclé est perdu.
-q;205081;;{trades},205102;Je n'accepte que les Parchotons ! Regarde donc ce que j'ai. Mes plus belles pièces attendent ceux qui montent haut dans la tour.
-q;205082;;{trades},205102;Affaire conclue ! Autre chose ?
-q;205083;;{trades},205102;Il te manque des Parchotons. Va voir le Parcheminier, ou monte dans la tour.
-a;205171;;ask:205072;Comment ça marche ?
-a;205172;;ask:205081;Je préfère voir autre chose.
-q;205091;Qf=20502>205092;205191,205193,205102;Chut, tu vas la réveiller ! Je m'appelle Ellie Nyage, et j'élève des Parchouettes. Elles adorent les aventuriers, va savoir pourquoi. Celle-ci te regarde depuis tout à l'heure. Tu l'adoptes ?
-q;205092;;205192,205193,205195,205102;Alors, comment va ta Parchouette ? Elle n'a jamais faim, mais elle ne dit jamais non. Mes pâtées la rendent plus forte.
-q;205093;;205192,205102;Donne-lui mes pâtées en les posant sur elle, une fois qu'elle t'accompagne : chacune lui apporte un point, et la sagesse compte triple. Tu t'es trompé ? Clic droit, Utiliser : elle te rend tout ce qu'elle a mangé.
-q;205094;;{foods},205102;Fraise, citron, myrtille, menthe, pomme ou mûre ? Je les vends par dix, contre des Parchotons.
-q;205095;;{foods},205102;Elle va se régaler ! Une autre ?
-q;205096;;{foods},205102;Il te manque des Parchotons. Le Parcheminier en donne contre tes parchemins en trop.
-q;205097;;205192,205102;Il me faut dix Tempotons. Chaque étage de la tour en rapporte un.
-a;205191;;adopt,ask:205092;Je l'adopte !
-a;205192;;ask:205094;Montre-moi tes pâtées.
-a;205193;;ask:205093;Comment la faire grandir ?
-a;205194;;ask:205094;Je préfère voir autre chose.
-a;205195;;pay:20505:10:205097,item:13068,ask:205092;J'en voudrais une autre, contre dix Tempotons.
-a;205101;;quest:20501,item:20506,teleport:10937:325;Je te suis !
-a;205102;;end;Au revoir.
-a;205103;;teleport:10937:325;Oui, renvoie-moi à la tour.
-a;205111;;quest:20501,item:20506,ask:205012;Je t'écoute.
-a;205112;PO!20531&Qa!20531&Qf!20531;item:20531,ask:205013;J'ai perdu la clé du premier étage.
-a;205113;PO!20506;item:20506,end;J'ai perdu ma Clé de Sydre.
-a;205121;;teleport:10937:325;Oui, laisse-moi entrer.
-a;205141;PO=20500;identify:common,ask:205042;Identifie cette page commune.
-a;205142;PO=20501;identify:rare,ask:205042;Identifie cette page rare.
-a;205143;PO=20502;identify:epic,ask:205042;Identifie cette page épique.
-a;205144;PO=20503;identify:legendary,ask:205042;Identifie cette page légendaire.
-a;205151;;reset,end;Efface tout, je veux repartir de zéro.
-a;205161;;incarnam;Incarnam
-a;205162;;teleport:7411:311;Astrub
-a;205163;;teleport:6159:211;Bonta
-a;205164;;teleport:6167:183;Brâkmar
-a;205165;;teleport:10937:325;Remonter au hall.
+# mastery, routine, craft (Mord compte ses sorts, Serafix Flekse son niveau, Halvari Sendor ses niveaux de métier), relics (le maître des
+# clefs prend ses reliques), challenge:étage (le combat de cet étage), pay:item:quantité:question (posée à qui n'en a pas assez), end.
+source;kind;id;condition;content;text
+video;q;205001;PO=20506>205004,Qa=20501>205003,Qf=20501>205004;205101;Par ma moustache, de nouveaux aventuriers ?\nJe vous souhaite la bienvenue en ces terres. Protégez vos amis et méfiez vous de ce monde, car ce dernier regorges certes d'aventures mais est loin d'être sans danger.
+video;a;205101;;ask:205002;Lui demander ce qui lui est arrivé.
+;q;205002;;205103,205102;Mes compagnons et moi sommes descendus dans la Tour des Défis, en plaine de Cania. J'en suis remonté seul. Je peux vous y conduire, mais je veux d'abord savoir de quoi vous êtes capable. Allez au bout du donjon d'Incarnam, en [6,5], puis revenez me voir.
+;a;205103;;quest:20501,end;Accepter.
+;q;205003;;205102;Le donjon d'Incarnam se trouve en [6,5]. Revenez me voir quand vous en serez sorti.
+;q;205004;;205104,205105,205102;Vous voilà de retour, et entier ! Prenez cette Clé de Sydre : où que vous soyez, elle vous mènera à la Tour des Défis. Je vous y attends.
+;a;205104;;teleport:3573:314;Partir pour la Tour des Défis.
+;a;205105;PO!20506;item:20506,ask:205004;Lui dire que la Clé de Sydre est perdue.
+video;q;205011;PO=20531|Qa=20531|Qf=20531>205013;205111;Mes compagnons et moi-même avons tout fait pour contenir ce qui s'y cache. Nombre d'entre nous sommes devenus les geoliers des créatures et dangers que contiennent cet endroit. J'espère qu'ils vont bien...
+video;a;205111;;ask:205012;Ecouter sans dire un mot.
+;q;205012;;205105,205102;Allez voir Mord, à l'étage : personne ne connaît la parchomancie comme lui. Quand vous lui aurez parlé, revenez, et je vous remettrai la clé du premier sous-sol.
+;q;205013;;205112,205106,205102;Vous avez la clé du premier sous-sol : confiez-la à Kirdor, il vous ouvrira. Celles des autres étages sont perdues quelque part dans le Monde des Douze.
+;a;205106;PO!20506;item:20506,end;Lui dire que la Clé de Sydre est perdue.
+;a;205112;PO!20531&Qa!20531&Qf!20531;item:20531,ask:205013;Lui dire que la clé du premier sous-sol est perdue.
+;q;205021;;{floors},205102;Ouiiiiiiii ? On veut descendre dans la tour ? Pas sans une clé. Et on ne touche à rien !
+video;q;205031;Qa=20504|Qf=20504>205032;205131;Ah vous voyez, je savais que ça vous intéresserait. Mais pas trop vite, que diriez-vous d'un échange de bons procédés ?\n\nJe vous échange ces jetons contre des reliques de créatures remarquables. Alors marché conclu ?
+video;a;205131;;quest:20504,ask:205032;Accepter en lui serrant la main
+video;q;205032;;205132,205133;Alors, est-ce que vous avez des reliques à m'échanger ?
+video;a;205132;;ask:205033;Lui montrer vos dernières trouvailles
+video;a;205133;;end;Revenir plus tard
+;q;205033;{relic}>205034;205133;Rien de remarquable là-dedans. Revenez quand vous aurez affronté plus gros que vous : le maître d'un donjon, par exemple.
+;q;205034;;205134,205133;Ah, voilà qui est remarquable ! Plus la créature est puissante, plus je suis généreux. Mais une seule de chaque : je n'ai pas la place pour des doubles.
+;q;205035;;205133;Un plaisir de faire affaire avec vous. Mon reliquaire n'est pas encore plein : revenez !
+;a;205134;;relics,ask:205035;Lui confier vos reliques.
+video;a;205165;;teleport:20500:389;Retourner à l'entrée.
+video;q;205041;;205145,{asked},205141,205142,205143,205144,205102;Ces mots me reviennent sans cesse...\n« Plus je suis courte, plus je suis mauvaise. Plus je suis mauvaise, plus je trahis »\nMais qu'est-ce que ça peut bien être à la fin ?!\nOui ? Vous désirez quelque chose ?
+video;a;205145;;mastery,ask:205043;Sortir son grimoire pour faire évaluer sa maîtrise de la parchomancie
+video;q;205043;;205146;Merci, grâce à vous je recouvre petit à petit ma mémoire. Continuez à apprendre d'autres sortilèges et revenez me voir.
+video;a;205146;;end;Terminer la discussion.
+;q;205042;;205141,205142,205143,205144,205102;Voilà, elle est lisible : regardez dans votre sac. Si vous connaissez déjà ce sort, lisez-la quand même, il progressera. Une autre ?
+;q;205051;;205151,205102;Je peux effacer ce que tu as investi dans tes caractéristiques et te rendre tes points. Attention, les points gagnés avec des parchemins de caractéristique disparaissent aussi. C'est gratuit, mais définitif.
+;q;205071;;205171,205102;Trop de parchemins du même sort ? Je les recycle. Contre eux, je donne des Parchotons, et Cléo Melette, dans la salle de Mord, en raffole.
+;q;205072;;205102;Choisis « Échanger » et pose devant moi les parchemins d'un même sort. Tu verras combien de Parchotons j'en donne avant d'accepter : un parchemin recyclé est perdu.
+;q;205081;Qf!20550>205082;205102;Tous les animaux dont j'avais la garde se sont perdus dans la tour... Il ne me reste que ces œufs, les plus purs que j'aie jamais vus. Choisis « Acheter/Vendre » pour les voir. Je n'accepte que les Parchotons !
+;q;205061;;205102;Force, sagesse, chance... Avec mes parchemins, plus besoin de réfléchir pour devenir quelqu'un ! Choisis « Acheter/Vendre » pour voir mon étal. Je n'accepte que les Parchotons.
+;a;205171;;ask:205072;Comment ça marche ?
+;q;205091;Qf=20502>205092;205191,205193,205196,205102;Chut, tu vas la réveiller ! Je m'appelle Ellie Nyage, et j'élève des Parchouettes. Elles adorent les aventuriers, va savoir pourquoi. Celle-ci te regarde depuis tout à l'heure. Tu l'adoptes ?
+;q;205092;;205192,205193,205195,205196,205102;Alors, comment va ta Parchouette ? Elle n'a jamais faim, mais elle ne dit jamais non. Mes pâtées la rendent plus forte.
+;q;205093;;205192,205102;Donne-lui mes pâtées en les posant sur elle, une fois qu'elle t'accompagne : chacune lui apporte un point, et la sagesse compte triple. Tu t'es trompé ? Clic droit, Utiliser : elle te rend tout ce qu'elle a mangé.
+;q;205094;;205193,205102;Fraise, citron, myrtille, menthe, pomme ou mûre ? Choisis « Acheter/Vendre » : je les vends contre des Parchotons. Le Parcheminier en donne contre tes parchemins en trop.
+;q;205097;;205192,205102;Il me faut dix Tempotons. Les défis de la tour en rapportent bien plus que ça.
+;a;205191;;adopt,ask:205092;Je l'adopte !
+;a;205192;;ask:205094;Montre-moi tes pâtées.
+;a;205193;;ask:205093;Comment la faire grandir ?
+;a;205195;;pay:20505:10:205097,item:13068,ask:205092;J'en voudrais une autre, contre dix Tempotons.
+;a;205196;PO=20529;pay:20529:1:205092,item:13068,ask:205092;Lui tendre le bon où l'on a dessiné une chouette.
+;q;205082;;205102;Vous n'auriez pas vu des oeufs ? Gros, colorés, un peu magiques... Ils ont roulé dans la tour, et je n'ose pas descendre. Revenez me voir quand vous aurez passé le vingtième étage, j'en aurai peut-être retrouvé.
+;q;205110;Qf=20505>205112;205181,205102;Halte ! Contrôle de routine. Serafix Flekse, observateur de tout ce qui pousse, grandit et mord. Je note, je mesure, je récompense. Vous permettez ?
+;a;205181;;routine,ask:205111;Se laisser mesurer.
+;q;205111;;205102;Mmh, mmh... Voilà, c'est noté dans mon carnet. Revenez quand vous aurez encore grandi.
+;q;205112;;205102;Rien à signaler. Vous êtes au sommet de votre espèce, et mon carnet est plein.
+;q;205120;Qf=20506>205122;205182,205102;Halvari Sendor, pour vous servir. Un seul métier, c'est bien. Quatre, c'est puissant ! Montrez-moi vos mains : chaque niveau de métier compte, et je paie en jetons.
+;a;205182;;craft,ask:205121;Lui montrer ce que vous savez faire.
+;q;205121;;205102;De la belle ouvrage. Revenez quand vous aurez usé quelques outils de plus.
+;q;205122;;205102;Vous en savez plus que moi, à présent. C'est vous qui devriez tenir cette place.
+;a;205102;;end;Au revoir.
+;a;205141;PO=20500;identify:common,ask:205042;Lui faire identifier une page commune.
+;a;205142;PO=20501;identify:rare,ask:205042;Lui faire identifier une page rare.
+;a;205143;PO=20502;identify:epic,ask:205042;Lui faire identifier une page épique.
+;a;205144;PO=20503;identify:legendary,ask:205042;Lui faire identifier une page légendaire.
+;a;205151;;reset,end;Efface tout, je veux repartir de zéro.
+video;q;205801;Qf=20536>205803;205811;Ces livres sont une mine d'or d'informations, c'est ce qui m'a aidée à retrouver mon calme et me ressourcer... Laissez-moi quand même vous mettre en garde : Ce qui se cache ici est au-delà de tout ce que vous avez pu rencontrer jusqu'à présent !
+video;a;205811;;ask:205802;Continuer la discussion
+;q;205802;;205812,205102;Nous étions quatre quand nous sommes entrés ici : Lazarus, Drakmar, Lithiniel et moi. Regardez dans cette lumière, et vous verrez ce que nous y avons trouvé. Ne la quittez pas des yeux.
+video;a;205812;;challenge:6;Se faire absorber par la lumière
+;q;205803;;205102;Vous en êtes revenu, vous aussi. Alors tout n'est pas perdu. Laissez-moi à mes livres, à présent.
+;q;205130;PO=7652>205131;205102;Hips ! Toi, t'as une tête à tout oublier. Comme moi ! J'avais un truc à te dire, mais il me faudrait une potion de souvenir pour le retrouver. Hips !
+;q;205131;;205188,205102;Hips ! Ça sent bon, ce que tu caches dans ton sac... Ça me rappelle ce vieux mage. Il a caché un sort dans une tour, et il écrit tout pour ne pas l'oublier. Et après, burp, il oublie où il a écrit !
+;a;205188;;ask:205133;Lui demander où sont passés ses écrits.
+;q;205133;;205102;Son apprenti alchimiste est parti à Incarnam, chez le contremaître, avec ses gants pleins de colle et de papier. Et les Bouftous, hips, ils adorent la colle ! Mets ces gants-là pour leur parler, tu verras.

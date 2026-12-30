@@ -3,6 +3,7 @@ package fr.emu129.application.port.in.fight;
 import java.util.List;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
@@ -26,7 +27,11 @@ public interface FightUseCase {
      *
      * @return faux si le joueur ne peut pas se battre ou si l'un des monstres n'existe pas
      */
-    boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned);
+    boolean fightMonsters(CharacterId characterId, ArrangedFight arranged);
+
+    default boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
+        return fightMonsters(characterId, new ArrangedFight(summoned));
+    }
 
     boolean isFighting(CharacterId characterId);
 
@@ -41,6 +46,8 @@ public interface FightUseCase {
         JOINED,
         /** Son meneur a fermé l'équipe, ou la réserve à son groupe. */
         TEAM_CLOSED,
+        /** L'équipe a déjà tous les joueurs que ce serveur admet dans un combat. */
+        TEAM_FULL,
         /** Le combat a commencé, est complet, est ailleurs, ou le joueur ne peut pas se battre. */
         REFUSED
     }

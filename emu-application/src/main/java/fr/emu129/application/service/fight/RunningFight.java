@@ -18,6 +18,7 @@ import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 
 /** Un combat en cours et ce qu'il faut garder à côté ; sert aussi de verrou. */
 final class RunningFight {
@@ -52,6 +53,10 @@ final class RunningFight {
     private boolean honourAtStake;
     /** Énergie que les vaincus perdent en plus de l'ordinaire. */
     private int extraEnergyLoss;
+    /** Faux pour un combat dont les monstres ne rapportent ni expérience ni kamas. */
+    private boolean rewarded = true;
+    /** Où reviennent les vainqueurs d'un combat qui se joue ailleurs. */
+    private Optional<MapPosition> wayBack = Optional.empty();
 
     RunningFight(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
         this.fight = fight;
@@ -59,6 +64,22 @@ final class RunningFight {
         this.grid = grid;
         this.initiatorId = initiatorId;
         this.startedAt = startedAt;
+    }
+
+    void leadsBackTo(MapPosition place) {
+        wayBack = Optional.of(place);
+    }
+
+    Optional<MapPosition> wayBack() {
+        return wayBack;
+    }
+
+    void withoutReward() {
+        rewarded = false;
+    }
+
+    boolean rewarded() {
+        return rewarded;
     }
 
     Fight fight() {

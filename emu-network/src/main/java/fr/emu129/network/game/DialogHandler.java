@@ -1,12 +1,14 @@
 package fr.emu129.network.game;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.DialogResponse;
@@ -24,6 +26,8 @@ final class DialogHandler implements RequestHandler {
     private final TaxCollectorHandler taxCollectors;
     /** Jeu à lancer dès que le client aura chargé la carte où il se joue. */
     private OptionalInt awaitedScenario = OptionalInt.empty();
+    /** Combat à lancer dès que le client aura chargé la carte où il se joue. */
+    private Optional<ArrangedFight> awaitedFight = Optional.empty();
 
     DialogHandler(MessageSink sink, GameUseCases useCases, ActivePlayer player, ExchangeHandler exchanges,
                   TaxCollectorHandler taxCollectors) {
@@ -68,10 +72,13 @@ final class DialogHandler implements RequestHandler {
         return true;
     }
 
-    /** La carte est chargée : le jeu qui s'y joue peut commencer. */
-    void startAwaitedScenario() {
+    /** La carte est chargée : le jeu ou le combat qui s'y joue peut commencer. */
+    void startAwaited() {
         awaitedScenario.ifPresent(scenarioId -> sink.send(new MapResponse.ScenarioStarted(scenarioId)));
         awaitedScenario = OptionalInt.empty();
+        Optional<ArrangedFight> fight = awaitedFight;
+        awaitedFight = Optional.empty();
+        fight.ifPresent(arranged -> useCases.fight().fightMonsters(player.id(), arranged));
     }
 
     private void startDialog(int npcActorId) {
@@ -96,7 +103,12 @@ final class DialogHandler implements RequestHandler {
             }
             case DialogStep.FightRequested fight -> {
                 sink.send(new DialogResponse.DialogClosed());
-                useCases.fight().fightMonsters(player.id(), fight.monsters());
+                if (fight.arrival().isPresent()) {
+                    awaitedFight = Optional.of(fight.fight());
+                    player.changeMap(fight.arrival().get().map());
+                } else {
+                    useCases.fight().fightMonsters(player.id(), fight.fight());
+                }
             }
             case DialogStep.Teleported teleported -> {
                 sink.send(new DialogResponse.DialogClosed());

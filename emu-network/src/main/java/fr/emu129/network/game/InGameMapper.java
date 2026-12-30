@@ -14,6 +14,7 @@ import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.out.FightFlagNotification;
@@ -48,7 +49,6 @@ import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.HuntMark;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.Kennel;
 import fr.emu129.domain.item.Keyring;
@@ -379,7 +379,8 @@ final class InGameMapper {
             case BreedingItem.DURABILITY_EFFECT, Item.COSMETIC_RESISTANCE_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), 0, effect.min(), effect.max());
             case BreedingItem.EFFICIENCY_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
-            default -> SpellModifierEffect.is(effect.effectId())
+            default -> !effect.text().isEmpty() ? ItemView.Effect.named(effect.effectId(), effect.text())
+                    : SpellModifierEffect.is(effect.effectId())
                     // bonus de sort d'un objet de classe : le sort en premier paramètre, la valeur en troisième
                     ? ItemView.Effect.raw(effect.effectId(), SpellModifierEffect.spellId(effect), 0,
                     SpellModifierEffect.value(effect))
@@ -416,9 +417,9 @@ final class InGameMapper {
         return effects.stream().filter(effect -> !effect.isHidden()).map(InGameMapper::toEffect).toList();
     }
 
-    static ExchangeResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
-        return new ExchangeResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
-                .map(InGameMapper::toEffect).toList());
+    static ExchangeResponse.ShopItems.ShopItem toShopItem(ShopOpening.Offer offer) {
+        return new ExchangeResponse.ShopItems.ShopItem(offer.item().id(), offer.item().effects().stream()
+                .map(InGameMapper::toEffect).toList(), offer.token(), offer.price());
     }
 
     /** Position du client : celle de l'emplacement, -1 pour le sac. */

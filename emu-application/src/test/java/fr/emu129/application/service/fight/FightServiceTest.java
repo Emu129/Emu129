@@ -72,6 +72,8 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlaces;
@@ -224,6 +226,19 @@ class FightServiceTest {
     }
 
     @Test
+    void championsStayOnTheMapWhileTheirFightIsPlayed() {
+        monsters.saveMonsters(List.of(LARVA));
+        ArrangedFight trial = new ArrangedFight(List.of(new SummonedMonster(31, 1)));
+        fights.arrangeWith((map, attacked) -> attacked.equals(group) ? Optional.of(trial) : Optional.empty());
+
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
+        assertThat(received(witnessConnection, MapNotification.InhabitantRemoved.class)).isEmpty();
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
+    }
+
+    @Test
     void aMonsterCalledByAnNpcIsNeverPutOnTheMap() {
         monsters.saveMonsters(List.of(LARVA));
 
@@ -257,6 +272,58 @@ class FightServiceTest {
                 .isTrue();
         assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters())
                 .extracting(Fighter::id).containsExactly(player.id().value(), -1L, -2L);
+    }
+
+    @Test
+    void anNpcCanSendAlliesToFightForNothing() {
+        monsters.saveMonsters(List.of(LARVA));
+        List<SummonedMonster> larva = List.of(new SummonedMonster(31, 1));
+        long before = characters.findById(player.id()).orElseThrow().progress().experience();
+
+        assertThat(fights.fightMonsters(player.id(), new ArrangedFight(larva, List.of(new SummonedMonster(999, 1)),
+                Optional.empty(), false)))
+                .as("an unknown ally").isFalse();
+        assertThat(fights.fightMonsters(player.id(), new ArrangedFight(larva, larva, Optional.empty(), false))).isTrue();
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters())
+                .extracting(Fighter::team)
+                .containsExactly(FightTeam.CHALLENGERS, FightTeam.DEFENDERS, FightTeam.CHALLENGERS);
+
+        fights.setReady(player.id(), true);
+        assertThat(fights.winFight(player.id())).isTrue();
+        assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(before);
+    }
+
+    /** EMU129-389 : le temps d'un souvenir, le joueur a l'allure, la vie et les sorts du héros, puis retrouve les siens. */
+    @Test
+    void whoPlaysARoleFightsWithItsSpells() {
+        monsters.saveMonsters(List.of(LARVA, new MonsterTemplate(32, "Héros", 9301, "-1,-1,-1", List.of(50))));
+        SpellLevel arrow = new SpellLevel(997, 1, 1, 3, new SpellLevel.CastRange(0, 60, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(100, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(), Set.of());
+        combatData.save(new Spell(997, "Flèche", List.of(arrow))).save(32, List.of(new MonsterGradeStats(32, 1, 50, 4500,
+                14, 6, 0, 0, new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE,
+                List.of(new MonsterGradeStats.MonsterSpell(997, 1)))));
+        List<CharacterId> left = new ArrayList<>();
+        fights.onRoleLeft(left::add);
+        MapPosition here = new MapPosition(ASTRUB, 311);
+        ArrangedFight.Scene scene = new ArrangedFight.Scene(here, new SummonedMonster(32, 1), here,
+                Optional.of(new FightPlaces(List.of(200), List.of(230))));
+
+        assertThat(fights.fightMonsters(player.id(), new ArrangedFight(List.of(new SummonedMonster(31, 1)), List.of(),
+                Optional.of(scene), false))).isTrue();
+
+        Fighter hero = received(connection, FightNotification.FightersShown.class).getFirst().fighters().getFirst();
+        assertThat(hero.cellId()).isEqualTo(200);
+        assertThat(hero.life()).isEqualTo(4500);
+        assertThat(((Combatant.Player) hero.combatant()).skin()).isEqualTo(9301);
+        assertThat(hero.spells()).containsOnlyKeys(997);
+        assertThat(connection.received()).contains(new CharacterNotification.SpellsChanged(
+                new Spellbook(List.of(new SpellSlot(997, 1, 1)))));
+
+        fights.setReady(player.id(), true);
+        assertThat(left).isEmpty();
+        assertThat(fights.winFight(player.id())).isTrue();
+        assertThat(left).containsExactly(player.id());
     }
 
     @Test
@@ -1421,6 +1488,16 @@ class FightServiceTest {
         fights.toggleTeamOption(witness.id(), TeamOption.HELP_WANTED);
         assertThat(received(connection, FightNotification.TeamOptionChanged.class)).as("only the leader decides")
                 .hasSize(2);
+    }
+
+    @Test
+    void aServerMayLimitThePlayersOfAMonsterFight() {
+        int fightId = startWithTwoPlaces();
+        fights.limitTeamsWith(() -> 1);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).isEqualTo(FightUseCase.Joining.TEAM_FULL);
+        fights.limitTeamsWith(() -> 2);
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).isEqualTo(FightUseCase.Joining.JOINED);
     }
 
     @Test

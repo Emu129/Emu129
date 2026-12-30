@@ -113,33 +113,62 @@ final class FighterFactory implements CombatCatalog {
     Fighter playerFighter(OnlinePlayer player, int cellId, FightType type) {
         Inventory owned = inventories.of(player.character().id());
         Fighter own = ownFighter(player, cellId, type == FightType.PVM ? owned : SourceGift.withoutGift(owned));
-        return bodies.apply(player.character().id())
-                .flatMap(body -> combatData.findMonsterGrades(body.monsterId()).stream()
-                        .filter(stats -> stats.grade() == body.grade()).findFirst())
-                .map(stats -> embodied(own, stats)).orElse(own);
+        return bodies.apply(player.character().id()).flatMap(this::statsOf)
+                .map(stats -> embodied(own, stats, own.combatant(), own.spells())).orElse(own);
+    }
+
+    /** Un joueur qui tient le rôle de ce monstre : il en a l'allure, la vie, les forces et les sorts. */
+    Fighter actorFighter(OnlinePlayer player, int cellId, SummonedMonster role) {
+        Fighter own = playerFighter(player, cellId);
+        MonsterTemplate played = monsters.findMonsters(List.of(role.monsterId())).get(role.monsterId());
+        return statsOf(role).filter(stats -> played != null && own.combatant() instanceof Combatant.Player)
+                .map(stats -> embodied(own, stats, ((Combatant.Player) own.combatant()).playing(role, played.gfxId()),
+                        spellsOf(stats)))
+                .orElse(own);
+    }
+
+    private Optional<MonsterGradeStats> statsOf(SummonedMonster body) {
+        return combatData.findMonsterGrades(body.monsterId()).stream()
+                .filter(stats -> stats.grade() == body.grade()).findFirst();
     }
 
     @Override
     public List<SpellLevel> passivesOf(Fighter fighter) {
         if (fighter.combatant() instanceof Combatant.Monster monster) {
-            return combatData.findMonsterGrades(monster.monster().id()).stream()
-                    .filter(stats -> stats.grade() == monster.grade()).flatMap(stats -> stats.spells().stream())
-                    .flatMap(known -> combatData.findSpell(known.spellId()).filter(Spell::passive)
-                            .flatMap(spell -> spell.level(known.level())).stream()).toList();
+            return passivesOf(new SummonedMonster(monster.monster().id(), monster.grade()));
         }
         if (!(fighter.combatant() instanceof Combatant.Player player)) {
             return List.of();
+        }
+        if (player.role().isPresent()) {
+            return passivesOf(player.role().get());
         }
         return spellbooks.load(player.character().id()).slots().stream()
                 .flatMap(slot -> combatData.findSpell(slot.spellId()).filter(Spell::passive)
                         .flatMap(spell -> spell.level(slot.level())).stream()).toList();
     }
 
-    private static Fighter embodied(Fighter own, MonsterGradeStats stats) {
+    private List<SpellLevel> passivesOf(SummonedMonster monster) {
+        return statsOf(monster).stream().flatMap(stats -> stats.spells().stream())
+                .flatMap(known -> combatData.findSpell(known.spellId()).filter(Spell::passive)
+                        .flatMap(spell -> spell.level(known.level())).stream()).toList();
+    }
+
+    private Map<Integer, SpellLevel> spellsOf(MonsterGradeStats stats) {
+        Map<Integer, SpellLevel> spells = new HashMap<>();
+        for (MonsterGradeStats.MonsterSpell known : stats.spells()) {
+            combatData.findSpell(known.spellId()).filter(spell -> !spell.passive())
+                    .flatMap(spell -> spell.level(known.level())).ifPresent(level -> spells.put(known.spellId(), level));
+        }
+        return spells;
+    }
+
+    private static Fighter embodied(Fighter own, MonsterGradeStats stats, Combatant combatant,
+                                    Map<Integer, SpellLevel> spells) {
         int life = Math.max(1, stats.life());
-        return new Fighter(own.id(), own.team(), own.combatant(), own.level(), own.cellId(), life, life,
+        return new Fighter(own.id(), own.team(), combatant, own.level(), own.cellId(), life, life,
                 stats.actionPoints(), stats.movementPoints(), stats.initiative(), stats.resistances(),
-                FighterStats.ofMonster(stats.characteristics()), own.spells(), false, false);
+                FighterStats.ofMonster(stats.characteristics()), spells, false, false);
     }
 
     private Fighter ownFighter(OnlinePlayer player, int cellId, Inventory inventory) {
@@ -243,13 +272,8 @@ final class FighterFactory implements CombatCatalog {
         MonsterGradeStats stats = grade.get();
         int life = Math.max(1, stats.life());
         FighterStats fighterStats = FighterStats.ofMonster(stats.characteristics());
-        Map<Integer, SpellLevel> spells = new HashMap<>();
-        for (MonsterGradeStats.MonsterSpell known : stats.spells()) {
-            combatData.findSpell(known.spellId()).filter(spell -> !spell.passive())
-                    .flatMap(spell -> spell.level(known.level())).ifPresent(level -> spells.put(known.spellId(), level));
-        }
         return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(member.monster(), stats.grade()),
                 member.level(), cellId, life, life, stats.actionPoints(), stats.movementPoints(), stats.initiative(),
-                stats.resistances(), fighterStats, spells, true, false);
+                stats.resistances(), fighterStats, spellsOf(stats), true, false);
     }
 }

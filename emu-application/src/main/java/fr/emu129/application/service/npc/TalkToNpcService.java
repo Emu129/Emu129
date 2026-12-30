@@ -37,6 +37,7 @@ import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
@@ -358,7 +359,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 }
                 case AnswerAction.StartFight fight -> {
                     conversations.remove(characterId);
-                    return new DialogStep.FightRequested(fight.monsters());
+                    return request(characterId, fight.fight());
                 }
                 case AnswerAction.ForgetSpell forget -> {
                     // La fenêtre s'est ouverte plus haut, sans rien prendre au joueur.
@@ -443,6 +444,17 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         };
     }
 
+    /** Un combat qui se joue ailleurs attend que le joueur y soit ; il n'a pas lieu si le joueur ne peut pas y aller. */
+    private DialogStep request(CharacterId characterId, ArrangedFight fight) {
+        if (fight.scene().isEmpty()) {
+            return new DialogStep.FightRequested(fight, Optional.empty());
+        }
+        MapPosition place = fight.scene().get().place();
+        return teleport.teleport(characterId, place.mapId(), OptionalInt.of(place.cellId()))
+                instanceof TeleportResult.Teleported arrived
+                ? new DialogStep.FightRequested(fight, Optional.of(arrived)) : new DialogStep.Ended();
+    }
+
     private DialogStep teleport(CharacterId characterId, MapPosition destination) {
         TeleportResult result = teleport.teleport(characterId, destination.mapId(),
                 OptionalInt.of(destination.cellId()));
@@ -488,6 +500,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                             .notify(new PartyNotification.CompassPointed(map.coordinates()))));
             case AnswerAction.HandOverSouls souls ->
                     quests.ifPresent(known -> known.handOverSouls(characterId, souls.npcTemplateId()));
+            case AnswerAction.Custom custom -> custom.effect().accept(characterId);
             case AnswerAction.CompleteObjective done ->
                     quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
         }

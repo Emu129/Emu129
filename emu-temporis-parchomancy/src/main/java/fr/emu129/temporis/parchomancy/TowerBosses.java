@@ -22,15 +22,26 @@ final class TowerBosses {
 
     private static final int ONLY_GRADE = 1;
     private static final double ALWAYS = 100;
+    private static final int AS_IN_THE_VIDEOS = 100;
+    private static final int PERCENT = 100;
 
     private TowerBosses() {
     }
 
     static Map<MonsterTemplate, List<MonsterGradeStats>> read() {
+        return read(AS_IN_THE_VIDEOS);
+    }
+
+    /** La vie des chefs est celle des vidéos, où l'on vient à quatre ; un petit serveur peut la baisser. */
+    static Map<MonsterTemplate, List<MonsterGradeStats>> read(PluginSettings settings) {
+        return read(settings.integer("tower-life", AS_IN_THE_VIDEOS));
+    }
+
+    private static Map<MonsterTemplate, List<MonsterGradeStats>> read(int lifePercent) {
         Map<MonsterTemplate, List<MonsterGradeStats>> bosses = new LinkedHashMap<>();
         SeasonTable.read(TowerBosses.class, "tower_bosses.csv").forEach(row -> bosses.put(new MonsterTemplate(
                 number(row, "id"), row.get("name"), number(row, "gfx"), colors(row.get("colors")),
-                List.of(number(row, "level"))), List.of(grade(row))));
+                List.of(number(row, "level"))), List.of(grade(row, lifePercent))));
         return bosses;
     }
 
@@ -48,13 +59,15 @@ final class TowerBosses {
                 .collect(Collectors.joining());
     }
 
-    private static MonsterGradeStats grade(Map<String, String> row) {
+    private static MonsterGradeStats grade(Map<String, String> row, int lifePercent) {
         int points = number(row, "characteristic");
         List<MonsterGradeStats.MonsterSpell> spells = Arrays.stream(row.get("spells").split(","))
+                .filter(spell -> !spell.isEmpty())
                 .map(spell -> spell.split(":")).map(parts -> new MonsterGradeStats.MonsterSpell(
                         Integer.parseInt(parts[0]), Integer.parseInt(parts[1]))).toList();
-        return new MonsterGradeStats(number(row, "id"), ONLY_GRADE, number(row, "level"), number(row, "life"),
-                number(row, "ap"), number(row, "mp"), 0, number(row, "experience"),
+        return new MonsterGradeStats(number(row, "id"), ONLY_GRADE, number(row, "level"),
+                Math.max(1, number(row, "life") * lifePercent / PERCENT),
+                number(row, "ap"), number(row, "mp"), number(row, "initiative"), number(row, "experience"),
                 new MonsterGradeStats.MonsterCharacteristics(points, 0, points, points, points),
                 resistances(row.get("resistances")), spells);
     }

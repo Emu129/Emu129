@@ -1,18 +1,18 @@
-# Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, qui est inventée.
+# Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, inventée sauf celle des pages (vidéo de 2021).
 # Sans description, l'objet est déjà dans le jeu, qui en garde le nom et le dessin : la saison change ses effets.
-# effects : effet:valeur ou effet:min-max, ceux du jeu (110 : points de vie rendus), et 3040, lié au personnage.
+# effects : effet:valeur ou effet:min-max, ceux du jeu (110 : points de vie rendus), et ceux de la saison (effects_fr.txt).
 # drop : réglage et pourcentage par monstre ; le serveur change le taux avec <réglage>-drop. « one » à la suite : seul celui
 # qui n'en a pas sur lui peut en recevoir.
 item;type;gfx;effects;drop;description
-20500;75;22;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort commun.
-20501;75;23;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort rare.
-20502;75;24;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort épique.
-20503;75;25;;;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort légendaire.
-20504;15;737;;;Un jeton de parchemin pressé. Il s'échange à la Tour des défis.
-20505;15;268;;;Une pièce qui récompense les vainqueurs de la Tour des défis.
-20506;12;144;;;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.
-20513;42;34;110:50,3040:0;cookie:100:one;Un petit sablé qui rend 50 points de vie. Tant que tu n'en as pas sur toi, les monstres vaincus t'en laissent un.
-20514;94;2;3040:0;horn:1;Souffle dedans pour faire venir sur ta carte les membres de ton groupe qui sont à moins de 50 cartes. Un appel toutes les 5 minutes. Sans effet dans un donjon.
+20500;75;22;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20501;75;23;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20502;75;24;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20503;75;25;3041:0;;Ce sort de parchomancie n'est pas encore déchiffré, il vous est impossible de le lire tel quel. Peut-être qu'utilisé dans la Tour des Défis, il sera possible de l'identifier ...
+20504;24;860;;;Un jeton de parchemin pressé. Il s'échange à la Tour des défis.
+20505;24;823;;;Une pièce qui récompense les vainqueurs de la Tour des défis.
+20506;12;193;;;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.
+20513;42;45;110:50,3040:0;cookie:100:one;Ce petit sablé rend 50 points de vie. Tant que tu n'en as pas sur toi, les monstres vaincus t'en laissent un.
+20514;132;87;3040:0;;Souffle dedans pour faire venir sur ta carte les membres de ton groupe qui sont à moins de 50 cartes. Un appel toutes les 5 minutes. Sans effet dans un donjon.
 20515;110;40;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de force. Elle te la rendra si tu changes d'avis.
 20516;110;490;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point d'intelligence. Elle te la rendra si tu changes d'avis.
 20517;110;42;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de chance. Elle te la rendra si tu changes d'avis.
@@ -25,5 +25,21 @@ item;type;gfx;effects;drop;description
 20508;23;6;178:15-20;;Bull Angry le couvait sans le savoir. Il fond dans la bouche, mais pas dans la main.
 20509;23;4;118:26-50,126:26-50,123:26-50,119:26-50;;Momie Nova l'a roulé dans ses bandelettes. On y voit tourner des étoiles.
 20510;23;11;160:26-50,161:26-50;;Bull Angry le gardait au frais. Qui le porte garde les idées claires et les jambes solides.
-20511;23;1;174:800-1200;;Nakunnoeil ne le quittait pas du regard. Qui le porte voit venir les coups avant les autres.
+20511;23;1;174:800-1200;;Behef ne le quittait pas de l'oeil. Qui le porte voit venir les coups avant les autres.
 20512;23;9;220:20-40;;Intimimicro et Intimimicrok se le disputaient. Il rend les coups qu'on lui donne.
+20521;23;2;125:100,3040:0;;Cléo Melette jure qu'aucun autre n'est aussi vert. Tout ce que le Dofus Émeraude peut donner de mieux, et rien que pour toi.
+20522;23;1;138:50,3040:0;;Cléo Melette jure qu'aucun autre ne sent autant le soufre. Tout ce que le Dofus Pourpre peut donner de mieux, et rien que pour toi.
+20523;23;3;115:20,3040:0;;Cléo Melette jure qu'aucun autre n'est aussi limpide. Tout ce que le Dofus Turquoise peut donner de mieux, et rien que pour toi.
+20524;23;12;111:1,3040:0;;Cléo Melette jure qu'aucun autre n'est aussi précieux. Le pouvoir du Dofus Ocre, et rien que pour toi.
+20573;23;11;117:2,3040:0;;Cléo Melette jure qu'aucun autre n'est aussi blanc. Il porte tes coups plus loin que tu ne vois, et rien que pour toi.
+20574;23;7;112:15,3040:0;;Cléo Melette jure qu'aucun autre n'est aussi sombre. Chacun de tes coups pèse plus lourd, et rien que pour toi.
+20575;23;4;128:1,3040:0;;Cléo Melette jure qu'il l'a suivie tout seul. Il donne envie de courir, et rien que pour toi.
+20529;15;717;;;Une chouette y est dessinée. Ellie Nyage, à la Tour des Défis, l'échange contre une Parchouette.
+20526;100;56;;;Ouvre-la : elle contient dix Parchotons.
+20527;100;56;;;Ouvre-la : elle contient vingt-cinq Parchotons.
+20528;100;56;;;Ouvre-la : elle contient cinquante Parchotons.
+12936;113;221;971:1,972:1,973:17,974:0;;Ces objets semblent venir d'une autre époque... souvenirs égarés et flous d'un monde parallèle où tout semblait possible. Gardez la préciseusement en mémoire de vos aventures et gloires sur cet autre monde. Et si... ?
+12937;113;327;971:1,972:1,973:16,974:0;;Ces objets semblent venir d'une autre époque... souvenirs égarés et flous d'un monde parallèle où tout semblait possible. Gardez la préciseusement en mémoire de vos aventures et gloires sur cet autre monde. Et si... ?
+12935;113;148;971:1,972:1,973:82,974:0;;Ces objets semblent venir d'une autre époque... souvenirs égarés et flous d'un monde parallèle où tout semblait possible. Gardez la préciseusement en mémoire de vos aventures et gloires sur cet autre monde. Et si... ?
+20576;24;58;;;Un Bouftou en a mangé la moitié. On lit encore : « ... en [-13,-62], chez les Bontariens qui ne parlent plus. La dalle ne pivote qu'au plus haut du soleil, au plus noir de la nuit, et au premier cri du Bwak... »
+20577;25;2;;;(Double-clic pour lire) Son auteur l'a caché pour ne pas l'oublier, puis il a oublié où.

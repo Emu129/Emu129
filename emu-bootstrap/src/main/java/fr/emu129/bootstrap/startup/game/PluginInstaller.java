@@ -1,10 +1,12 @@
 package fr.emu129.bootstrap.startup.game;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -14,22 +16,25 @@ import org.springframework.stereotype.Component;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
-import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.ModuleDataRepository;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.character.SpellBars;
 import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionPackets;
+import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.ExtensionWorld;
-import fr.emu129.application.service.item.Inventories;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -38,10 +43,15 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
-import fr.emu129.domain.quest.QuestProgress;
+import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.NpcVeil;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginCommand;
@@ -49,6 +59,7 @@ import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginPlayers;
+import fr.emu129.plugin.api.PluginRules;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
 import fr.emu129.plugin.api.PluginStorage;
@@ -68,12 +79,14 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final PluginMonsters monsters;
     private final PluginWorld world;
     private final PluginPlayers players;
+    private final PluginRules rules;
     private final ModuleDataRepository moduleData;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
                     ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
-                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, SpellBars spellBars,
-                    CharacterQuestRepository quests, Inventories inventories, ModuleDataRepository moduleData) {
+                    ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, ExtensionRules extensionRules,
+                    SpellBars spellBars,
+                    PluginPlayers players, ModuleDataRepository moduleData) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
@@ -81,7 +94,8 @@ class PluginInstaller implements SmartInitializingSingleton {
         this.spells = spellsOf(extensionSpells, spellBars);
         this.monsters = monstersOf(extensionMonsters);
         this.world = worldOf(extensionWorld);
-        this.players = playersOf(quests, inventories);
+        this.players = players;
+        this.rules = rulesOf(extensionRules);
         this.moduleData = moduleData;
     }
 
@@ -150,6 +164,16 @@ class PluginInstaller implements SmartInitializingSingleton {
             }
 
             @Override
+            public void script(int monsterId, MonsterScript script) {
+                extensionMonsters.script(monsterId, script);
+            }
+
+            @Override
+            public void place(MapPosition position, ArrangedFight fight) {
+                extensionMonsters.place(position, fight);
+            }
+
+            @Override
             public void addDrop(int monsterId, MonsterLoot.Drop drop) {
                 extensionMonsters.addDrop(monsterId, drop);
             }
@@ -157,6 +181,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void addDropToAll(MonsterLoot.Drop drop) {
                 extensionMonsters.addDropToAll(drop);
+            }
+
+            @Override
+            public void removeDrops(Collection<Integer> itemTemplateIds) {
+                extensionMonsters.removeDrops(itemTemplateIds);
             }
         };
     }
@@ -166,6 +195,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void addItem(ItemTemplate item, List<UseAction> useActions) {
                 extensionWorld.addItem(item, useActions);
+            }
+
+            @Override
+            public void addUseRule(int itemId, UseRule rule) {
+                extensionWorld.addUseRule(itemId, rule);
             }
 
             @Override
@@ -184,8 +218,18 @@ class PluginInstaller implements SmartInitializingSingleton {
             }
 
             @Override
+            public void addTokenSales(int npcTemplateId, List<NpcTokenSale> sales) {
+                extensionWorld.addTokenSales(npcTemplateId, sales);
+            }
+
+            @Override
             public void addQuestion(NpcQuestion question) {
                 extensionWorld.addQuestion(question);
+            }
+
+            @Override
+            public void addQuestion(int id, Supplier<NpcQuestion> question) {
+                extensionWorld.addQuestion(id, question);
             }
 
             @Override
@@ -202,25 +246,49 @@ class PluginInstaller implements SmartInitializingSingleton {
             public void addExit(Teleporter exit) {
                 extensionWorld.addExit(exit);
             }
+
+            @Override
+            public void guardExit(MapPosition location, ExitGuard guard) {
+                extensionWorld.guardExit(location, guard);
+            }
+
+            @Override
+            public void watchSteps(int mapId, StepWatcher watcher) {
+                extensionWorld.watchSteps(mapId, watcher);
+            }
+
+            @Override
+            public void watchTouch(MapPosition object, TouchWatcher watcher) {
+                extensionWorld.watchTouch(object, watcher);
+            }
+
+            @Override
+            public void veilNpc(int npcTemplateId, NpcVeil veil) {
+                extensionWorld.veilNpc(npcTemplateId, veil);
+            }
+
+            @Override
+            public void addMap(AddedMap map) {
+                extensionWorld.addMap(map);
+            }
         };
     }
 
-    private static PluginPlayers playersOf(CharacterQuestRepository quests, Inventories inventories) {
-        return new PluginPlayers() {
+    private static PluginRules rulesOf(ExtensionRules extensionRules) {
+        return new PluginRules() {
             @Override
-            public Set<Integer> startedQuests(CharacterId character) {
-                return quests.load(character).stream().map(QuestProgress::questId).collect(Collectors.toUnmodifiableSet());
+            public void addPodsPerLevel(int pods) {
+                extensionRules.addPodsPerLevel(pods);
             }
 
             @Override
-            public Set<Integer> finishedQuests(CharacterId character) {
-                return quests.load(character).stream().filter(QuestProgress::finished).map(QuestProgress::questId)
-                        .collect(Collectors.toUnmodifiableSet());
+            public void limitMonsterFightTeams(int players) {
+                extensionRules.limitMonsterFightTeams(players);
             }
 
             @Override
-            public int carried(CharacterId character, int itemTemplateId) {
-                return inventories.of(character).carried(itemTemplateId);
+            public void removeCharacteristicTiers() {
+                extensionRules.removeCharacteristicTiers();
             }
         };
     }
@@ -240,6 +308,16 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void remove(CharacterId character, String name) {
                 moduleData.delete(character, module, name);
+            }
+
+            @Override
+            public Map<String, String> shared() {
+                return moduleData.findShared(module);
+            }
+
+            @Override
+            public void share(String name, String value) {
+                moduleData.saveShared(module, name, value);
             }
         };
     }
@@ -282,6 +360,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginPlayers players() {
                 return players;
+            }
+
+            @Override
+            public PluginRules rules() {
+                return rules;
             }
 
             @Override

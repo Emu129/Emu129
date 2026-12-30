@@ -4,15 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
 
@@ -33,8 +37,23 @@ class LostPagesTest {
             }
 
             @Override
+            public void place(MapPosition position, ArrangedFight fight) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public void addDrop(int monsterId, MonsterLoot.Drop drop) {
                 throw new AssertionError("unexpected drop of " + monsterId);
+            }
+
+            @Override
+            public void removeDrops(Collection<Integer> itemTemplateIds) {
+                throw new UnsupportedOperationException();
             }
 
             @Override
@@ -64,12 +83,12 @@ class LostPagesTest {
             assertThat(price.consumed()).isTrue();
         });
         assertThat(((AnswerAction.GiveOneOf) identified.getLast()).lots())
-                .extracting(AnswerAction.GiveItem::templateId).hasSize(26).contains(20600, 20611, 20643).doesNotContain(20612);
+                .extracting(AnswerAction.GiveItem::templateId).hasSize(44).contains(20600, 20611, 20643).doesNotContain(20612);
     }
 
     @Test
     void everyScrollOfThePagesComesFromOneRarity() {
-        assertThat(List.of("common", "rare", "epic", "legendary")).flatExtracting(scrolls::hiddenInPages).hasSize(52)
+        assertThat(List.of("common", "rare", "epic", "legendary")).flatExtracting(scrolls::hiddenInPages).hasSize(80)
                 .doesNotHaveDuplicates().doesNotContain(20631, 20632, 20633);
         assertThatIllegalArgumentException().isThrownBy(() -> pages.identify("mythic")).withMessageContaining("mythic");
     }

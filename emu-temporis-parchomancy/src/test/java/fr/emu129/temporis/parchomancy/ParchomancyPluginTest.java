@@ -28,7 +28,7 @@ class ParchomancyPluginTest {
         assertThat(season.texts("spells", "fr")).contains("n: \"Carquois magique\"");
         assertThat(season.texts("spells", "en")).isEmpty();
         assertThat(season.texts("effects", "fr")).contains("E[3000] = ");
-        assertThat(season.texts("maps", "fr")).contains("n: \"Tour des défis\"");
+        assertThat(season.texts("maps", "fr")).contains("n: \"Tour des Défis\"");
         assertThat(season.texts("npc", "fr")).contains("n: \"Lazarus\"");
         assertThat(season.texts("audio", "fr")).isEmpty();
         assertThat(season.texts("lang", "de")).isEmpty();

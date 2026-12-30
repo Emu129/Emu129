@@ -3,17 +3,24 @@ package fr.emu129.temporis.parchomancy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.ArrangedFight;
+import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
@@ -23,8 +30,14 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.scene.ExitGuard;
+import fr.emu129.domain.scene.NpcVeil;
+import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
@@ -35,7 +48,7 @@ class SeasonItemsTest {
     private static final int COOKIE = 20513;
     private static final int HORN = 20514;
 
-    private final SeasonItems items = SeasonItems.read(TowerFloor.readOpen());
+    private final SeasonItems items = SeasonItems.read(TowerFloor.readAll());
     private final Map<Integer, ItemTemplate> templates = new HashMap<>();
     private final Map<Integer, ItemUse> uses = new HashMap<>();
 
@@ -58,16 +71,21 @@ class SeasonItemsTest {
     @Test
     void whoeverHasNoCookieAlwaysReceivesOne() {
         assertThat(dropsWith(Map.of())).containsExactly(
-                new MonsterLoot.Drop(COOKIE, 100, 0, 0, new DropCondition.FirstCopy(), Set.of()),
-                new MonsterLoot.Drop(HORN, 1, 0, 0));
-        assertThat(dropsWith(Map.of("cookie-drop", "50", "horn-drop", "0"))).extracting(MonsterLoot.Drop::percent)
-                .containsExactly(50.0, 0.0);
+                new MonsterLoot.Drop(COOKIE, 100, 0, 0, new DropCondition.FirstCopy(), Set.of()));
+        assertThat(dropsWith(Map.of("cookie-drop", "50"))).extracting(MonsterLoot.Drop::percent).containsExactly(50.0);
+    }
+
+    @Test
+    void aPageGivesAScrollOfItsRarity() {
+        assertThat(uses.get(20503).actions()).containsExactly(new UseAction.GiveOneOf(SpellScrolls.read()
+                .hiddenInPages("legendary").stream().collect(Collectors.toMap(scroll -> scroll, scroll -> 1))));
     }
 
     @Test
     void theClientOffersToUseThem() {
         assertThat(items.texts().lines()).filteredOn(line -> line.contains("u: true"))
-                .extracting(line -> line.substring(4, 9)).containsExactly("20506", "20513", "20514");
+                .extracting(line -> line.substring(4, 9)).containsExactly("20500", "20501", "20502", "20503",
+                "20506", "20513", "20514", "20526", "20527", "20528", "20577");
     }
 
     private List<MonsterLoot.Drop> dropsWith(Map<String, String> settings) {
@@ -79,8 +97,23 @@ class SeasonItemsTest {
             }
 
             @Override
+            public void place(MapPosition position, ArrangedFight fight) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void script(int monsterId, MonsterScript script) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public void addDrop(int monsterId, MonsterLoot.Drop drop) {
                 throw new AssertionError("unexpected drop of " + monsterId);
+            }
+
+            @Override
+            public void removeDrops(Collection<Integer> itemTemplateIds) {
+                throw new UnsupportedOperationException();
             }
 
             @Override
@@ -100,6 +133,11 @@ class SeasonItemsTest {
         }
 
         @Override
+        public void addUseRule(int itemId, UseRule rule) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void addNpc(NpcTemplate npc) {
             throw new UnsupportedOperationException();
         }
@@ -115,7 +153,17 @@ class SeasonItemsTest {
         }
 
         @Override
+        public void addTokenSales(int npcTemplateId, List<NpcTokenSale> sales) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void addQuestion(NpcQuestion question) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void addQuestion(int id, Supplier<NpcQuestion> question) {
             throw new UnsupportedOperationException();
         }
 
@@ -131,6 +179,31 @@ class SeasonItemsTest {
 
         @Override
         public void addExit(Teleporter exit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void guardExit(MapPosition location, ExitGuard guard) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void watchSteps(int mapId, StepWatcher watcher) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void watchTouch(MapPosition object, TouchWatcher watcher) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void veilNpc(int npcTemplateId, NpcVeil veil) {
+            // Sans objet ici.
+        }
+
+        @Override
+        public void addMap(AddedMap map) {
             throw new UnsupportedOperationException();
         }
     }

@@ -1,0 +1,8 @@
+# Les quatre coffres de la salle des portails (EMU129-393). Noms, nombres, contenus et couleurs : vidéos. Chacun s'ouvre une fois à qui
+# porte assez de Tempotons, et ne les prend pas. sight : ce qu'on aperçoit en approchant, dans nos mots.
+# gfx : les coffres recolorés de emu129-client (tools/make-camouflage-sprites.py).
+name;tokens;cell;gfx;gift;sight
+émeraude;2000;194;9910;12936;une cape qui n'a jamais deux fois la même forme
+saphir;4000;281;9912;20529;un bon, avec une chouette dessinée dessus
+ambre;6000;197;9911;12937;un chapeau qui change d'allure dès qu'on cligne des yeux
+rubis;8000;284;9913;12935;un bouclier dont le blason ne tient pas en place

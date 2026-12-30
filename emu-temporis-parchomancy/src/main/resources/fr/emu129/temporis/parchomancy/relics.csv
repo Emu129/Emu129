@@ -1,0 +1,50 @@
+# « La galère du reliquaire » (EMU129-393) : une relique par gardien de donjon, dans l'ordre du journal de quêtes des vidéos.
+# monsters : les monstres du jeu qui portent ce nom. tokens : les Parchotons, et autant de Tempotons, que donne sa relique. Les
+# vidéos disent seulement qu'un donjon plus dur rapporte plus : les nombres sont inventés, avec le dessin des reliques du jeu.
+guardian;monsters;tokens
+du Milimilou;1001;20
+du Tournesol Affamé;799;20
+du Bouftou Royal;147;20
+du Batofu;800;20
+du Scarabosse Doré;797;20
+de la Bworkette;792;30
+du Craqueleur Légendaire;669;40
+du Corailleur Magistral;1027;30
+de la Gelée Royale Bleue;58;30
+de la Gelée Royale Menthe;85;30
+de la Gelée Royale Fraise;86;30
+de la Gelée Royale Citron;430;30
+du Blop Coco Royal;1184;30
+du Blop Griotte Royal;1185;30
+du Blop Reinette Royal;1187;30
+du Blop Indigo Royal;1186;30
+du Wa Wabbit;180;30
+de Gourlo le Terrible;1051;30
+de l'Abraknyde Ancestral;173;50
+du Meulou;232;50
+du Koulosse;670;50
+du Tofu Royal;382;50
+du Dragon Cochon;113;50
+de Maître Pandore;612;50
+du Crocabulia;854;60
+du Skeunk;780;60
+du Minotoror;121;60
+du Tanukouï San;568;60
+du Minotot;827;60
+du Bworker;478;60
+d'Ilyzaelle;1170;60
+du Kralamoure Géant;423;60
+de Moon;226;40
+de Mob l'Éponge;928;20
+du Chêne Mou;257;60
+du Kimbo;1045;60
+du Bulbig;519;40
+d'Ougah;1159;60
+du Péki Péki;605;60
+du Rat Blanc;940;50
+du Rat Noir;939;50
+de Shin Larve;457;20
+de Silf le Rasboul Majeur;1071;40
+du Sphincter Cell;943;50
+du Tynril;1072,1085,1086,1087;50
+de Maître Corbac;289;50

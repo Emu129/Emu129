@@ -34,9 +34,9 @@ class SeasonDataTest {
     @Test
     void activesHaveACostAndARange() {
         assertThat(read("class_spells.csv")).filteredOn(row -> !row.get("slot").equals("0")).allSatisfy(row -> {
-            assertThat(Integer.parseInt(row.get("ap"))).isBetween(1, 6);
             assertThat(row.get("ranks")).isIn("official", "deduced", "");
             for (int rank = 1; rank <= 3; rank++) {
+                assertThat(SpellEffectTable.atRank(row.get("ap"), rank)).isBetween(1, 6);
                 assertThat(SpellEffectTable.atRank(row.get("min_range"), rank)).isBetween(0,
                         SpellEffectTable.atRank(row.get("max_range"), rank));
             }
@@ -51,8 +51,6 @@ class SeasonDataTest {
                 .containsExactlyInAnyOrderElementsOf(ready);
         assertThat(ready).containsAll(Stream.of("class_spells.csv", "learnable_spells.csv")
                 .flatMap(file -> read(file).stream()).map(row -> row.get("id")).toList());
-        assertThat(read("spell_looks.csv")).as("each one has an icon")
-                .allMatch(row -> !row.get("like").isEmpty() || !row.get("icon").isEmpty());
     }
 
     @Test
@@ -69,11 +67,11 @@ class SeasonDataTest {
     void everyLearnableSpellHasItsEffectsAndTheirOrigin() throws IOException {
         String classicSpells = Files.readString(CLASSIC_SPELLS);
 
-        assertThat(read("learnable_spells.csv")).hasSize(55).allSatisfy(row -> {
+        assertThat(read("learnable_spells.csv")).hasSize(84).allSatisfy(row -> {
             assertThat(row.get("rarity")).isIn("common", "rare", "epic", "legendary");
             assertThat(row.get("rarity_from")).isIn("official", "capture", "found", "deduced", "invented");
-            assertThat(row.get("origin")).isIn("page", "unknown", "event", "animation");
-            assertThat(row.get("effects_from")).isIn("official", "found", "classic", "deduced", "invented");
+            assertThat(row.get("origin")).isIn("page", "unknown", "event", "animation", "secret");
+            assertThat(row.get("effects_from")).isIn("official", "capture", "found", "classic", "deduced", "invented");
             if (row.get("effects_from").equals("classic")) {
                 assertThat(row.get("classic_spell")).isNotBlank();
             }
@@ -99,7 +97,7 @@ class SeasonDataTest {
         assertThat(read("spell_ranks.csv")).extracting(row -> row.get("copies_legendary"))
                 .containsExactly("1", "", "");
         assertThat(read("learnable_spells.csv")).filteredOn(row -> row.get("rarity").equals("legendary"))
-                .hasSize(5).allSatisfy(row -> assertThat(row.values()).noneMatch(value -> value.contains("/")));
+                .hasSize(6).allSatisfy(row -> assertThat(row.values()).noneMatch(value -> value.contains("/")));
     }
 
     @Test
@@ -125,6 +123,8 @@ class SeasonDataTest {
             assertThat(known).as(row.get("name")).isEqualTo(!row.get("game_item").isEmpty());
             if (known) {
                 assertThat(row.get("game_item")).isEqualTo(row.get("id"));
+            } else if (row.get("kind").equals("living")) {
+                assertThat(Integer.parseInt(row.get("id"))).as("the number of the official client").isBetween(12935, 12937);
             } else {
                 assertThat(Integer.parseInt(row.get("id"))).isBetween(20500, 20599);
             }

@@ -1,8 +1,8 @@
-# Pages de parchomancie : noms et raretés du devblog officiel. Tous les monstres en donnent ; Mord les identifie à la Tour des défis.
+# Pages cryptées : noms et raretés vus en vidéo. Tous les monstres en donnent ; elles se lisent dans la Tour des défis.
 # Une page donne un sort de sa rareté. Les taux, en pour cent par monstre, sont inventés ; page-drop-<rarity> les change
 # dans la configuration du serveur. item : son objet, dans season_items.csv.
 rarity;item;name;drop_percent
-common;20500;Page de parchomancie - Commune;4
-rare;20501;Page de parchomancie - Rare;1.5
-epic;20502;Page de parchomancie - Épique;0.5
-legendary;20503;Page de parchomancie - Légendaire;0.05
+common;20500;Page cryptée de Parchomancie : Commun;4
+rare;20501;Page cryptée de Parchomancie : Rare;1.5
+epic;20502;Page cryptée de Parchomancie : Épique;0.5
+legendary;20503;Page cryptée de Parchomancie : Légendaire;0.05

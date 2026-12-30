@@ -35,6 +35,7 @@ final class FightEnding {
     private final MapReturn mapReturn;
     private final FightScheduler scheduler;
     private final List<Consumer<CharacterId>> returnListeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<CharacterId>> roleListeners = new CopyOnWriteArrayList<>();
 
     FightEnding(PresenceRegistry presence, MapPopulations populations, Optional<Dungeons> dungeons,
                 RunningFights fights, FightFlags flags, FightSpectators spectators, FightResults results,
@@ -49,6 +50,11 @@ final class FightEnding {
         this.losses = Objects.requireNonNull(losses, "losses");
         this.mapReturn = Objects.requireNonNull(mapReturn, "mapReturn");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+    }
+
+    /** Prévient listener des joueurs qui sortent d'un rôle et retrouvent leurs propres sorts. */
+    void onRoleLeft(Consumer<CharacterId> listener) {
+        roleListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     void onBackOnMap(Consumer<CharacterId> listener) {
@@ -83,6 +89,10 @@ final class FightEnding {
                 FightSteps.attempt("return of fighter " + fighter.id(),
                         () -> sendBack(running, fighter, winner,
                                 nextRoom.or(() -> originOf(running, fighter.id())), nextRoom.isPresent()));
+                if (RoleSpells.playsARole(fighter)) {
+                    roleListeners.forEach(listener -> FightSteps.attempt("own spells of fighter " + fighter.id(),
+                            () -> listener.accept(new CharacterId(fighter.id()))));
+                }
                 losses.fought(fight, new CharacterId(fighter.id()));
                 returnListeners.forEach(listener -> FightSteps.attempt("way out of fighter " + fighter.id(),
                         () -> listener.accept(new CharacterId(fighter.id()))));
@@ -102,9 +112,12 @@ final class FightEnding {
         });
     }
 
-    /** D'où vient le défenseur d'un percepteur ou d'un prisme ; vide pour tous les autres, déjà sur leur carte. */
+    /**
+     * D'où vient le défenseur d'un percepteur ou d'un prisme, ou celui qui jouait une
+     * scène ; vide pour tous les autres, déjà sur leur carte.
+     */
     static Optional<MapPosition> originOf(RunningFight running, long fighterId) {
-        return running.siege().flatMap(siege -> siege.originOf(fighterId));
+        return running.siege().flatMap(siege -> siege.originOf(fighterId)).or(running::wayBack);
     }
 
     /**
@@ -116,7 +129,8 @@ final class FightEnding {
         Fight fight = running.fight();
         CharacterId id = new CharacterId(fighter.id());
         boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
-        boolean keepsLife = fight.type() != FightType.CHALLENGE;
+        // Dans une scène, la vie du combat était celle d'un autre.
+        boolean keepsLife = fight.type() != FightType.CHALLENGE && running.wayBack().isEmpty();
         if (lost && keepsLife) {
             // Défaite (ou fuite) : de l'énergie perdue, puis le point de sauvegarde ou la tombe.
             losses.lost(fight, id);

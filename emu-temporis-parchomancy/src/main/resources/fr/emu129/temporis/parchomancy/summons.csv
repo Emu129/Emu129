@@ -10,3 +10,14 @@ id;name;gfx;life;ap;mp;spells
 20431;Démon;1664;40/120/240;6;3;20430,20433,20434
 20432;Démon majeur;1664;50/150/300;7;4;20430,20435,20436
 20433;Démon colossal;1664;70/200/400;7;4;20430,20437,20438
+20434;Chafer Trémal;1188;99999/99999/99999;6;0;20443
+20435;Totem Stabilisateur;1370;400/600/800;0;0;20482
+20436;Croc Gland;1201;300/500/700;6;5;20469
+20506;Crystal d'énergie;1370;1000/1000/1000;0;0;20499
+# Appelées par des sorts appris (EMU129-382). Leurs noms suivent ceux des sorts ; le dessin, la vie et l'attaque sont inventés.
+20507;Cendrito;1018;60/100/150;5;4;20500
+20508;Esprit de Terre;1147;50/80/120;4;4;20501
+20509;Esprit de Feu;1145;50/80/120;4;4;20502
+20510;Esprit d'Eau;1146;50/80/120;4;4;20503
+20511;Esprit d'Air;1148;50/80/120;4;4;20504
+20512;Épée Vorpale;1229;120/180/260;6;5;20505

@@ -44,6 +44,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapCell;
 import fr.emu129.domain.world.MapLayout;
@@ -126,6 +127,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private final Optional<ExchangeUseCase> exchanges;
     private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
     private final Optional<ResourceProtectors> protectors;
+    private volatile Function<MapPosition, Optional<TouchWatcher>> watchers = object -> Optional.empty();
     private volatile Optional<Fittings> fittings = Optional.empty();
     /** Objets qui ne sont pas pleins, par carte puis par cellule ; un objet absent est plein. */
     private final Map<Integer, Map<Integer, InteractiveObjectFrame>> frames = new ConcurrentHashMap<>();
@@ -176,6 +178,11 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         this.fittings = Optional.of(new Fittings(gates, maze, touchable, bins, inventories));
     }
 
+    /** Les objets du décor qu'un module suit : c'est lui qui répond, avant les portes et les objets du jeu. */
+    public void watchTouchesWith(Function<MapPosition, Optional<TouchWatcher>> byObject) {
+        this.watchers = Objects.requireNonNull(byObject, "byObject");
+    }
+
     @Override
     public InteractionResult use(CharacterId characterId, int cellId, int skillId) {
         Optional<OnlinePlayer> found = presence.find(characterId).filter(player -> !player.fighting());
@@ -198,7 +205,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             case YOUTH_SPRING_SKILL -> level <= NOVICE_LEVEL ? regenerate(characterId)
                     : new Refused(Reason.LEVEL_TOO_HIGH);
             case CAULDRON_SKILL -> regenerate(characterId);
-            case LEVER_SKILL -> fittings.map(known -> pull(known.gates(), new MapPosition(player.mapId(), cellId)))
+            case LEVER_SKILL -> watched(player, cellId).or(() -> fittings
+                            .map(known -> pull(known.gates(), new MapPosition(player.mapId(), cellId))))
                     .orElseGet(() -> new Refused(Reason.NOT_SUPPORTED));
             case EXTINGUISH_SKILL -> fittings
                     .map(known -> known.touchable().touch(player, new MapPosition(player.mapId(), cellId)))
@@ -215,6 +223,13 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             case RETURN_TO_INCARNAM_SKILL -> returnToIncarnam(player);
             default -> new Refused(Reason.NOT_SUPPORTED);
         };
+    }
+
+    private Optional<InteractionResult> watched(OnlinePlayer player, int cellId) {
+        return watchers.apply(new MapPosition(player.mapId(), cellId)).map(watcher -> {
+            watcher.touched(player.character().id());
+            return new Started(0);
+        });
     }
 
     private InteractionResult returnToIncarnam(OnlinePlayer player) {
@@ -236,8 +251,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         }
         MapPosition position = new MapPosition(player.mapId(), cellId);
         Gates gates = fittings.get().gates();
-        return gates.hasLeverAt(position) ? pull(gates, position)
-                : fittings.get().touchable().touch(player, position);
+        return watched(player, cellId).orElseGet(() -> gates.hasLeverAt(position) ? pull(gates, position)
+                : fittings.get().touchable().touch(player, position));
     }
 
     @Override

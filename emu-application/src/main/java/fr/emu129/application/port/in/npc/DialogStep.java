@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 
 /** Ce que le client doit afficher après une étape du dialogue. */
@@ -36,11 +37,20 @@ public sealed interface DialogStep {
     record BankRequested() implements DialogStep {
     }
 
-    /** Le PNJ lance ces monstres contre le joueur : le dialogue est terminé, le combat reste à engager. */
-    record FightRequested(List<SummonedMonster> monsters) implements DialogStep {
+    /**
+     * Le PNJ lance ces monstres contre le joueur : le dialogue est terminé, le combat reste à engager.
+     *
+     * @param arrival carte où il se joue, que le client doit d'abord charger ; vide pour se battre sur place
+     */
+    record FightRequested(ArrangedFight fight, Optional<TeleportResult.Teleported> arrival) implements DialogStep {
 
         public FightRequested {
-            monsters = List.copyOf(monsters);
+            Objects.requireNonNull(arrival, "arrival");
+            Objects.requireNonNull(fight, "fight");
+        }
+
+        public FightRequested(List<SummonedMonster> monsters) {
+            this(new ArrangedFight(monsters), Optional.empty());
         }
     }
 

@@ -53,7 +53,7 @@ class AnswerActionTest {
     void aDrawNeedsALotAndAFightAMonster() {
         assertThatThrownBy(() -> new AnswerAction.GiveOneOf(List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AnswerAction.StartFight(List.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThat(new AnswerAction.StartFight(31, 2).monsters()).containsExactly(new SummonedMonster(31, 2));
+        assertThat(new AnswerAction.StartFight(31, 2).fight().monsters()).containsExactly(new SummonedMonster(31, 2));
     }
 
     @Test

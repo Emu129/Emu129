@@ -84,6 +84,7 @@ final class Departures {
             Fighter fighter = running.fight().fighter(characterId.value()).orElseThrow();
             player.get().connection().notify(new FightNotification.FightJoined(fighter.team(),
                     running.fight().places(), 0, running.fight().type()));
+            RoleSpells.show(fighter, player.get());
             fights.notifyPlayers(running, new FightNotification.FighterBack(RunningFights.nameOf(fighter)));
         });
         return rejoined[0];

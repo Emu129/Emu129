@@ -3,13 +3,16 @@ package fr.emu129.temporis.parchomancy;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.ItemConditions;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.temporis.common.SeasonProgress;
@@ -21,17 +24,19 @@ import fr.emu129.temporis.common.SeasonTable;
  */
 final class SpellScrolls {
 
-    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20657. */
+    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20686. */
     static final int SCROLL_OFFSET = 400;
+    /** Le parchemin du sort caché, qu'aucune page ne donne. */
+    static final int HIDDEN_SPELL = 20258;
+    static final int HIDDEN_SCROLL = HIDDEN_SPELL + SCROLL_OFFSET;
     /** Le type « Parchemin de sort » du jeu. */
     private static final int SCROLL_TYPE = 75;
-    /** Le dessin de chaque rareté : quatre parchemins du client que le jeu n'utilise pas. */
-    private static final Map<String, Integer> DRAWINGS = Map.of("common", 26, "rare", 27, "epic", 28,
-            "legendary", 29);
+    /** « Apprend le sort : … », un texte de la saison : le nom du sort est son quatrième paramètre. */
+    private static final int TEACHES = 3042;
     private static final Map<String, Integer> CATEGORIES = Map.of("common", 11, "rare", 12, "epic", 13,
             "legendary", 14);
     private static final Map<String, Integer> TYPES = Map.of("water", 1, "air", 2, "fire", 3, "earth", 4, "neutral", 5,
-            "multi", 6, "boost", 7);
+            "multi", 6, "boost", 7, "summon", 8, "heal", 9);
     private static final int FROM_MONSTERS = 1;
     private static final int FROM_ELSEWHERE = 3;
     private static final String LEGENDARY = "legendary";
@@ -77,7 +82,12 @@ final class SpellScrolls {
     /** La collection du joueur. */
     SeasonProgress.Gauge progress(Spellbook spellbook) {
         return new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS",
-                (int) spells().stream().filter(spell -> spellbook.find(spell.id()).isPresent()).count(), scrolls.size());
+                known(spellbook), scrolls.size());
+    }
+
+    /** Combien de sorts de la saison ce grimoire contient. */
+    int known(Spellbook spellbook) {
+        return (int) spells().stream().filter(spell -> spellbook.find(spell.id()).isPresent()).count();
     }
 
     /** Les parchemins de cette rareté qui viennent des pages ; ceux des événements n'y sont pas. */
@@ -86,15 +96,19 @@ final class SpellScrolls {
                 .map(Scroll::itemId).toList();
     }
 
-    /** Tous les parchemins de cette rareté, d'où qu'ils viennent. */
+    /** Tous les parchemins de cette rareté qu'on peut avoir en double, d'où qu'ils viennent : pas celui du sort caché. */
     List<Integer> ofRarity(String rarity) {
-        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity)).map(Scroll::itemId).toList();
+        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.itemId() != HIDDEN_SCROLL)
+                .map(Scroll::itemId).toList();
     }
 
     void install(PluginContext context) {
         spells().forEach(context.spells()::add);
-        scrolls.forEach(scroll -> context.world().addItem(scroll.item(),
-                List.of(new UseAction.LearnSpell(scroll.spell().id(), scroll.spell().maxLevel()))));
+        scrolls.forEach(scroll -> {
+            context.world().addItem(scroll.item(),
+                    List.of(new UseAction.LearnSpell(scroll.spell().id(), scroll.spell().maxLevel())));
+            context.world().addUseRule(scroll.itemId(), scroll.rule());
+        });
     }
 
     /** Les textes des sorts ou des parchemins, au format de ceux du jeu ; vide pour un autre fichier. */
@@ -124,21 +138,32 @@ final class SpellScrolls {
         }
 
         private String itemName() {
-            return "Parchemin de sort : " + spell.name();
+            return "Page de Parchomancie : " + spell.name();
         }
 
-        /** Illisible avant d'avoir le niveau du sort et fini la première quête de Lazarus. */
+        /** Illisible avant d'avoir le niveau du sort. */
         private ItemTemplate item() {
-            return new ItemTemplate(itemId(), itemName(), SCROLL_TYPE, ItemSuperType.CONSUMABLE, level, 1, 0, List.of(),
-                    ItemConditions.parse("PL>" + (level - 1) + "&Qf=" + ChallengeTower.INTRODUCTION));
+            return new ItemTemplate(itemId(), itemName(), SCROLL_TYPE, ItemSuperType.CONSUMABLE, level, 1, 0,
+                    List.of(new ItemEffect(TEACHES, 0, 0, spell.name())), ItemConditions.parse(conditions()));
         }
 
+        private String conditions() {
+            return level > 1 ? "PL>" + (level - 1) : "";
+        }
+
+        private UseRule rule() {
+            return new UseRule(Set.of(), "Pour apprendre « " + spell.name() + " », il faut être niveau " + level + ".",
+                    "Tu connais déjà « " + spell.name() + " » à son plus haut rang. Le Parcheminier de la Tour des "
+                    + "défis reprend cette page contre des Parchotons.");
+        }
+
+        /** Le client a un dessin au numéro de chaque page. */
         private String text() {
-            String copies = spell.maxLevel() == 1 ? "Un seul suffit."
-                    : "Chaque doublon monte le sort d'un rang, jusqu'au rang " + spell.maxLevel() + ".";
-            return ("I.u[%d] = {n: \"%s\", t: %d, d: \"(Double-clic pour apprendre le sort) %s Il se lit après la première "
-                    + "quête de Lazarus, à la Tour des défis.\", ep: 0, g: %d, l: %d, wd: true, fm: true, w: 1, u: true, "
-                    + "p: 0};%n").formatted(itemId(), itemName(), SCROLL_TYPE, copies, DRAWINGS.get(rarity), level);
+            String copies = spell.maxLevel() == 1 ? "Un seul exemplaire suffit."
+                    : "Chaque exemplaire de plus monte le sort d'un rang, jusqu'au rang " + spell.maxLevel() + ".";
+            return ("I.u[%d] = {n: \"%s\", t: %d, d: \"(Double-clic pour apprendre le sort) %s\", ep: 0, g: %d, l: %d, "
+                    + "wd: true, fm: true, w: 1, u: true, c: \"%s\", p: 0};%n")
+                    .formatted(itemId(), itemName(), SCROLL_TYPE, copies, itemId(), level, conditions());
         }
     }
 }

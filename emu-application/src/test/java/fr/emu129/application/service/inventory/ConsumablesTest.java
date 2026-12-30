@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
@@ -826,6 +828,29 @@ class ConsumablesTest {
 
         assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(BONTA);
         assertThat(quantityOf(TRAVEL_KEY)).isEqualTo(1);
+    }
+
+    @Test
+    void anItemReadInOnePlaceOnlySaysWhyItStaysShut() {
+        templates.useRule(GIFT, new UseRule(Set.of(BONTA), "Pas ici.", ""));
+        Item gift = give(GIFT, 1);
+
+        assertThat(use(gift)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.EXPLAINED));
+        assertThat(connection.received()).contains(new ChatNotification.Information("Pas ici."));
+        assertThat(quantityOf(GIFT)).isEqualTo(1);
+
+        use(give(TRAVEL_KEY, 1));
+        assertThat(use(gift)).isEqualTo(new InventoryResult.Done());
+    }
+
+    @Test
+    void aScrollThatTeachesNothingMoreSaysSo() {
+        templates.useRule(SPELL_SCROLL, new UseRule(Set.of(), "Pas encore.", "Déjà connu."));
+        Item scroll = give(SPELL_SCROLL, 2);
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.EXPLAINED));
+        assertThat(connection.received()).contains(new ChatNotification.Information("Déjà connu."));
     }
 
     @Test

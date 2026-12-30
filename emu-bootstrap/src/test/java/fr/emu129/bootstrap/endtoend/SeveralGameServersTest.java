@@ -1,7 +1,6 @@
 package fr.emu129.bootstrap.endtoend;
 
 import static fr.emu129.bootstrap.endtoend.EndToEndTest.readUntilPrefix;
-import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.fightFrom;
 import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.goTo;
 import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.isFinished;
 import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.leave;
@@ -22,6 +21,7 @@ import java.util.Locale;
 import java.util.ServiceLoader;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,7 +36,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.port.out.ClassStatueRepository;
 import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -54,7 +53,9 @@ import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.infrastructure.lang.LangSource;
@@ -65,10 +66,7 @@ import fr.emu129.plugin.api.GamePlugin;
 class SeveralGameServersTest {
 
     /** Les cartes des 42 étages de la Tour des défis, dans l'ordre. */
-    private static final List<Integer> TOWER_FLOORS = List.of(6887, 12093, 10939, 6892, 9197, 11994, 6880, 12240,
-            10963, 12255, 12209, 10962, 12242, 12230, 12251, 11877, 10984, 11992, 6909, 8298, 12220, 10983, 11981,
-            12246, 12211, 12243, 6921, 12249, 12244, 11993, 12257, 12212, 12253, 10967, 10985, 12256, 10968, 12245,
-            12219, 11980, 6174, 12241);
+    private static final List<Integer> TOWER_FLOORS = IntStream.rangeClosed(20501, 20542).boxed().toList();
 
     private static final String BREAD = "468";
     private static final String BREAD_TYPE = "33";
@@ -239,42 +237,48 @@ class SeveralGameServersTest {
     void aNewcomerFollowsLazarusAndDefeatsTheFirstFloorOfTheTower() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
-        int start = 10298;
-        int hall = 10937;
+        int incarnam = 10295;
+        int dungeonExit = 10364;
+        int hall = 20500;
+        int study = 20550;
         int floorKey = 20531;
         int spellScroll = 20600;
 
         AccountId climber = account("grimpeur");
         try (TestPlayer player = play(heroic, climber, "Grimpeur")) {
-            talk(player, goTo(player, start, 314), 20500, 205001);
-            List<String> arrival = follow(player, 205001, 205101);
-            assertThat(arrival).anyMatch(message -> message.startsWith("GDM|" + hall + '|'));
+            talk(player, goTo(player, incarnam, 329), 20500, 205001);
+            player.client().send("DR205001|205101");
+            QuestPlaythroughTest.assertAsked(player, 205002, "Lazarus");
+            leave(player, 205002, 205103);
+            talk(player, goTo(player, incarnam, 329), 20500, 205003);
+            leave(player, 205003, 205102);
+            goTo(player, dungeonExit, 200);
+            talk(player, goTo(player, incarnam, 329), 20500, 205004);
+            assertThat(carriedOn(heroic, player, 20506)).as("the key of Sydre").isEqualTo(1);
+            assertThat(follow(player, 205004, 205104)).anyMatch(message -> message.startsWith("GDM|3573|"));
 
             player.client().send("BAITEM " + spellScroll + " 3", "BD");
             player.readThrough("BD");
-            assertThat(read(player, spellScroll)).as("too soon to read a scroll").contains("Im119")
-                    .noneMatch(message -> message.startsWith("SL"));
-            assertThat(carriedOn(heroic, player, spellScroll)).isEqualTo(3);
-
-            talk(player, arrival, 20501, 205012);
-            leave(player, 205012, 205102);
-            talk(player, arrival, 20504, 205041);
-            leave(player, 205041, 205102);
-            talk(player, arrival, 20503, 205031);
-            leave(player, 205031, 205102);
-            talk(player, arrival, 20501, 205013);
-            leave(player, 205013, 205102);
-            assertThat(isFinished(player, 20501)).as("the scrolls are explained").isTrue();
             assertThat(read(player, spellScroll)).anyMatch(message -> message.startsWith("SL")
                     && message.contains("20200~1~"));
             assertThat(read(player, spellScroll)).anyMatch(message -> message.startsWith("SL")
                     && message.contains("20200~2~"));
             assertThat(carriedOn(heroic, player, spellScroll)).isEqualTo(1);
+
+            talk(player, goTo(player, hall, 389), 20501, 205011);
+            player.client().send("DR205011|205111");
+            QuestPlaythroughTest.assertAsked(player, 205012, "Lazarus");
+            leave(player, 205012, 205102);
+            List<String> upstairs = goTo(player, study, 374);
+            talk(player, upstairs, 20504, 205041);
+            leave(player, 205041, 205102);
+            talk(player, goTo(player, hall, 389), 20501, 205013);
+            leave(player, 205013, 205102);
             assertThat(carriedOn(heroic, player, floorKey)).isEqualTo(1);
 
             player.client().send("BAITEM 20500", "BD");
             player.readThrough("BD");
-            talk(player, arrival, 20504, 205041);
+            talk(player, goTo(player, study, 374), 20504, 205041);
             player.client().send("DR205041|205141");
             QuestPlaythroughTest.assertAsked(player, 205042, "Mord");
             leave(player, 205042, 205102);
@@ -283,16 +287,25 @@ class SeveralGameServersTest {
                     + "WHERE character_id = ? AND template_id BETWEEN 20600 AND 20699")
                     .params(Long.valueOf(player.id())).query(Integer.class).single()).as("and gives a scroll").isEqualTo(2);
 
-            talk(player, arrival, 20503, 205031);
-            List<String> floor = follow(player, 205031, 205201);
-            assertThat(carriedOn(heroic, player, floorKey)).as("the key master keeps the key").isZero();
+            talk(player, goTo(player, hall, 389), 20502, 205021);
+            List<String> floor = follow(player, 205021, 205201);
+            assertThat(carriedOn(heroic, player, floorKey)).as("Kirdor keeps the key").isZero();
             talk(player, floor, 20601, 205401);
-            fightFrom(player, 205401, 205601, true);
+            leave(player, 205401, 205601);
+            int memoryOfLazarus = 10277;
+            assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + memoryOfLazarus + '|');
+            player.client().send("GI");
+            readUntilPrefix(player.client(), "GJK");
+            player.client().send("GR1");
+            player.command("WIN");
+            player.client().send("GC1");
+            assertThat(readUntilPrefix(player.client(), "GDM")).as("back to the tower").startsWith("GDM|20501|");
+            player.client().send("GI");
             assertThat(isFinished(player, floorKey)).as("the floor is defeated").isTrue();
-            assertThat(carriedOn(heroic, player, 20505)).as("its reward").isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20505)).as("its reward").isEqualTo(30);
 
-            talk(player, goTo(player, start, 314), 20500, 205002);
-            leave(player, 205002, 205102);
+            talk(player, goTo(player, incarnam, 329), 20500, 205004);
+            leave(player, 205004, 205102);
             goTo(player, 7411, 311);
             player.client().send("OU" + itemOn(heroic, player, 20506) + '|');
             assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + hall + '|');
@@ -336,10 +349,11 @@ class SeveralGameServersTest {
             assertThat(readUntilPrefix(player.client(), "SL")).contains("20200~1~o");
             assertThat(readUntilPrefix(player.client(), "YT2|sqm")).isEqualTo("YT2|sqm0|20200,14,0");
             player.client().send("BAITEM 20531", "YT2|spg");
-            assertThat(readUntilPrefix(player.client(), "YT2|spg")).isEqualTo("YT2|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
-                    + "2;55~TR2_PROGRESS_KEYS;1;42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
+            // Les étages ouverts par les joueurs des autres tests comptent aussi
+            assertThat(readUntilPrefix(player.client(), "YT2|spg")).matches("YT2\\|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
+                    + "2;84~TR2_PROGRESS_KEYS;[1-4];42~TR2_PROGRESS_FIGHTS;0;32~TR2_PROGRESS_FLOORS;0;42");
             player.client().send("YT2|twr");
-            assertThat(readUntilPrefix(player.client(), "YT2|twr")).isEqualTo("YT2|twr1" + "0".repeat(41));
+            assertThat(readUntilPrefix(player.client(), "YT2|twr")).matches("YT2\\|twr1[01]{3}0{38}(\\|[A-Za-z]*){4}\\|{38}");
             player.client().send("YT2|sqe1|Glace");
             assertThat(readUntilPrefix(player.client(), "YT2|sqe")).isEqualTo("YT2|sqeK1|Glace");
             player.client().send("YT2|sql1");
@@ -355,10 +369,10 @@ class SeveralGameServersTest {
         }
     }
 
-    /** EMU129-348 : chaque classe commence à sa statue, et Lazarus l'y attend. */
+    /** EMU129-348 : chaque classe commence à sa statue. */
     @ParameterizedTest
     @EnumSource
-    void eachClassStartsByItsStatueWhereLazarusWaits(Breed breed) throws Exception {
+    void eachClassStartsByItsStatue(Breed breed) throws Exception {
         String name = breed.name().charAt(0) + breed.name().substring(1).toLowerCase(Locale.ROOT) + "neuf";
         try (FakeClient game = join(heroic, account(name.toLowerCase(Locale.ROOT)))) {
             game.send("AA" + name + '|' + breed.id() + "|0|-1|-1|-1");
@@ -367,62 +381,67 @@ class SeveralGameServersTest {
             game.send("GC1");
             int statue = heroic.getBean(ClassPlaces.class).start(breed).mapId();
             assertThat(readUntilPrefix(game, "GDM|")).startsWith("GDM|" + statue + '|');
-            if (ServiceLoader.load(GamePlugin.class).stream().anyMatch(plugin -> plugin.get().id().equals(SEASON))) {
-                game.send("GI");
-                List<String> arrival = new ArrayList<>();
-                do {
-                    arrival.add(game.read());
-                } while (!arrival.getLast().startsWith("GDK"));
-                assertThat(QuestPlaythroughTest.actorOf(20500, arrival)).isNotEmpty();
-            }
         }
     }
 
-    /** EMU129-340 : la clé cachée de l'étage 2, une énigme ratée puis résolue, une offrande incomplète puis entière. */
+    /** EMU129-384 : une clé remise ouvre l'étage à tout le serveur, une collecte se remplit, une salle se traverse. */
     @Test
-    void aClimberFindsKeysAnswersRiddlesAndBringsWhatTheMasterWants() throws Exception {
+    void aClimberOpensFloorsForEveryoneFillsTheMattressAndCrossesTheSpikes() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         try (TestPlayer player = play(heroic, account("enigmes"), "Enigmes")) {
-            talk(player, goTo(player, 1907, 255), 20702, 206002);
+            talk(player, goTo(player, 7573, 290), 20702, 206002);
             leave(player, 206002, 205102);
-
-            player.client().send("BAITEM 20531", "BAITEM 20533", "BAITEM 20534", "BAITEM 384 10", "BAITEM 301 10", "BD");
-            player.readThrough("BD");
-            talk(player, goTo(player, 10937, 325), 20503, 205031);
-            talk(player, follow(player, 205031, 205201), 20601, 205401);
-            fightFrom(player, 205401, 205601, true);
-            talk(player, goTo(player, 1907, 255), 20702, 206202);
+            finish(player, 20531);
+            talk(player, goTo(player, 7573, 290), 20702, 206202);
             leave(player, 206202, 206302);
             assertThat(carriedOn(heroic, player, 20532)).as("the key of the second floor").isEqualTo(1);
+            int parchotons = carriedOn(heroic, player, 20504);
+            talk(player, goTo(player, 20500, 389), 20502, 205021);
+            talk(player, follow(player, 205021, 205202), 20602, 205402);
+            assertThat(carriedOn(heroic, player, 20532)).as("Kirdor keeps the key").isZero();
+            assertThat(carriedOn(heroic, player, 20504)).as("the first to find it").isEqualTo(parchotons + 100);
+            talk(player, goTo(player, 7573, 290), 20702, 206702);
 
-            talk(player, goTo(player, 10937, 325), 20503, 205031);
-            talk(player, follow(player, 205031, 205204), 20604, 205404);
-            answer(player, 205404, 205604, 207400);
-            List<String> hall = follow(player, 207400, 207401);
-            assertThat(isFinished(player, 20534)).as("a wrong answer").isFalse();
-            talk(player, hall, 20503, 205031);
-            talk(player, follow(player, 205031, 205304), 20604, 205404);
-            answer(player, 205404, 205604, 207400);
-            answer(player, 207400, 207402, 207410);
-            answer(player, 207410, 207411, 207420);
-            answer(player, 207420, 207422, 205504);
-            assertThat(isFinished(player, 20534)).as("three right answers").isTrue();
-
-            talk(player, follow(player, 205504, 205165), 20503, 205031);
-            List<String> bedroom = follow(player, 205031, 205203);
-            talk(player, bedroom, 20603, 205403);
-            answer(player, 205403, 205603, 206103);
-            follow(player, 206103, 205165);
-            assertThat(carriedOn(heroic, player, 384)).as("nothing is taken").isEqualTo(10);
-            player.client().send("BAITEM 303 5", "BD");
+            // Entrer chez les champions a suffi à commencer la quête de l'étage.
+            player.command("QUESTNEXT 20532");
+            assertThat(isFinished(player, 20532)).isTrue();
+            player.client().send("BAITEM 20533", "BAITEM 384 500", "BD");
             player.readThrough("BD");
-            talk(player, goTo(player, 10937, 325), 20503, 205031);
-            talk(player, follow(player, 205031, 205303), 20603, 205403);
+            talk(player, goTo(player, 20500, 389), 20502, 205021);
+            talk(player, follow(player, 205021, 205203), 20603, 205403);
+            answer(player, 205403, 206432, 206435);
+            assertThat(carriedOn(heroic, player, 384)).as("nothing is taken").isEqualTo(500);
+            talk(player, follow(player, 206435, 205165), 20502, 205021);
+            talk(player, follow(player, 205021, 205303), 20603, 205403);
+            for (int gift = 0; gift < 5; gift++) {
+                answer(player, 205403, 206431, 205403);
+            }
             answer(player, 205403, 205603, 205503);
-            assertThat(isFinished(player, 20533)).as("the bed is made").isTrue();
+            assertThat(isFinished(player, 20533)).as("the mattress is full").isTrue();
             assertThat(carriedOn(heroic, player, 384)).isZero();
+
+            player.client().send("BAITEM 20534", "BD");
+            player.readThrough("BD");
+            talk(player, goTo(player, 20500, 389), 20502, 205021);
+            talk(player, follow(player, 205021, 205204), 20604, 205404);
+            goTo(player, 20504, 164);
+            assertThat(QuestPlaythroughTest.walk(player, 164, 149)).isTrue();
+            player.client().send("GKK0");
+            assertThat(readUntilPrefix(player.client(), "cs")).as("a spike").contains("la moitié de votre vie");
+            goTo(player, 20504, 351);
+            assertThat(QuestPlaythroughTest.walk(player, 351, 336)).isTrue();
+            player.client().send("GKK0", "BD");
+            player.readThrough("BD");
+            assertThat(isFinished(player, 20534)).as("across the spikes").isTrue();
         }
+    }
+
+    /** Un étage gagné, sans le combattre. */
+    private static void finish(TestPlayer player, int floor) throws Exception {
+        player.command("QUEST " + floor);
+        player.command("QUESTNEXT " + floor);
+        assertThat(isFinished(player, floor)).as("floor " + floor).isTrue();
     }
 
     private static void answer(TestPlayer player, int question, int answer, int next) throws Exception {
@@ -430,13 +449,13 @@ class SeveralGameServersTest {
         QuestPlaythroughTest.assertAsked(player, next, "answer " + answer);
     }
 
-    /** EMU129-303 : le Parcheminier annonce ce qu'il donne, et le Marchand de Dofus dit ses prix. */
+    /** EMU129-385 : le Parcheminier annonce ce qu'il donne, et Olli Van Deurh vend contre des Parchotons. */
     @Test
     void spareScrollsBecomeParchotonsThenGoods() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         try (TestPlayer player = play(heroic, account("recycleur"), "Recycleur")) {
-            List<String> arrival = goTo(player, 10937, 325);
+            List<String> arrival = goTo(player, 20500, 389);
             player.command("ITEM 20600 6");
             String recycler = QuestPlaythroughTest.actorOf(20507, arrival);
             player.client().send("ER2|" + recycler);
@@ -447,17 +466,59 @@ class SeveralGameServersTest {
             assertThat(readUntilPrefix(player.client(), "EV")).isEqualTo("EVa");
             assertThat(carriedOn(heroic, player, 20600)).isZero();
 
-            talk(player, arrival, 20508, 205081);
-            player.client().send("DR205081|205700");
-            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205750;5|");
-            player.client().send("DR205750|205800");
-            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205082");
-            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
-            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(1);
-            player.client().send("DR205082|205700", "DR205750|205800");
-            readUntilPrefix(player.client(), "DQ");
-            assertThat(readUntilPrefix(player.client(), "DQ")).as("not enough").startsWith("DQ205083");
-            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
+            player.command("ITEM 20504 6");
+            String scholar = QuestPlaythroughTest.actorOf(20510, goTo(player, 20500, 389));
+            player.client().send("ER0|" + scholar);
+            assertThat(readUntilPrefix(player.client(), "ECK")).isEqualTo("ECK0|" + scholar);
+            assertThat(readUntilPrefix(player.client(), "EL")).contains(";20504;4|").endsWith(";20504;8");
+            player.client().send("EB812|2");
+            assertThat(readUntilPrefix(player.client(), "EB")).isEqualTo("EBK");
+            assertThat(carriedOn(heroic, player, 812)).isEqualTo(2);
+            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(4);
+            player.client().send("EB814|1");
+            assertThat(readUntilPrefix(player.client(), "EB")).as("not enough").isEqualTo("EBE");
+        }
+    }
+
+    /** EMU129-393 : le maître des clefs prend une relique de chaque gardien, contre des jetons. */
+    @Test
+    void theKeyMasterPaysForRelics() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("reliquaire"), "Reliquaire")) {
+            talk(player, goTo(player, 3573, 330), 20503, 205031);
+            answer(player, 205031, 205131, 205032);
+            answer(player, 205032, 205132, 205033);
+            player.command("ITEM 20802 2");
+            player.command("ITEM 20806 1");
+            talk(player, goTo(player, 3573, 330), 20503, 205032);
+            answer(player, 205032, 205132, 205034);
+            answer(player, 205034, 205134, 205035);
+            assertThat(carriedOn(heroic, player, 20802)).as("one of each is enough").isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20806)).isZero();
+            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(60);
+            assertThat(carriedOn(heroic, player, 20505)).isEqualTo(60);
+            assertThat(isFinished(player, 20504)).as("forty-four are missing").isFalse();
+        }
+    }
+
+    /** EMU129-393 : Mord juge le grimoire ; un coffre s'ouvre à qui porte assez de Tempotons, et n'en prend aucun. */
+    @Test
+    void mordJudgesTheSpellbook() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("grimoire"), "Grimoire")) {
+            talk(player, goTo(player, 20550, 374), 20504, 205041);
+            player.client().send("DR205041|205145");
+            assertThat(readUntilPrefix(player.client(), "cs")).contains("quand vous en maîtriserez 10");
+            QuestPlaythroughTest.assertAsked(player, 205043, "his verdict");
+            talk(player, goTo(player, 20551, 374), 20513, 215001);
+            leave(player, 215001, 215041);
+            player.command("ITEM 20505 2000");
+            talk(player, goTo(player, 20551, 374), 20513, 215001);
+            answer(player, 215001, 215031, 215021);
+            assertThat(carriedOn(heroic, player, 12936)).as("the cape").isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20505)).as("the tokens are kept").isEqualTo(2000);
         }
     }
 
@@ -470,17 +531,18 @@ class SeveralGameServersTest {
         int mulberry = 20520;
         String wisdom = "7c#";
         try (TestPlayer player = play(heroic, account("chouette"), "Chouette")) {
-            List<String> arrival = goTo(player, 10937, 325);
+            List<String> arrival = goTo(player, 20550, 374);
             player.command("ITEM 20504 40");
             talk(player, arrival, 20509, 205091);
             answer(player, 205091, 205191, 205092);
             assertThat(carriedOn(heroic, player, owl)).isEqualTo(1);
             answer(player, 205092, 205192, 205094);
-            player.client().send("DR205094|205711");
-            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205761;40|");
-            answer(player, 205761, 205811, 205095);
+            player.client().send("DV", "ER0|" + QuestPlaythroughTest.actorOf(20509, arrival));
+            assertThat(readUntilPrefix(player.client(), "EL")).contains(mulberry + ";;20504;4");
+            player.client().send("EB" + mulberry + "|10", "EV");
+            assertThat(readUntilPrefix(player.client(), "EB")).isEqualTo("EBK");
+            readUntilPrefix(player.client(), "EV");
             assertThat(carriedOn(heroic, player, mulberry)).isEqualTo(10);
-            player.client().send("DV");
 
             long pet = itemOn(heroic, player, owl);
             player.client().send("OM" + pet + "|8", "OM" + itemOn(heroic, player, mulberry) + "|8");
@@ -502,21 +564,20 @@ class SeveralGameServersTest {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         int bakerBehindHisCounter = 561;
-        List<Integer> maps = new ArrayList<>(List.of(6887, 12093, 10939, 6892, 9197, 11994, 6880, 12240, 10963, 12255,
-                12209, 10962, 12242, 12230, 12251, 11877, 10984, 11992, 6909, 8298, 12220, 10983, 11981, 12246, 12211,
-                12243, 6921, 12249, 12244, 11993, 12257, 12212, 12253, 10967, 10985, 12256, 10968, 12245, 12219, 11980,
-                6174, 12241, 1907, 7340, 589, 7470, 7558, 10171, 1304, 7832, 7510, 295, 7405, 3617, 5155, 174, 181, 7568,
-                2686, 1857, 314, 9453, 4222, 9513, 3106, 1213, 733, 207, 1143, 3355, 11864, 2905, 3115, 8618, 1705, 4748,
-                1504, 1200, 1654, 8765, 4895, 2032, 39, 10937, 10938, 10941, 3615));
-        heroic.getBean(ClassStatueRepository.class).findAll().values().forEach(statue -> maps.add(statue.incarnam().mapId()));
+        int firstDragonInItsCage = 20850;
+        List<Integer> maps = new ArrayList<>(List.of(
+                10295, 3573, 20500, 20550, 7573, 7558, 7510, 7405, 3617, 174, 181, 1857, 314, 4222,
+                9513, 1213, 733, 207, 11864, 2905, 3115, 4748, 8765, 4895, 2032));
+        maps.addAll(TOWER_FLOORS);
         for (int map : maps) {
             MapLayout layout = layoutOf(map);
             assertThat(heroic.getBean(NpcRepository.class).findSpawnsOn(map)).as("NPCs of " + map)
-                    .filteredOn(spawn -> spawn.templateId() != bakerBehindHisCounter).isNotEmpty()
+                    .filteredOn(spawn -> spawn.templateId() != bakerBehindHisCounter
+                            && spawn.templateId() < firstDragonInItsCage).isNotEmpty()
                     .allSatisfy(spawn -> assertThat(layout.isWalkable(spawn.position().cellId())).as(spawn.toString())
                             .isTrue());
         }
-        for (int map : List.of(10937, 10938, 10941)) {
+        for (int map : List.of(3573, 20500, 20501, 20542, 20550, 20551)) {
             assertThat(heroic.getBean(TeleporterRepository.class).findOnMap(map)).isNotEmpty().allSatisfy(exit -> {
                 assertThat(layoutOf(map).isWalkable(exit.location().cellId())).as(exit.toString()).isTrue();
                 assertThat(layoutOf(exit.destination().mapId()).isWalkable(exit.destination().cellId()))
@@ -538,20 +599,27 @@ class SeveralGameServersTest {
         int fights = 0;
         for (int map : TOWER_FLOORS) {
             int floor = npcs.findSpawnsOn(map).stream().mapToInt(NpcSpawn::templateId)
-                    .filter(npc -> npc > guardians).findFirst().orElseThrow() - guardians;
-            for (AnswerAction action : npcs.findAnswer(trials + floor).orElseThrow().actions()) {
-                if (action instanceof AnswerAction.StartFight fight) {
-                    fights++;
-                    int smallestGroup = 4;
-                    assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
-                            assertThat(places.fits(smallestGroup, fight.monsters().size())).as("floor " + floor).isTrue());
-                    List<Integer> champions = fight.monsters().stream().map(champion -> champion.monsterId())
-                            .distinct().toList();
-                    assertThat(monsters.findMonsters(champions)).as("floor " + floor).containsOnlyKeys(champions);
-                }
+                    .filter(npc -> npc > guardians && npc <= guardians + TOWER_FLOORS.size())
+                    .findFirst().orElseThrow() - guardians;
+            List<List<Integer>> sides = new ArrayList<>();
+            npcs.findAnswer(trials + floor).map(NpcAnswer::actions).orElse(List.of()).stream()
+                    .filter(AnswerAction.StartFight.class::isInstance).map(AnswerAction.StartFight.class::cast)
+                    .forEach(fight -> sides.add(fight.fight().monsters().stream()
+                            .map(champion -> champion.monsterId()).toList()));
+            monsters.findFixedGroups(map).forEach(standing -> {
+                assertThat(layoutOf(map).isWalkable(standing.position().cellId())).as("floor " + floor).isTrue();
+                sides.add(standing.members().stream().map(FixedMonsterGroup.Member::monsterId).toList());
+            });
+            for (List<Integer> champions : sides) {
+                fights++;
+                int smallestGroup = floor == 7 || floor == 14 ? 1 : 4;
+                assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
+                        assertThat(places.fits(smallestGroup, champions.size())).as("floor " + floor).isTrue());
+                List<Integer> kinds = champions.stream().distinct().toList();
+                assertThat(monsters.findMonsters(kinds)).as("floor " + floor).containsOnlyKeys(kinds);
             }
         }
-        assertThat(fights).isEqualTo(29);
+        assertThat(fights).isEqualTo(32);
     }
 
     private static MapLayout layoutOf(int map) {
@@ -562,10 +630,10 @@ class SeveralGameServersTest {
     @Test
     void theTowerIsNowhereOnTheClassicServer() throws Exception {
         try (TestPlayer player = play(classic, account("curieux"), "Curieux")) {
-            assertThat(goTo(player, 10298, 314)).filteredOn(message -> message.startsWith("GM"))
+            assertThat(goTo(player, 10295, 329)).filteredOn(message -> message.startsWith("GM"))
                     .noneMatch(message -> message.contains(";20500;"));
-            assertThat(goTo(player, 10937, 325)).filteredOn(message -> message.startsWith("GM"))
-                    .noneMatch(message -> message.contains(";-4;"));
+            assertThat(goTo(player, 3573, 330)).filteredOn(message -> message.startsWith("GM"))
+                    .noneMatch(message -> message.contains(";20503;"));
             player.client().send("BAITEM 20506", "BD");
             assertThat(player.readThrough("BD")).noneMatch(message -> message.startsWith("OAK"));
         }

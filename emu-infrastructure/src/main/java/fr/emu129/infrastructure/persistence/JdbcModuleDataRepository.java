@@ -42,4 +42,22 @@ public final class JdbcModuleDataRepository implements ModuleDataRepository {
         jdbc.sql("DELETE FROM module_data WHERE character_id = ? AND module = ? AND name = ?")
                 .params(owner.value(), module, name).update();
     }
+
+    @Override
+    public Map<String, String> findShared(String module) {
+        Map<String, String> found = new HashMap<>();
+        jdbc.sql("SELECT name, value FROM module_shared_data WHERE module = ?").params(module)
+                .query(row -> {
+                    found.put(row.getString("name"), row.getString("value"));
+                });
+        return Map.copyOf(found);
+    }
+
+    @Override
+    public void saveShared(String module, String name, String value) {
+        jdbc.sql("""
+                        INSERT INTO module_shared_data (module, name, value) VALUES (?, ?, ?)
+                        ON CONFLICT (module, name) DO UPDATE SET value = excluded.value""")
+                .params(module, name, value).update();
+    }
 }

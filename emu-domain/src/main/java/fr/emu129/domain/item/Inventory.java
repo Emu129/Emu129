@@ -269,7 +269,8 @@ public final class Inventory {
     /** Ce que regardent les conditions, avec les bonus des seuls objets portés retenus. */
     private ConditionSubject subject(Wearer wearer, Predicate<Item> keptEquipment) {
         Stats equipment = statsOf(items.stream().filter(Item::isEquipped).filter(keptEquipment).toList());
-        Set<Integer> owned = items.stream().map(item -> item.template().id()).collect(Collectors.toSet());
+        Map<Integer, Integer> owned = items.stream()
+                .collect(Collectors.toMap(item -> item.template().id(), Item::quantity, Integer::sum));
         return wearer.with(equipment, owned, SoulStone.soulsCarried(items),
                 SoulVessel.fullAmong(items));
     }

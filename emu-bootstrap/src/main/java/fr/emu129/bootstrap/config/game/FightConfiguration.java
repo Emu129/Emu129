@@ -66,6 +66,7 @@ class FightConfiguration {
                 randoms.forUser(FightService.class), mounts::shareFightExperience, rules.fights());
         service.captureMountsWith(mounts::capture);
         service.scriptMonstersWith(extensionMonsters::scriptOf);
+        service.arrangeWith(extensionMonsters::fightOf);
         service.embodyWith(incarnations::bodyOf);
         service.absorbExperienceWith(incarnations::absorb);
         service.captureSoulsWith(souls);

@@ -226,6 +226,19 @@ class FightServiceTest {
     }
 
     @Test
+    void championsStayOnTheMapWhileTheirFightIsPlayed() {
+        monsters.saveMonsters(List.of(LARVA));
+        ArrangedFight trial = new ArrangedFight(List.of(new SummonedMonster(31, 1)));
+        fights.arrangeWith((map, attacked) -> attacked.equals(group) ? Optional.of(trial) : Optional.empty());
+
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
+        assertThat(received(witnessConnection, MapNotification.InhabitantRemoved.class)).isEmpty();
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
+    }
+
+    @Test
     void aMonsterCalledByAnNpcIsNeverPutOnTheMap() {
         monsters.saveMonsters(List.of(LARVA));
 

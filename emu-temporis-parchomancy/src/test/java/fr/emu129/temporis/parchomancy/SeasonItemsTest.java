@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.fight.AddedMap;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
@@ -92,6 +93,11 @@ class SeasonItemsTest {
         items.drop(new PluginMonsters() {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void place(MapPosition position, ArrangedFight fight) {
                 throw new UnsupportedOperationException();
             }
 

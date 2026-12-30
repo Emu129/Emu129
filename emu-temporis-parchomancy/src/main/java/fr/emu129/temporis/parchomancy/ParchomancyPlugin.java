@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.character.PlayerEnteredGame;
+import fr.emu129.domain.scene.PlayerEnteredMap;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.temporis.common.SeasonChannel;
@@ -64,6 +65,9 @@ public final class ParchomancyPlugin implements GamePlugin {
                 player -> scrolls.known(context.spells().spellbookOf(player)),
                 player -> context.spells().spellbookOf(player).find(SpellScrolls.HIDDEN_SPELL).isPresent());
         tower.drop(context.monsters(), context.settings(), context.players(), doors);
+
+        context.events().subscribe(PlayerEnteredMap.class,
+                event -> tower.entered(context.players(), event.character().id(), event.map().id()));
 
         SeasonRules.install(context);
         context.spells().limitFightsToBar(SpellDecks.CELLS);

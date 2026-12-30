@@ -24,7 +24,7 @@ import fr.emu129.temporis.common.SeasonTable;
 
 /** L'épreuve d'un étage de la Tour des défis : ce qu'il faut réussir pour qu'il soit vaincu. */
 sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, FloorTrial.Collection, FloorTrial.Riddles,
-        FloorCrossing {
+        FloorWalk {
 
     /** Première des dix places d'objectif de l'étage, que sa quête demande de remplir. */
     List<QuestObjective> objectives(int firstObjective);
@@ -91,6 +91,9 @@ sealed interface FloorTrial permits FloorTrial.Fight, FloorTrial.Offering, Floor
     static FloorTrial of(Map<String, String> row) {
         if (row.get("kind").equals("crossing")) {
             return FloorCrossing.of(row.get("floor"));
+        }
+        if (row.get("kind").equals("spelling")) {
+            return FloorSpelling.of(row.get("floor"));
         }
         if (row.get("kind").equals("collection")) {
             int[] wanted = TowerFloor.pairs(row.get("offering")).findFirst().orElseThrow();

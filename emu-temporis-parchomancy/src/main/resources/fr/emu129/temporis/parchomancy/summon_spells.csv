@@ -20,3 +20,5 @@ id;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;boostable;failure;sig
 20441;0;Dissimulation Troollesque;;;;;;;;;
 20442;1;Lancer de Marteau;4;1;40;0;3;;no;;
 20443;1;Tu l'as dit;1;1;40;0;1;;no;;no
+20444;0;UnDeuxTrois Soleil;;;;;;;;;
+20445;0;Soleil;;;;;;;;;

@@ -1,9 +1,11 @@
 # Les souvenirs des héros : le combat de ces étages se joue ailleurs, dans le rôle de l'un d'eux, les autres à ses côtés.
 # Au 14, on ne quitte pas la salle, mais on devient un chafer. Cartes, rôles, compagnons et cases : vidéos (EMU129-388 et 389).
+# Au 21, le rôle du joueur n'est pas sûr dans la vidéo : Lazarus, d'après sa vie. Ses cases sont choisies.
 # role et allies : monstre:grade, voir tower_bosses.csv. challengers et defenders : cases de départ ; vides pour celles de la carte.
 floor;map;cell;role;allies;challengers;defenders
 1;10277;297;20481:1;20482:1,20483:1,20484:1;;
 11;3615;299;20493:1;20481:1,20482:1,20484:1;187,215,243,271,299,327,355,383;53,81,109,137,165,193,221,249
 14;20514;197;20491:1;;197;281
 16;20552;192;20492:1;;177,190,191,192,205,206,220;70
+21;9881;361;20499:1;20482:1,20483:1,20484:1;360,361,362,376,377,378,392,393;226,227,242,243,257,258
 26;12154;285;20484:1;20481:1,20482:1,20483:1;;

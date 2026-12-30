@@ -117,8 +117,8 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
                 trial.counted(number, doors)));
         world.addQuestion(new NpcQuestion(DEFEATED + number, List.of(), List.of(BACK_TO_THE_HALL)));
         trial.install(world, steps, doors);
-        if (trial instanceof FloorCrossing crossing) {
-            world.watchSteps(room().mapId(), crossing.watch(steps, room(), players));
+        if (trial instanceof FloorWalk walk) {
+            world.watchSteps(room().mapId(), walk.watch(steps, room(), players));
         }
         key.ifPresent(hidden -> hidden.install(world, doors));
         chest.ifPresent(found -> found.install(world, id()));

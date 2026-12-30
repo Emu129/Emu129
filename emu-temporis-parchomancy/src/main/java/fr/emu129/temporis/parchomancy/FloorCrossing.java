@@ -10,11 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginPlayers;
-import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
 /**
@@ -24,7 +22,7 @@ import fr.emu129.temporis.common.SeasonTable;
  * @param total  somme exacte à faire en marchant sur les dalles chiffrées ; 0 s'il suffit de passer
  * @param digits chiffre de chaque dalle
  */
-record FloorCrossing(Set<Integer> spikes, int total, Map<Integer, Integer> digits) implements FloorTrial {
+record FloorCrossing(Set<Integer> spikes, int total, Map<Integer, Integer> digits) implements FloorWalk {
 
     /**
      * Ce qu'un pas sur les pics prend de vie, en pour cent : inventé, la vidéo n'en montre pas. Un chemin les évite tous.
@@ -60,8 +58,8 @@ record FloorCrossing(Set<Integer> spikes, int total, Map<Integer, Integer> digit
         return tiles;
     }
 
-    /** Suit les joueurs dans la salle. Celui qui l'a déjà traversée ne craint plus rien. */
-    StepWatcher watch(Steps steps, TowerRoom room, PluginPlayers players) {
+    @Override
+    public StepWatcher watch(Steps steps, TowerRoom room, PluginPlayers players) {
         Map<CharacterId, Integer> counts = new ConcurrentHashMap<>();
         return (player, cells) -> {
             if (players.finishedQuests(player).contains(steps.quest())) {
@@ -119,32 +117,7 @@ record FloorCrossing(Set<Integer> spikes, int total, Map<Integer, Integer> digit
     }
 
     @Override
-    public List<QuestObjective> objectives(int firstObjective) {
-        return List.of(FloorTrial.freeText(firstObjective));
-    }
-
-    @Override
-    public void install(PluginWorld world, Steps steps, TowerDoors doors) {
-        // Rien à accepter : l'épreuve commence au premier pas.
-    }
-
-    @Override
-    public List<Integer> choices(Steps steps, TowerDoors doors) {
-        return List.of(steps.leave());
-    }
-
-    @Override
-    public String acceptance() {
-        return "";
-    }
-
-    @Override
     public String task() {
         return "Traverser la salle, jusqu'à l'escalier qui descend.";
-    }
-
-    @Override
-    public String dialogTexts(int floor) {
-        return "";
     }
 }

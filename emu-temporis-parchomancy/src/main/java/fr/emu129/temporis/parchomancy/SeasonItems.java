@@ -25,6 +25,8 @@ final class SeasonItems {
 
     /** Ce que rapporte chaque étage fini. */
     static final int TEMPOTON = 20505;
+    /** Les gains de la tour se comptent par milliers : un seul pod chacun, et plus personne ne marche. */
+    private static final int WEIGHT = 0;
     private static final int KEY_TYPE = 84;
     private static final int DOFUS_TYPE = 23;
     private static final int KEY_GFX = 226;
@@ -87,7 +89,7 @@ final class SeasonItems {
 
     void install(PluginWorld world) {
         looks.forEach(look -> world.addItem(new ItemTemplate(look.id(), look.name(), look.type(),
-                look.superType(), 1, 1, 0, look.effects()),
+                look.superType(), 1, WEIGHT, 0, look.effects()),
                 look.uses()));
     }
 
@@ -95,8 +97,8 @@ final class SeasonItems {
     String texts() {
         return looks.stream().filter(look -> !look.description().isEmpty())
                 .map(look -> ("I.u[%d] = {n: \"%s\", t: %d, d: \"%s\", ep: 0, g: %d, l: 1, wd: true, "
-                + "fm: true, w: 1%s, p: 0};%n")
-                .formatted(look.id(), look.name(), look.type(), look.description(), look.gfx(),
+                + "fm: true, w: %d%s, p: 0};%n")
+                .formatted(look.id(), look.name(), look.type(), look.description(), look.gfx(), WEIGHT,
                         look.usable() ? ", u: true" : "")).collect(Collectors.joining());
     }
 

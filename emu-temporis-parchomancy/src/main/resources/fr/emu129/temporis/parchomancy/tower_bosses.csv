@@ -12,6 +12,9 @@
 # L'étage de chaque monstre est supposé, d'après le nom de l'étage : une saison par défi, trois gardiens de même niveau chacune.
 # Vus dans les vidéos (EMU129-388) : les niveaux de Bull Angry et de ses Kignons, la vie, les PA et les PM de Silouate, donnés
 # aussi à Ulgrude et à Rosal, les PA et les PM de Momie Nova.
+# Étages 18 et 21 (EMU129-390) : noms et niveaux vus dans les vidéos ; dessins et résistances des langs officiels, race
+# « Archimonstre » ; PA, PM et sorts du monstre dont chacun est l'archimonstre, vie doublée. La Momie Nova du 21 est celle du jeu,
+# avec UnDeuxTrois Soleil en plus.
 # Symmetron (EMU129-387) : niveau, vie, PA, PM et résistances relevés dans la vidéo. Il ne se bat pas : voir Symmetron.java, qui
 # dresse aussi ses barrières.
 id;name;gfx;colors;level;life;ap;mp;initiative;characteristic;resistances;experience;drops;spells
@@ -62,3 +65,10 @@ id;name;gfx;colors;level;life;ap;mp;initiative;characteristic;resistances;experi
 20478;Barrière;9343;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
 20479;Barrière;9340;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
 20480;Barrière;9341;;100;99999;0;0;0;0;100:100:100:100:100:999:999;0;;
+20440;Fanlagoel le Comique;1288;;230;12000;12;5;1100;250;30:50:20:80:1:60:60;0;;549:1,550:1,579:1
+20441;Faufoll la Joyeuse;1447;;120;4800;8;2;1020;260;48:28:4:38:4:79:150;0;;368:5,779:5,780:5,781:5
+20442;Fantoch le Pantin;1194;;73;980;8;3;1030;260;68:68:68:68:68:67:77;0;;24:5,34:5,37:5,38:5
+20443;Fandanleuil le Précis;1193;;73;1500;7;3;930;270;10:100:10:100:10:57:67;0;;4:5,152:5,156:5,288:5
+20444;Fantrask le Rêveur;1195;;73;1100;8;3;500;240;28:10:100:10:100:69:76;0;;4:5,165:5,179:5,460:5
+20454;Momie Nova;1199;;125;18000;9;3;1;80;65:25:25:35:10:90:175;0;;48:1,227:1,288:1,446:1,20444:1
+20499;Lazarus;9301;;150;5000;14;6;600;350;;0;;141:6,143:6,159:5

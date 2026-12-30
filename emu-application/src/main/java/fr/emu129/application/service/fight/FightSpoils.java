@@ -41,6 +41,7 @@ import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.LivingChest;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.SoulStone;
@@ -182,7 +183,7 @@ final class FightSpoils {
      * Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. Celui qui a
      * verrouillé son expérience n'en gagne pas.
      *
-     * @return ce que la fenêtre de fin de combat montre à chacun
+     * @return ce que la fenêtre de fin de combat montre à chacun, coffres animés compris
      */
     Map<Long, FightRewards.Reward> share(RunningFight running) {
         Fight fight = running.fight();
@@ -192,13 +193,18 @@ final class FightSpoils {
                 .toList();
         Remains remains = remainsOf(running);
         Map<Integer, Integer> defeatedSpecies = remains.species();
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, remains.defeated(), remains.loot(),
-                rates, bonusOf(running),
+        List<LivingChest> chests = LivingChest.of(fight, winners);
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, chests, remains.defeated(),
+                remains.loot(), rates, bonusOf(running),
                 (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop),
                 winner -> zoneBonus.percentFor(new CharacterId(winner.id())), random);
         FightSteps.attempt("mount capture", () -> hunt(fight, winners, defeatedSpecies.keySet(), rewards));
         Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
-        rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
+        chests.forEach(chest -> FightSteps.attempt("loot of chest " + chest.id(),
+                () -> give(new CharacterId(chest.ownerId()), rewards.get(chest.id()))));
+        winners.forEach(winner -> FightSteps.attempt("reward of fighter " + winner.id(), () -> {
+            long fighterId = winner.id();
+            FightRewards.Reward reward = rewards.get(fighterId);
             CharacterId id = new CharacterId(fighterId);
             int level = progressions.find(id).map(character -> character.level().value()).orElse(1);
             FightRewards.Reward afterGuild = reward.sharedWithGuild(
@@ -209,10 +215,7 @@ final class FightSpoils {
                 progressions.gainExperience(id, shared.experience());
             }
             shown.put(fighterId, progressions.isExperienceLocked(id) ? shared.withoutExperience() : shared);
-            if (reward.kamas() > 0) {
-                gifts.giveKamas(id, reward.kamas());
-            }
-            reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
+            give(id, reward);
         }));
         List<SoulStone.Soul> souls = remains.defeated().stream()
                 .map(defeated -> new SoulStone.Soul(defeated.monsterId(), defeated.level())).toList();
@@ -232,6 +235,14 @@ final class FightSpoils {
                     running.trials().map(FightChallenges::succeeded).orElse(Set.of()), wornBy(id)));
         }));
         return Map.copyOf(shown);
+    }
+
+    /** Les kamas et les objets d'un gain entrent dans le sac de ce joueur. */
+    private void give(CharacterId id, FightRewards.Reward reward) {
+        if (reward.kamas() > 0) {
+            gifts.giveKamas(id, reward.kamas());
+        }
+        reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
     }
 
     /** Règle les contrats de traque de cette agression : même parti, un vaincu reste vaincu. */
@@ -340,7 +351,6 @@ final class FightSpoils {
                     sheet.character().progress().experience(), sheet.experienceCeiling(),
                     progressions.isExperienceLocked(character.id()), reward, honour);
         }
-        return new FightNotification.FightResult(fighter, winner, 0, 0, 0, false, FightRewards.Reward.NONE,
-                honour);
+        return new FightNotification.FightResult(fighter, winner, 0, 0, 0, false, reward, honour);
     }
 }

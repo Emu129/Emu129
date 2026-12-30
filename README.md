@@ -307,6 +307,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ont les PA de lancer, leur arme et leurs invocations) : Mains propres demande des dégâts indirects, Le temps qui court
   un retrait de PA, Incurable un soin… Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
+  Le Coffre animé de l'Enutrof, s'il est encore debout à la victoire, a sa ligne parmi les gagnants et prend sa part des
+  kamas et des objets pour son maître (`LivingChest`) : 100 de prospection, plus le niveau du maître, plus le sort
+  Prospection qu'il se lance. Il ne change rien à l'expérience.
 - Archimonstres : les 286 archimonstres ne sortent plus comme des monstres ordinaires. Un groupe qui apparaît hors
   donjon a 2 % de chances d'en compter un, à la place d'un de ses congénères et au même niveau (tables
   `archmonster_bases` et `archmonster_barred_maps`, `Archmonsters`). Chacun n'a qu'un exemplaire par sous-zone, et n'y
@@ -1096,7 +1099,9 @@ emu:
 En variables d'environnement, avec le serveur en deuxième position : `EMU_SERVERS_1_RULES_PLUGINS_ENABLED_0=parchomancy`,
 `EMU_SERVERS_1_RULES_FIGHTS_DROPRATE=3`…
 
-La saison fixe elle-même le reste : quatre joueurs au plus contre des monstres, caractéristiques sans paliers.
+La saison fixe elle-même le reste : quatre joueurs au plus contre des monstres, caractéristiques sans paliers. Du Duty Free, elle
+ne garde que la salle de `!shop` et ses vendeurs de cosmétiques, que `emu.duty-free.enabled` soit vrai ou faux
+(`CosmeticsShop`, dans `emu-temporis-common`).
 
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.

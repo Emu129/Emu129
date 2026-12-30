@@ -136,8 +136,10 @@ class ChallengeTowerTest {
         actions(AnswerAction.StartQuest.class).forEach(start -> assertThat(world.quests).containsKey(start.questId()));
         actions(AnswerAction.GiveItem.class).filter(gift -> !GAME_DOFUS.contains(gift.templateId()))
                 .forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
-        assertThat(world.quests.values()).allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
-                .allMatch(item -> GAME_LOOT.contains(item.templateId()) || world.items.containsKey(item.templateId())));
+        assertThat(world.quests.values()).filteredOn(quest -> quest.id() != RelicTrade.QUEST)
+                .allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
+                        .allMatch(item -> GAME_LOOT.contains(item.templateId())
+                                || world.items.containsKey(item.templateId())));
     }
 
     @Test
@@ -157,8 +159,8 @@ class ChallengeTowerTest {
     void theSeasonWindowKnowsEveryFloor() {
         assertThat(tower.texts("lang").lines()).hasSize(LAST_FLOOR).allSatisfy(line ->
                 assertThat(line).matches("TR2_FLOOR_\\d+ = \"[^|\"]+\\|\\d+\\|\\d+\\|[^|\"]+\";"))
-                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|2333|9090|Celle de l'étage 2 a suivi des marins assoiffés "
-                        + "jusqu'à la taverne de Sufokia.\";");
+                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|2333|9090|Toutes les histoires d'aventuriers commencent au même "
+                        + "endroit : une taverne. Celle d'Astrub en a entendu de belles. Au plus rapide !\";");
     }
 
     @Test
@@ -244,6 +246,31 @@ class ChallengeTowerTest {
             @Override
             public int carried(CharacterId character, int itemTemplateId) {
                 return itemTemplateId == carriedItem ? 1 : 0;
+            }
+
+            @Override
+            public int level(CharacterId character) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public int jobLevels(CharacterId character) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean meets(CharacterId character, ItemConditions conditions) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void give(CharacterId character, int itemTemplateId, int quantity) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void take(CharacterId character, int itemTemplateId, int quantity) {
+                throw new UnsupportedOperationException();
             }
 
             @Override
@@ -361,13 +388,16 @@ class ChallengeTowerTest {
             }
         }
         assertThat(world.quests).doesNotContainKey(20531 + LAST_FLOOR);
-        assertThat(tower.texts("dialog")).contains("Celle de l'étage 2 ")
+        assertThat(tower.texts("dialog")).contains("Toutes les histoires d'aventuriers")
                 .contains("mais je vous ai à l'oeil.");
     }
 
     @Test
     void aHiddenKeyWaitsForWhoeverDefeatedTheFloorBefore() {
-        for (int floor = 2; floor <= LAST_FLOOR; floor++) {
+        List<HiddenKey> keys = TowerFloor.readAll().stream().flatMap(floor -> floor.key().stream()).toList();
+        assertThat(keys).extracting(HiddenKey::floor).hasSize(LAST_FLOOR - 1);
+        for (int floor : keys.stream().filter(key -> key.hideout() instanceof HiddenKey.Hideout.Chest)
+                .map(HiddenKey::floor).toList()) {
             NpcQuestion chest = world.questions.get(206000 + floor).get();
             ItemConditions deserved = ItemConditions.parse("Qf=%d&PO!%d"
                     .formatted(20529 + floor, 20530 + floor));
@@ -376,7 +406,47 @@ class ChallengeTowerTest {
             assertThat(world.answers.get(206300 + floor).actions())
                     .contains(new AnswerAction.GiveItem(20530 + floor, 1));
         }
-        assertThat(world.npcs).containsKey(20702).doesNotContainKey(20701);
+        assertThat(world.npcs).containsKey(20702).doesNotContainKeys(20701, 20703);
+    }
+
+    @Test
+    void theMonstersKeepSomeKeysForWhoeverFinishedTheFloorBefore() {
+        CharacterId hunter = new CharacterId(1);
+        List<DropCondition> judges = new ArrayList<>();
+        for (int finished : List.of(20531, 20532)) {
+            for (TowerDoors state : List.of(opened(1, 2), opened(1, 2, 3))) {
+                Map<Integer, List<MonsterLoot.Drop>> drops = new HashMap<>();
+                tower.drop(recorded(drops), new PluginSettings(Map.of("key-drop", "25")), player(Set.of(finished), 0), state);
+                assertThat(drops.get(159)).singleElement().satisfies(drop -> {
+                    assertThat(drop.itemTemplateId()).isEqualTo(20533);
+                    assertThat(drop.percent()).isEqualTo(25);
+                    judges.add(drop.condition());
+                });
+            }
+        }
+        assertThat(judges).extracting(judge -> ((DropCondition.Deserved) judge).judge().test(hunter))
+                .containsExactly(false, false, true, false);
+    }
+
+    @Test
+    void mordGivesTheLastKeyBackToWhoeverAsks() {
+        NpcQuestion mord = world.questions.get(205041).get();
+        assertThat(mord.answers()).contains(206342);
+        assertThat(mord.conditionsOf(206342).expression()).isEqualTo("Qf=20571&PO!20572");
+        RecordedWorld over = new RecordedWorld();
+        tower.install(over, PluginSettings.EMPTY, NOBODY, opened(42), player -> 0);
+        assertThat(over.questions.get(205041).get().answers()).doesNotContain(206342);
+    }
+
+    @Test
+    void everythingTheTowerPaysOpensTheFourChests() {
+        int tokens = steps().flatMap(step -> step.reward().items().stream())
+                .filter(item -> item.templateId() == SeasonItems.TEMPOTON).mapToInt(QuestReward.Item::quantity).sum()
+                + RelicTrade.read().relics().stream().mapToInt(RelicTrade.Relic::tokens).sum();
+        assertThat(PortalChest.readAll()).extracting(PortalChest::tokens).containsExactly(2000, 4000, 6000, 8000)
+                .allMatch(needed -> needed <= tokens);
+        assertThat(world.questions.get(215002).get().conditionsOf(215032).expression()).isEqualTo("PO=20505,4000");
+        assertThat(rewardsOf(world.quests.get(20701))).containsExactly(new QuestReward.Item(20529, 1));
     }
 
     @Test
@@ -559,14 +629,16 @@ class ChallengeTowerTest {
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
-        assertThat(cheap.tokenSales.get(MERCHANT)).contains(new NpcTokenSale(20521, PARCHOTON, 12));
+        assertThat(cheap.tokenSales.get(MERCHANT)).contains(new NpcTokenSale(20521, PARCHOTON, 12,
+                ItemConditions.parse("Qf=20550")));
     }
 
     /** Ce que les vidéos montrent aux étals de Cléo Melette et d'Olli Van Deurh. */
     @Test
     void theMerchantsSellForParchotons() {
         assertThat(world.tokenSales.get(MERCHANT)).extracting(NpcTokenSale::itemTemplateId, NpcTokenSale::price)
-                .containsExactly(tuple(20521, 300), tuple(20522, 400), tuple(20523, 400), tuple(20524, 800))
+                .containsExactly(tuple(20521, 300), tuple(20522, 400), tuple(20523, 400), tuple(20524, 800), tuple(20573, 800),
+                        tuple(20574, 800), tuple(20575, 1000))
                 .allSatisfy(sale -> assertThat(world.items.get((Integer) sale.toList().getFirst()).effects())
                         .as("bound").contains(new ItemEffect(3040, 0, 0, "")));
         assertThat(world.tokenSales.get(20510)).extracting(NpcTokenSale::price).hasSize(12).containsOnly(4, 8);
@@ -574,10 +646,8 @@ class ChallengeTowerTest {
                 .containsPattern("N\\.d\\[" + npc + "] = \\{n: \"[^\"]+\", a: \\[1, 3]}"));
     }
 
-    @Test
-    void eachBossKeepsItsDofus() {
-        Map<Integer, List<MonsterLoot.Drop>> drops = new HashMap<>();
-        TowerBosses.drop(new PluginMonsters() {
+    private static PluginMonsters recorded(Map<Integer, List<MonsterLoot.Drop>> drops) {
+        return new PluginMonsters() {
             @Override
             public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
                 throw new AssertionError("unexpected " + monster);
@@ -600,9 +670,15 @@ class ChallengeTowerTest {
 
             @Override
             public void addDropToAll(MonsterLoot.Drop drop) {
-                throw new AssertionError("unexpected " + drop);
+                assertThat(drop.itemTemplateId()).as("the biscuit").isEqualTo(20513);
             }
-        }, new PluginSettings(Map.of("tower-dofus-drop", "40")));
+        };
+    }
+
+    @Test
+    void eachBossKeepsItsDofus() {
+        Map<Integer, List<MonsterLoot.Drop>> drops = new HashMap<>();
+        TowerBosses.drop(recorded(drops), new PluginSettings(Map.of("tower-dofus-drop", "40")));
 
         assertThat(drops.get(20451)).extracting(MonsterLoot.Drop::itemTemplateId).containsExactly(20508, 20510);
         assertThat(drops.values()).flatExtracting(found -> found).hasSize(9).allSatisfy(drop -> {

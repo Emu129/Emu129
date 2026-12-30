@@ -1,5 +1,5 @@
 # Objets de la saison. game_item : l'objet que le jeu a déjà, qui garde son nom et son dessin ; vide pour un nouvel objet.
-# Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les noms sont retrouvés, sauf ceux des pâtées,
+# Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les reliques (20800 et suivants) viennent de relics.csv. Les noms sont retrouvés, sauf ceux des pâtées,
 # hors la Pâtée Mûre.
 # effects : bonus retrouvés dans les guides. invented dit ce qui reste inventé.
 # kind purse : l'ouvrir donne effects, objet:quantité.
@@ -34,10 +34,13 @@ id;name;kind;game_item;effects;origin;invented
 20522;Dofus Pourpre Pur;dofus;;damage_percent:50,bound;cleo_melette;effects
 20523;Dofus Turquoise Pur;dofus;;critical_hits:20,bound;cleo_melette;effects
 20524;Dofus Ocre Pur;dofus;;action_points:1,bound;cleo_melette;effects
-20525;Relique de créature remarquable;relic;;;monster;name
+20573;Dofus Ivoire Pur;dofus;;range:2,bound;cleo_melette;
+20574;Dofus Ébène Pur;dofus;;damage:15,bound;cleo_melette;
+20575;Dofus Vulbis Pur;dofus;;movement_points:1,bound;cleo_melette;effects
+20529;Bon pour une Parchouette;voucher;;;portal_chest;name
 20526;Petite bourse de parchotons;purse;;20504:10;floor_chest;name,effects
 20527;Moyenne bourse de parchotons;purse;;20504:25;floor_chest;effects
 20528;Grande bourse de parchotons;purse;;20504:50;floor_chest;name,effects
-12936;Cape vestige de Parchomancia;living;;;mord_chest;
-12937;Coiffe vestige de Parchomancia;living;;;mord_chest;chest
-12935;Bouclier vestige de Parchomancia;living;;;mord_chest;chest
+12936;Cape vestige de Parchomancia;living;;;portal_chest;
+12937;Coiffe vestige de Parchomancia;living;;;portal_chest;
+12935;Bouclier vestige de Parchomancia;living;;;portal_chest;

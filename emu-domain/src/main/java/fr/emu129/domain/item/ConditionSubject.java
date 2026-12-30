@@ -3,6 +3,7 @@ package fr.emu129.domain.item;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.AllegianceView;
@@ -13,7 +14,7 @@ import fr.emu129.domain.character.Stats;
  *
  * @param baseStats        caractéristiques de base (sans équipement)
  * @param totalStats       caractéristiques avec l'équipement retenu
- * @param ownedTemplateIds modèles des objets possédés, portés ou dans le sac
+ * @param ownedItems       modèles des objets possédés, portés ou dans le sac
  * @param ongoingQuestIds  quêtes en cours (commencées, pas terminées)
  * @param fulfilledObjectiveIds objectifs déjà remplis de l'étape en cours de ces quêtes
  * @param finishedQuestIds quêtes terminées
@@ -24,7 +25,7 @@ import fr.emu129.domain.character.Stats;
  * @param civilStatus      ses métiers, son mariage et son rang
  */
 public record ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
-                               Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
+                               Stats totalStats, Map<Integer, Integer> ownedItems, Set<Integer> ongoingQuestIds,
                                Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
                                Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls, Set<Integer> fullVesselIds,
                                AllegianceView allegiance, CivilStatus civilStatus) {
@@ -35,7 +36,7 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
                             Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
                             Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls,
                             AllegianceView allegiance) {
-        this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, ongoingQuestIds,
+        this(level, breedId, genderId, kamas, name, baseStats, totalStats, oneOfEach(ownedTemplateIds), ongoingQuestIds,
                 fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, carriedSouls, Set.of(), allegiance, CivilStatus.NONE);
     }
 
@@ -58,12 +59,16 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
         Objects.requireNonNull(totalStats, "totalStats");
         Objects.requireNonNull(allegiance, "allegiance");
         Objects.requireNonNull(civilStatus, "civilStatus");
-        ownedTemplateIds = Set.copyOf(ownedTemplateIds);
+        ownedItems = Map.copyOf(ownedItems);
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
         fulfilledObjectiveIds = Set.copyOf(fulfilledObjectiveIds);
         finishedQuestIds = Set.copyOf(finishedQuestIds);
         knownSpellIds = Set.copyOf(knownSpellIds);
         carriedSouls = Map.copyOf(carriedSouls);
         fullVesselIds = Set.copyOf(fullVesselIds);
+    }
+
+    private static Map<Integer, Integer> oneOfEach(Set<Integer> templateIds) {
+        return templateIds.stream().collect(Collectors.toMap(id -> id, id -> 1));
     }
 }

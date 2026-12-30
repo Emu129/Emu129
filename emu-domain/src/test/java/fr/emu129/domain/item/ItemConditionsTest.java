@@ -34,6 +34,18 @@ class ItemConditionsTest {
     }
 
     @Test
+    void severalCopiesOfAnItemMayBeNeeded() {
+        Stats none = Stats.of(Map.of());
+        ConditionSubject rich = new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Map.of(20505, 2000), Set.of(),
+                Set.of(), Set.of(), Set.of(), Map.of(), Set.of(), AllegianceView.of(Allegiance.NEUTRAL), CivilStatus.NONE);
+
+        assertThat(ItemConditions.parse("PO=20505,2000").isMetBy(rich)).isTrue();
+        assertThat(ItemConditions.parse("PO=20505,2001").isMetBy(rich)).isFalse();
+        assertThat(ItemConditions.parse("PO!20505,2001").isMetBy(rich)).isTrue();
+        assertThat(ItemConditions.parse("PO=20505").isMetBy(rich)).isTrue();
+    }
+
+    @Test
     void uppercaseCharacteristicsCountTheEquipmentAndLowercaseOnlyTheBase() {
         ItemConditions total = ItemConditions.parse("CS>30");
         ItemConditions base = ItemConditions.parse("Cs<25");
@@ -200,7 +212,7 @@ class ItemConditionsTest {
 
     private static ConditionSubject citizen(CivilStatus status) {
         Stats none = Stats.of(Map.of());
-        return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), Set.of(),
+        return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Map.of(), Set.of(), Set.of(),
                 Set.of(), Set.of(), Map.of(), Set.of(), AllegianceView.of(Allegiance.NEUTRAL), status);
     }
 

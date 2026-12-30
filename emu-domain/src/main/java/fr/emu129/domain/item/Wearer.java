@@ -85,14 +85,14 @@ public record Wearer(Level level, int breedId, int genderId, long kamas, String 
      * Tel que les conditions le regardent.
      *
      * @param equipment        bonus de l'équipement
-     * @param ownedTemplateIds objets portés ou dans le sac
+     * @param ownedItems       objets portés ou dans le sac, et combien de chacun
      * @param souls            nombre d'âmes de chaque espèce dans ses pierres
      * @param fullVessels      fragments de Dofus pleins d'âmes
      */
-    public ConditionSubject with(Stats equipment, Set<Integer> ownedTemplateIds, Map<Integer, Integer> souls,
+    public ConditionSubject with(Stats equipment, Map<Integer, Integer> ownedItems, Map<Integer, Integer> souls,
                                  Set<Integer> fullVessels) {
         return new ConditionSubject(level.value(), breedId, genderId, kamas, name, baseStats,
-                baseStats.plus(equipment), ownedTemplateIds, ongoingQuestIds, fulfilledObjectiveIds,
+                baseStats.plus(equipment), ownedItems, ongoingQuestIds, fulfilledObjectiveIds,
                 finishedQuestIds, knownSpellIds, souls, fullVessels, allegiance, civilStatus);
     }
 }

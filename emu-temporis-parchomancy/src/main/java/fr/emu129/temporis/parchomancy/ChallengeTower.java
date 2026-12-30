@@ -1,8 +1,10 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -45,7 +47,9 @@ final class ChallengeTower {
     private final SeasonItems items;
     private final LostPages pages = new LostPages(SpellScrolls.read());
     private final ParchotonTrades trades = new ParchotonTrades(SpellScrolls.read());
-    private final SpellMastery mastery = SpellMastery.read();
+    private final RelicTrade relics = RelicTrade.read();
+    private final List<TieredQuest> quests = TieredQuest.readAll();
+    private final List<PortalChest> portalChests = PortalChest.readAll();
     private final List<Map<String, String>> npcs = SeasonTable.read(ChallengeTower.class, "tower_npcs.csv");
     private final List<Map<String, String>> dialogs = SeasonTable.read(ChallengeTower.class, "tower_dialogs.csv");
 
@@ -59,9 +63,10 @@ final class ChallengeTower {
     }
 
     /** Les objets de la saison que les monstres laissent, en plus des pages. */
-    void drop(PluginMonsters monsters, PluginSettings settings) {
+    void drop(PluginMonsters monsters, PluginSettings settings, PluginPlayers players, TowerDoors doors) {
         items.drop(monsters, settings);
-        RelicTrade.drop(monsters, settings);
+        relics.drop(monsters, settings, players);
+        floors.forEach(floor -> floor.key().ifPresent(key -> key.drop(monsters, settings, players, doors)));
     }
 
     void install(PluginWorld world, PluginSettings settings, PluginPlayers players, TowerDoors doors,
@@ -78,21 +83,31 @@ final class ChallengeTower {
             world.placeNpc(new NpcSpawn(number(row, "id"), new MapPosition(number(row, "map"), number(row, "cell")),
                     Orientation.fromId(number(row, "orientation")).orElseThrow()));
         });
+        Map<String, AnswerAction> services = new HashMap<>(Map.of("relics", relics.trade(players)));
+        quests.forEach(quest -> {
+            world.addQuest(quest.quest());
+            services.put(quest.measure().name().toLowerCase(Locale.ROOT), quest.evaluate(players, switch (quest.measure()) {
+                case MASTERY -> knownSpells;
+                case ROUTINE -> players::level;
+                case CRAFT -> players::jobLevels;
+            }));
+        });
         dialogs.forEach(row -> {
             if (row.get("kind").equals("q")) {
                 world.addQuestion(number(row, "id"), () -> question(row, doors));
             } else {
                 world.addAnswer(new NpcAnswer(number(row, "id"),
-                        Arrays.stream(row.get("content").split(",")).flatMap(action -> action.equals(SpellMastery.EVALUATE)
-                                ? Stream.of(mastery.evaluate(players, knownSpells)) : actions(action)).toList()));
+                        Arrays.stream(row.get("content").split(",")).flatMap(action -> services.containsKey(action)
+                                ? Stream.of(services.get(action)) : actions(action)).toList()));
             }
         });
         SeasonTable.read(ChallengeTower.class, "tower_exits.csv").forEach(row -> world.addExit(new Teleporter(
                 new MapPosition(number(row, "map"), number(row, "cell")),
                 new MapPosition(number(row, "to_map"), number(row, "to_cell")))));
         world.addQuest(LazarusQuest.quest(floors));
-        world.addQuest(RelicTrade.quest());
-        mastery.install(world);
+        relics.install(world);
+        PortalChest.installAnswers(world);
+        portalChests.forEach(chest -> chest.install(world));
         FloorChest.installAnswers(world);
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
@@ -114,6 +129,8 @@ final class ChallengeTower {
         for (String answer : row.get("content").split(",")) {
             if (answer.equals(EVERY_FLOOR)) {
                 floors.forEach(floor -> offered.putAll(floor.offers(doors.isOpen(floor.number()))));
+            } else if (answer.equals(HiddenKey.ASKED)) {
+                floors.forEach(floor -> floor.key().ifPresent(key -> offered.putAll(key.asked(doors))));
             } else {
                 offered.put(Integer.parseInt(answer), ItemConditions.parse(dialogs.stream()
                         .filter(other -> other.get("kind").equals("a") && other.get("id").equals(answer))
@@ -122,7 +139,8 @@ final class ChallengeTower {
         }
         List<NpcQuestion.Redirect> redirects = Stream.of(row.get("condition").split(","))
                 .filter(redirect -> !redirect.isEmpty()).map(redirect -> redirect.split(">"))
-                .map(parts -> new NpcQuestion.Redirect(ItemConditions.parse(parts[0]), Integer.parseInt(parts[1])))
+                .map(parts -> new NpcQuestion.Redirect(ItemConditions.parse(relics.conditions(parts[0])),
+                        Integer.parseInt(parts[1])))
                 .toList();
         return new NpcQuestion(number(row, "id"), List.of(), List.copyOf(offered.keySet()), offered, redirects);
     }
@@ -163,20 +181,27 @@ final class ChallengeTower {
     /** Les textes de la tour, au format de ceux du jeu ; vide si ce fichier n'en a pas. */
     String texts(String file) {
         return switch (file) {
-            case "items" -> items.texts() + Parchouette.itemText();
+            case "items" -> items.texts() + relics.itemTexts() + Parchouette.itemText();
             case "lang" -> each(TowerFloor::windowTexts);
             case "npc" -> npcs.stream().filter(row -> !row.get("gfx").isEmpty())
                     .map(row -> "N.d[%s] = {n: \"%s\", a: [%s]};%n".formatted(row.get("id"), row.get("name"),
                             row.get("actions")))
-                    .collect(Collectors.joining()) + mastery.npcTexts() + each(TowerFloor::npcTexts);
+                    .collect(Collectors.joining()) + chests(PortalChest::npcTexts) + each(TowerFloor::npcTexts);
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
-                    .collect(Collectors.joining()) + mastery.dialogTexts() + FloorChest.sharedTexts()
+                    .collect(Collectors.joining()) + PortalChest.sharedTexts() + chests(PortalChest::dialogTexts)
+                    + FloorChest.sharedTexts()
                     + each(TowerFloor::dialogTexts);
-            case "quests" -> LazarusQuest.texts(floors) + mastery.questTexts() + RelicTrade.questTexts()
+            case "quests" -> LazarusQuest.texts(floors)
+                    + quests.stream().map(TieredQuest::questTexts).collect(Collectors.joining()) + relics.questTexts()
+                    + chests(PortalChest::questTexts)
                     + Parchouette.questTexts() + each(TowerFloor::questTexts);
             default -> "";
         };
+    }
+
+    private String chests(Function<PortalChest, String> text) {
+        return portalChests.stream().map(text).collect(Collectors.joining());
     }
 
     private String each(Function<TowerFloor, String> text) {

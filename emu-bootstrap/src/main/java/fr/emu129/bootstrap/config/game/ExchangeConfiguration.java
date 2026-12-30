@@ -18,6 +18,8 @@ import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.UnitOfWork;
+import fr.emu129.application.service.character.Allegiances;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.MerchantService;
@@ -26,8 +28,10 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.inventory.Consumables;
 import fr.emu129.application.service.inventory.PartyRallies;
+import fr.emu129.application.service.inventory.Wearers;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Workshops;
+import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.bootstrap.config.RandomSource;
@@ -46,10 +50,12 @@ class ExchangeConfiguration {
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
                                     BankRepository banks, Workshops workshops, UnitOfWork unitOfWork,
-                                    FightScheduler scheduler, Clock clock) {
+                                    FightScheduler scheduler, Clock clock, Wearers wearers, Allegiances allegiances,
+                                    Spellbooks spellbooks) {
         ExchangeService created = new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
                 randoms.forUser(ExchangeService.class), Optional.of(workshops), unitOfWork, scheduler);
         created.keepTimeWith(clock);
+        created.checkConditionsWith(new DialogConditions(inventories, wearers, allegiances, spellbooks)::areMetBy);
         return created;
     }
 

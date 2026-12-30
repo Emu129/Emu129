@@ -23,7 +23,8 @@ import fr.emu129.domain.character.Stats;
  *   <li>{@code CS CI CA CW CC CV CM CP} : force, intelligence, agilité, sagesse, chance, vitalité, PM et PA
  *       totaux (équipement compris) ; en minuscule après le C ({@code Cs}…), les valeurs de base seules ;</li>
  *   <li>{@code PL} niveau, {@code PG} classe, {@code PS} sexe (0 homme, 1 femme), {@code PK} kamas,
- *       {@code PN} nom du personnage, {@code PO} possède l'objet (numéro de modèle) ;</li>
+ *       {@code PN} nom du personnage, {@code PO} possède l'objet (numéro de modèle, et combien
+ *       il en faut s'il en faut plusieurs : {@code PO=20505,2000}) ;</li>
  *   <li>{@code Qa} : quête en cours ({@code Qa=166}), ou pas en cours ({@code Qa!166}) ;</li>
  *   <li>{@code Ps} alignement (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), {@code Pa} niveau d'alignement,
  *       {@code PP} grade affiché (0 ailes rangées), {@code Pg} don d'un ordre : {@code Pg=10} pour l'avoir,
@@ -220,18 +221,23 @@ public final class ItemConditions {
             if (monsterId.isEmpty()) {
                 return true;
             }
-            String[] parts = value.split(",", 2);
-            long wanted = parts.length > 1 ? parse(parts[1]).orElse(1L) : 1;
-            boolean enough = subject.carriedSouls().getOrDefault(monsterId.get().intValue(), 0) >= wanted;
+            boolean enough = subject.carriedSouls().getOrDefault(monsterId.get().intValue(), 0) >= wanted();
             return operator == '!' ? !enough : enough;
         }
 
+        /** Le nombre après la virgule, 1 s'il n'y en a pas. */
+        private long wanted() {
+            String[] parts = value.split(",", 2);
+            return parts.length > 1 ? parse(parts[1]).orElse(1L) : 1;
+        }
+
+        /** PO=objet ou PO=objet,nombre. */
         private boolean owns(ConditionSubject subject) {
             Optional<Long> templateId = number();
             if (templateId.isEmpty()) {
                 return true;
             }
-            boolean owned = subject.ownedTemplateIds().contains(templateId.get().intValue());
+            boolean owned = subject.ownedItems().getOrDefault(templateId.get().intValue(), 0) >= wanted();
             return switch (operator) {
                 case '=' -> owned;
                 case '!' -> !owned;

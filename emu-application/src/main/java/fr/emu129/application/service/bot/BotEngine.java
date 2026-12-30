@@ -1,0 +1,221 @@
+package fr.emu129.application.service.bot;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.random.RandomGenerator;
+
+import fr.emu129.application.port.in.bot.BotStatus;
+import fr.emu129.application.port.in.bot.RunBotsUseCase;
+import fr.emu129.application.port.out.BotLog;
+import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotZone;
+import fr.emu129.domain.bot.WeightedChoice;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+
+/**
+ * Fait vivre les bots. Un seul fil les anime tous, à chaque battement ; ils arrivent et repartent peu à peu, comme des
+ * joueurs, sauf quand l'administrateur les coupe : ils partent alors tous d'un coup.
+ */
+public final class BotEngine implements RunBotsUseCase {
+
+    /** Le temps visé pour atteindre le nombre demandé. */
+    private static final Duration FILLING_TIME = Duration.ofMinutes(2);
+    private static final Duration SETTINGS_FRESHNESS = Duration.ofSeconds(30);
+    private static final int MIN_STAY_MINUTES = 20;
+    private static final int MAX_STAY_MINUTES = 90;
+
+    private final BotSettingsStore settings;
+    private final PresenceRegistry presence;
+    private final MapRepository maps;
+    private final BotRoster roster;
+    private final BotFactory factory;
+    private final BotTerritories territories;
+    private final BotMoves moves;
+    private final BotStrolls strolls;
+    private final BotRefusals refusals;
+    private final BotLog log;
+    private final Clock clock;
+    private final RandomGenerator random;
+    private final Map<CharacterId, Bot> bots = new LinkedHashMap<>();
+    private Instant nextTurnoverAt = Instant.MIN;
+    private boolean running;
+
+    /** @param clock à l'heure du serveur : elle décide des heures creuses */
+    public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
+                     BotRefusals refusals, BotLog log, Clock clock, RandomGenerator random) {
+        this.settings = Objects.requireNonNull(settings, "settings");
+        Objects.requireNonNull(world, "world");
+        this.presence = world.presence();
+        this.maps = world.maps();
+        this.roster = Objects.requireNonNull(roster, "roster");
+        this.factory = Objects.requireNonNull(factory, "factory");
+        this.refusals = Objects.requireNonNull(refusals, "refusals");
+        this.log = Objects.requireNonNull(log, "log");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.random = Objects.requireNonNull(random, "random");
+        this.territories = new BotTerritories(maps, world.teleporters(), world.zaaps());
+        this.moves = new BotMoves(presence, maps, world.teleporters(), world.populations(), world.characters(), random);
+        this.strolls = new BotStrolls(moves, territories, random);
+    }
+
+    @Override
+    public synchronized void tick() {
+        Instant now = clock.instant();
+        BotSettings current = settings.freshWithin(SETTINGS_FRESHNESS, now);
+        if (!current.enabled()) {
+            if (running) {
+                removeAll();
+            }
+            return;
+        }
+        if (!running) {
+            running = true;
+            log.started(target(current));
+        }
+        for (Bot bot : List.copyOf(bots.values())) {
+            animate(bot, now);
+        }
+        if (!now.isBefore(nextTurnoverAt)) {
+            turnOver(current, now);
+        }
+    }
+
+    @Override
+    public synchronized void stop() {
+        removeAll();
+    }
+
+    private void removeAll() {
+        int removed = bots.size();
+        List.copyOf(bots.values()).forEach(this::remove);
+        nextTurnoverAt = Instant.MIN;
+        if (running) {
+            running = false;
+            log.stopped(removed);
+        }
+    }
+
+    private void animate(Bot bot, Instant now) {
+        try {
+            Optional<OnlinePlayer> player = presence.find(bot.id());
+            if (player.isEmpty()) {
+                remove(bot);
+                return;
+            }
+            if (!answer(bot, now) || player.get().fighting()) {
+                return;
+            }
+            if (bot.walk().isPresent()) {
+                if (!now.isBefore(bot.walk().get().arrivesAt())) {
+                    strolls.finish(bot, player.get(), now);
+                }
+            } else if (bot.isDueToLeave(now)) {
+                remove(bot);
+            } else if (bot.isReady(now)) {
+                strolls.act(bot, player.get(), now);
+            }
+        } catch (RuntimeException failure) {
+            // Un bot qui échoue ne doit priver ni les autres de leur battement, ni les joueurs de leur carte.
+            log.failed(bot.name(), failure);
+            remove(bot);
+        }
+    }
+
+    /** Il décline ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
+    private boolean answer(Bot bot, Instant now) {
+        List<BotConnection.Request> requests = bot.connection().takeRequests();
+        if (requests.contains(new BotConnection.Request.Expulsion())) {
+            remove(bot);
+            return false;
+        }
+        if (!requests.isEmpty()) {
+            bot.refusal().ifPresent(pending -> refuse(bot, pending));
+            bot.refuseLater(new Bot.Refusal(now.plusMillis(random.nextLong(1_000, 3_000)), requests));
+        }
+        bot.refusal().filter(refusal -> !now.isBefore(refusal.at())).ifPresent(refusal -> refuse(bot, refusal));
+        return true;
+    }
+
+    private void refuse(Bot bot, Bot.Refusal refusal) {
+        bot.refused();
+        for (BotConnection.Request request : refusal.requests()) {
+            if (request instanceof BotConnection.Request.Challenge challenge) {
+                refusals.refuseChallenge(bot.id(), challenge.challenger());
+            } else {
+                refusals.refuseInvitations(bot.id());
+            }
+        }
+    }
+
+    private void remove(Bot bot) {
+        bots.remove(bot.id());
+        try {
+            bot.refusal().ifPresent(pending -> refuse(bot, pending));
+            refusals.refuseInvitations(bot.id());
+        } catch (RuntimeException failure) {
+            log.failed(bot.name(), failure);
+        }
+        moves.disappear(bot.id());
+        roster.remove(bot.id());
+    }
+
+    /** Un bot de plus ou de moins, puis un moment avant le suivant. */
+    private void turnOver(BotSettings current, Instant now) {
+        int missing = target(current) - bots.size();
+        if (missing > 0) {
+            welcome(current, now);
+        } else if (missing < 0) {
+            // Les plus anciens s'en vont d'abord, quand ils ont fini leur combat.
+            bots.values().stream().filter(bot -> presence.find(bot.id())
+                    .filter(OnlinePlayer::fighting).isEmpty()).findFirst().ifPresent(this::remove);
+        }
+        long average = FILLING_TIME.toMillis() / Math.max(1, Math.abs(missing));
+        nextTurnoverAt = now.plusMillis(random.nextLong(average / 2, average * 3 / 2 + 1));
+    }
+
+    private void welcome(BotSettings current, Instant now) {
+        BotZone zone = WeightedChoice.among(current.zones(), random).orElseThrow();
+        BotActivity activity = WeightedChoice.among(current.activities(), random).orElseThrow();
+        strolls.startingPlace(territories.of(zone)).ifPresent(place -> {
+            BotProfile profile = factory.create(current, zone, place);
+            CharacterId id = profile.character().id();
+            BotConnection connection = new BotConnection(id);
+            bots.put(id, new Bot(id, profile.character().name().value(), connection, zone, activity,
+                    now.plus(Duration.ofMinutes(random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES + 1))),
+                    now.plusSeconds(random.nextInt(2, 8))));
+            moves.appear(profile, connection);
+        });
+    }
+
+    private int target(BotSettings current) {
+        return current.enabled() ? current.population().target(realPlayers(), LocalTime.now(clock).getHour()) : 0;
+    }
+
+    private int realPlayers() {
+        return Math.toIntExact(presence.all().stream().filter(player -> !player.character().id().isBot()).count());
+    }
+
+    synchronized BotStatus status() {
+        BotSettings current = settings.current();
+        List<BotStatus.OnlineBot> online = bots.values().stream()
+                .flatMap(bot -> presence.find(bot.id()).stream().map(player -> new BotStatus.OnlineBot(
+                        player.character(), bot.zone(), bot.activity(),
+                        maps.findById(player.mapId()).map(GameMap::coordinates).orElse(MapCoordinates.UNKNOWN),
+                        player.fighting())))
+                .toList();
+        return new BotStatus(current.enabled(), target(current), realPlayers(), online);
+    }
+}

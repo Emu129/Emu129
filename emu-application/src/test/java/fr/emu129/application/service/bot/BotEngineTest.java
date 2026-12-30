@@ -1,0 +1,340 @@
+package fr.emu129.application.service.bot;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.SplittableRandom;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedBreeds;
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryBotSettings;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.InMemoryZaapRepository;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.bot.BotStatus;
+import fr.emu129.application.port.out.BotLog;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.MapNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotPopulation;
+import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotZone;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.ItemSet;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.scene.MapPopulator;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.Zaap;
+
+class BotEngineTest {
+
+    private static final int ASTRUB_ZAAP = 1;
+    private static final int NEXT_DOOR = 2;
+    private static final int HOUSE = 3;
+    private static final int OTHER_AREA = 4;
+    private static final int EAST_EDGE = 246;
+    private static final int WEST_EDGE = 232;
+    private static final String WALKABLE = "HhGaeaaaaa";
+
+    private final TestClock clock = new TestClock();
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
+    private final InMemoryZaapRepository zaaps = new InMemoryZaapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository players = new InMemoryCharacterRepository();
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates();
+    private final InMemoryBotSettings saved = new InMemoryBotSettings();
+    private final BotRoster roster = new BotRoster();
+    private final BotAwareCharacterRepository characters = new BotAwareCharacterRepository(players, roster);
+    private final BotSettingsStore store = new BotSettingsStore(saved);
+    private final List<String> refused = new ArrayList<>();
+    private final List<String> logged = new ArrayList<>();
+    private final RecordingConnection witness = new RecordingConnection();
+    private BotEngine engine;
+    private ManageBotsService bots;
+
+    @BeforeEach
+    void prepareWorld() {
+        place(ASTRUB_ZAAP, 0, BotZone.ASTRUB.areaId());
+        place(NEXT_DOOR, 1, BotZone.ASTRUB.areaId());
+        place(HOUSE, 0, BotZone.ASTRUB.areaId());
+        place(OTHER_AREA, 2, BotZone.AMAKNA.areaId());
+        link(ASTRUB_ZAAP, EAST_EDGE, NEXT_DOOR, WEST_EDGE + 1);
+        link(NEXT_DOOR, WEST_EDGE, ASTRUB_ZAAP, EAST_EDGE - 1);
+        link(ASTRUB_ZAAP, 100, HOUSE, 100);
+        link(NEXT_DOOR, EAST_EDGE, OTHER_AREA, WEST_EDGE + 1);
+        zaaps.saveAll(List.of(new Zaap(new MapPosition(ASTRUB_ZAAP, 200))));
+        templates.save(piece(10, ItemSuperType.HAT, 5), piece(11, ItemSuperType.CAPE, 5), piece(12, ItemSuperType.BELT, 5),
+                piece(20, ItemSuperType.HAT, 150), piece(21, ItemSuperType.CAPE, 150),
+                piece(22, ItemSuperType.BELT, 150));
+        templates.saveSet(new ItemSet(1, "Bouftou", List.of(10, 11, 12)));
+        templates.saveSet(new ItemSet(2, "Minotot", List.of(20, 21, 22)));
+        MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(),
+                teleporters, new MapPopulator(new SplittableRandom(1)), clock);
+        BotRefusals refusals = new BotRefusals() {
+            @Override
+            public void refuseInvitations(CharacterId bot) {
+                refused.add("invitation");
+            }
+
+            @Override
+            public void refuseChallenge(CharacterId bot, CharacterId challenger) {
+                refused.add("challenge of " + challenger.value());
+            }
+        };
+        BotLog log = new BotLog() {
+            @Override
+            public void started(int target) {
+                logged.add("started " + target);
+            }
+
+            @Override
+            public void stopped(int removed) {
+                logged.add("stopped " + removed);
+            }
+
+            @Override
+            public void failed(String botName, RuntimeException failure) {
+                throw failure;
+            }
+        };
+        engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
+                new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
+                        new SplittableRandom(5)), refusals, log, clock, new SplittableRandom(7));
+        bots = new ManageBotsService(store, engine);
+    }
+
+    private void place(int mapId, int x, int areaId) {
+        maps.saveAll(List.of(new GameMap(mapId, "v", "", 15, 17, new MapCoordinates(x, 0, 0), WALKABLE.repeat(479))));
+        maps.moveToArea(mapId, areaId);
+    }
+
+    private void link(int from, int cell, int to, int arrival) {
+        teleporters.save(new Teleporter(new MapPosition(from, cell), new MapPosition(to, arrival), List.of()));
+    }
+
+    private static ItemTemplate piece(int id, ItemSuperType type, int level) {
+        return new ItemTemplate(id, "Pièce " + id, type.id(), type, level, 1, 1, List.of());
+    }
+
+    private static BotSettings asking(int count) {
+        return new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, count, 0, 300, BotPopulation.allDay()),
+                Map.of(BotZone.ASTRUB, 100), Map.of(BotActivity.STROLL, 100), 10, 40, EnumSet.of(Breed.CRA, Breed.IOP),
+                false);
+    }
+
+    private OnlinePlayer enter(long id, String name, int mapId) {
+        PlayerCharacter character = new CharacterDraft(new AccountId(id), new CharacterName(name), Breed.IOP, Gender.MALE,
+                new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(mapId, 311))
+                .withId(new CharacterId(id));
+        OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, witness, false);
+        presence.place(player);
+        return player;
+    }
+
+    private void live(Duration duration) {
+        for (long tick = 0; tick < duration.toMillis() / 500; tick++) {
+            clock.advance(Duration.ofMillis(500));
+            engine.tick();
+        }
+    }
+
+    private List<OnlinePlayer> online() {
+        return presence.all().stream().filter(player -> player.character().id().isBot()).toList();
+    }
+
+    @Test
+    void nobodyComesUntilTheAdministratorAsks() {
+        live(Duration.ofMinutes(5));
+        assertThat(online()).isEmpty();
+        assertThat(logged).isEmpty();
+    }
+
+    @Test
+    void theyArriveLittleByLittleThenAllLeaveAtOnce() {
+        enter(1, "Temoin", ASTRUB_ZAAP);
+        assertThat(bots.change(asking(20))).isEmpty();
+        live(Duration.ofSeconds(20));
+        assertThat(online()).hasSizeBetween(1, 10);
+        live(Duration.ofMinutes(10));
+        assertThat(online()).hasSizeBetween(18, 20);
+        assertThat(players.countByAccounts()).as("nothing reaches the save").isEmpty();
+
+        BotStatus status = bots.status();
+        assertThat(status.target()).isEqualTo(20);
+        assertThat(status.realPlayers()).isEqualTo(1);
+        assertThat(status.byZone()).containsOnlyKeys(BotZone.ASTRUB);
+
+        assertThat(bots.switchTo(false)).isEmpty();
+        assertThat(online()).isEmpty();
+        assertThat(roster.all()).isEmpty();
+        assertThat(logged.getFirst()).isEqualTo("started 20");
+        assertThat(logged.getLast()).startsWith("stopped ");
+        Set<CharacterId> visible = new HashSet<>();
+        witness.received().forEach(message -> {
+            if (message instanceof MapNotification.PlayerAppeared appeared) {
+                assertThat(visible.add(appeared.actor().character().id())).as("appears only once").isTrue();
+            } else if (message instanceof MapNotification.PlayerDisappeared gone) {
+                assertThat(visible.remove(gone.characterId())).as("was there").isTrue();
+            }
+        });
+        assertThat(visible).isEmpty();
+    }
+
+    @Test
+    void theyLookLikePlayersOfTheirLevel() {
+        players.add(new CharacterDraft(new AccountId(1), new CharacterName("Connu"), Breed.IOP, Gender.MALE, new Level(1),
+                new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(ASTRUB_ZAAP, 311)));
+        bots.change(asking(60));
+        live(Duration.ofMinutes(10));
+        assertThat(online()).hasSizeGreaterThan(50).allSatisfy(bot -> {
+            PlayerCharacter character = bot.character();
+            assertThat(character.level().value()).isBetween(10, 40);
+            assertThat(character.breed()).isIn(Breed.CRA, Breed.IOP);
+            assertThat(characters.findById(character.id())).isPresent();
+            assertThat(characters.existsByName(character.name())).isTrue();
+            BotProfile profile = roster.find(character.id()).orElseThrow();
+            assertThat(profile.inventory().items()).allSatisfy(item -> assertThat(item.template().level()).isEqualTo(5));
+            assertThat(profile.spellbook().find(FixedBreeds.EPEE_DIVINE)).isPresent();
+            assertThat(profile.spellbook().find(FixedBreeds.PRESSION).orElseThrow().level()).isEqualTo(5);
+        });
+        assertThat(online().stream().map(bot -> bot.character().name()).distinct()).hasSameSizeAs(online());
+        assertThat(online()).anySatisfy(bot -> assertThat(roster.find(bot.character().id()).orElseThrow().inventory()
+                .equippedIn(EquipmentSlot.HAT)).isPresent());
+    }
+
+    @Test
+    void theyWalkFromMapToMapButNeverThroughDoorsNorOutOfTheirZone() {
+        enter(1, "Temoin", ASTRUB_ZAAP);
+        bots.change(asking(15));
+        Set<Integer> visited = new HashSet<>();
+        Set<Integer> stops = new HashSet<>();
+        for (int minute = 0; minute < 40; minute++) {
+            live(Duration.ofMinutes(1));
+            online().forEach(bot -> {
+                visited.add(bot.mapId());
+                if (bot.movement().isEmpty()) {
+                    stops.add(bot.cellId());
+                }
+            });
+        }
+        assertThat(visited).containsExactlyInAnyOrder(ASTRUB_ZAAP, NEXT_DOOR);
+        assertThat(stops).as("never on a door").doesNotContain(100);
+        assertThat(witness.received()).hasAtLeastOneElementOfType(MapNotification.PlayerMoving.class)
+                .hasAtLeastOneElementOfType(ChatNotification.EmotePlayed.class);
+        assertThat(witness.received()).filteredOn(MapNotification.PlayerMoving.class::isInstance)
+                .allSatisfy(moving -> assertThat(((MapNotification.PlayerMoving) moving).path().cells(
+                        MapLayout.of(maps.findById(ASTRUB_ZAAP).orElseThrow())))
+                        .doesNotContain(100));
+    }
+
+    @Test
+    void theyDeclineWhateverPlayersPropose() {
+        bots.change(asking(1));
+        live(Duration.ofMinutes(5));
+        OnlinePlayer bot = online().getFirst();
+        CharacterId id = bot.character().id();
+        CharacterId player = new CharacterId(1);
+        refused.clear();
+        bot.connection().notify(new ExchangeNotification.TradeRequested(player, id));
+        bot.connection().notify(new FightFlagNotification.ChallengeProposed(1, 2));
+        bot.connection().notify(new FightFlagNotification.ChallengeProposed(1, id.value()));
+        engine.tick();
+        assertThat(refused).as("they take the time to read").isEmpty();
+        live(Duration.ofSeconds(4));
+        assertThat(refused).containsExactly("invitation", "challenge of 1");
+    }
+
+    @Test
+    void aGameMasterCanKickThemOrTakeThemElsewhere() {
+        bots.change(asking(2));
+        live(Duration.ofMinutes(5));
+        OnlinePlayer kicked = online().getFirst();
+        kicked.connection().notify(new ChatNotification.Kicked("Admin", ""));
+        engine.tick();
+        assertThat(presence.find(kicked.character().id())).isEmpty();
+
+        CharacterId jailed = online().getFirst().character().id();
+        presence.place(presence.find(jailed).orElseThrow().standingAt(new MapPosition(OTHER_AREA, 300),
+                Orientation.DEFAULT));
+        live(Duration.ofMinutes(5));
+        assertThat(presence.find(jailed).map(player -> player.character().position()))
+                .isEqualTo(Optional.of(new MapPosition(OTHER_AREA, 300)));
+    }
+
+    @Test
+    void thePopulationFollowsThePlayersInGame() {
+        bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 0, 300, 50, BotPopulation.allDay()),
+                Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 1, 10, Set.of(Breed.IOP), false));
+        live(Duration.ofMinutes(5));
+        assertThat(online()).isEmpty();
+        enter(1, "Premier", OTHER_AREA);
+        enter(2, "Second", OTHER_AREA);
+        live(Duration.ofMinutes(10));
+        assertThat(online()).hasSizeBetween(5, 6);
+        presence.remove(new CharacterId(2));
+        live(Duration.ofMinutes(10));
+        assertThat(online()).hasSizeBetween(2, 3);
+    }
+
+    @Test
+    void impossibleSettingsChangeNothing() {
+        BotSettings noZone = new BotSettings(true, asking(1).population(), Map.of(), Map.of(BotActivity.STROLL, 1), 1, 10,
+                Set.of(Breed.IOP), false);
+        assertThat(bots.change(noZone)).containsExactly(BotSettings.Problem.NO_ZONE);
+        assertThat(bots.settings()).isEqualTo(BotSettings.DEFAULT);
+    }
+
+    /** Un battement toutes les 500 ms : 200 bots doivent n'en prendre qu'une petite part. */
+    @Test
+    void twoHundredBotsStayLight() {
+        bots.change(asking(200));
+        live(Duration.ofMinutes(8));
+        assertThat(online()).hasSizeGreaterThan(180);
+        long started = System.nanoTime();
+        IntStream.range(0, 600).forEach(tick -> {
+            clock.advance(Duration.ofMillis(500));
+            engine.tick();
+        });
+        assertThat(Duration.ofNanos((System.nanoTime() - started) / 600)).isLessThan(Duration.ofMillis(50));
+    }
+}

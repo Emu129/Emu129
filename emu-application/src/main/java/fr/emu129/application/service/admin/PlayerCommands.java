@@ -70,7 +70,8 @@ public final class PlayerCommands implements ConsoleCommands {
         lines.add(ConsoleLine.success(players.size() + (players.size() > 1 ? " joueurs" : " joueur") + " en jeu :"));
         players.forEach(player -> lines.add(ConsoleLine.info(player.character().name().value() + ", niveau "
                 + player.character().level().value() + ", carte " + player.mapId() + " cellule " + player.cellId()
-                + (player.fighting() ? ", en combat" : "") + (player.gameMaster() ? ", maître du jeu" : ""))));
+                + (player.fighting() ? ", en combat" : "") + (player.gameMaster() ? ", maître du jeu" : "")
+                + (player.character().id().isBot() ? ", bot" : ""))));
         return new ConsoleReply(lines, Optional.empty());
     }
 

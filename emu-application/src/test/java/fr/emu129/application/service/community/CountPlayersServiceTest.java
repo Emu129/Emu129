@@ -22,7 +22,7 @@ import fr.emu129.domain.world.Orientation;
 class CountPlayersServiceTest {
 
     private final InMemoryPresence presence = new InMemoryPresence();
-    private final CountPlayersService count = new CountPlayersService(presence);
+    private final CountPlayersService count = new CountPlayersService(presence, () -> false);
 
     @Test
     void countsThePlayersInGameWithoutTheGameMasters() {
@@ -33,6 +33,14 @@ class CountPlayersServiceTest {
         assertThat(count.players()).isEqualTo(2);
         presence.remove(new CharacterId(1));
         assertThat(count.players()).isEqualTo(1);
+    }
+
+    @Test
+    void botsCountOnlyIfTheAdministratorWantsThem() {
+        enter(1, false);
+        enter(CharacterId.FIRST_BOT, false);
+        assertThat(count.players()).isEqualTo(1);
+        assertThat(new CountPlayersService(presence, () -> true).players()).isEqualTo(2);
     }
 
     private void enter(long id, boolean gameMaster) {

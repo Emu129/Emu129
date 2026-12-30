@@ -90,6 +90,10 @@ public final class ModerationCommands implements ConsoleCommands {
         if (arguments.isEmpty()) {
             return error("Usage : BAN <personnage> [motif]");
         }
+        if (presence.findByName(arguments.getFirst()).filter(player -> player.character().id().isBot()).isPresent()) {
+            // Sans compte à bannir, un bot s'en va, et son personnage ne revient jamais.
+            return kick(admin, arguments);
+        }
         Optional<Account> account = accountOf(arguments.getFirst());
         if (account.isEmpty()) {
             return notFound(arguments.getFirst());

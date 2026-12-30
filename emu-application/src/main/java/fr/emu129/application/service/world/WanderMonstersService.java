@@ -55,7 +55,9 @@ public final class WanderMonstersService implements WanderMonstersUseCase {
     public int wander() {
         int moved = 0;
         Set<Integer> occupiedMaps = new HashSet<>();
-        presence.all().forEach(player -> occupiedMaps.add(player.mapId()));
+        // Une carte où il n'y a que des bots n'a personne pour voir les monstres bouger.
+        presence.all().stream().filter(player -> !player.character().id().isBot())
+                .forEach(player -> occupiedMaps.add(player.mapId()));
         for (int mapId : occupiedMaps) {
             Optional<MapPopulation> population = populations.ifPopulated(mapId);
             Optional<GameMap> map = maps.findById(mapId);

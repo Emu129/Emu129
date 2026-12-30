@@ -422,17 +422,25 @@ class ChallengeTowerTest {
     }
 
     @Test
-    void mordTakesKamas() {
-        assertThat(world.answers.get(205622).actions().get(1)).isInstanceOfSatisfying(AnswerAction.Pay.class,
-                debt -> {
-                    assertThat(debt.kamas()).isEqualTo(20_000);
-                    assertThat(debt.items()).isEmpty();
-                });
+    void lazarusFindsAMummyInTheLabyrinth() {
+        AnswerAction.StartFight memory = (AnswerAction.StartFight) world.answers.get(205621).actions().getLast();
+
+        assertThat(memory.fight().allies()).hasSize(3);
+        assertThat(memory.fight().scene()).hasValueSatisfying(scene -> {
+            assertThat(scene.place().mapId()).isEqualTo(9881);
+            assertThat(scene.places()).as("this map has no start cells").isPresent();
+        });
+    }
+
+    @Test
+    void theRoomOfLettersIsPlayedOnFoot() {
+        assertThat(world.answers).doesNotContainKey(205622);
+        assertThat(world.questions.get(205422).get().answers()).containsExactly(205165);
     }
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(47);
+        assertThat(TowerBosses.read()).hasSize(54);
         TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
                 assertThat(barrier.gfxId()).isBetween(9340, 9343));
         assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {

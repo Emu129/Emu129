@@ -146,3 +146,5 @@ spell;like;sprite;sprite_infos;description
 20441;;-1;0,0,0;Passif : personne ne voit le Trooll, tant il est loin.
 20442;;-1;0,0,0;Occasionne des dommages Terre, de très loin.
 20443;;-1;0,0,0;La partie est finie : l'adversaire tombe, quelle que soit sa vie.
+20444;;-1;0,0,0;Passif : au début de chaque tour, ses ennemis subissent 10% de dégâts permanents de plus, et chaque PA dépensé leur coûte 50 points de vie.
+20445;;-1;0,0,0;Ce que fait UnDeuxTrois Soleil au début de chaque tour.

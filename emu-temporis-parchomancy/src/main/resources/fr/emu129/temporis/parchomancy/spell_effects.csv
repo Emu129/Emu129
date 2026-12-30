@@ -298,3 +298,7 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20441;150;;;;;;63;;;caster
 20442;97;11;50;;;;0;;;enemies
 20443;100;120000;;;;;0;;;enemies
+# La Momie Nova de l'étage 21 : les deux effets d'UnDeuxTrois Soleil, vus dans la vidéo
+20444;3009;20445;1;;;;-1;;;caster
+20445;776;10;;;;;-1;;C63;enemies
+20445;131;1;50;;;;1;;C63;enemies

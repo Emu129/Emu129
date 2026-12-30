@@ -121,7 +121,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
             world.watchSteps(room().mapId(), walk.watch(steps, room(), players));
         }
         key.ifPresent(hidden -> hidden.install(world, doors));
-        chest.ifPresent(found -> found.install(world, id()));
+        chest.ifPresent(found -> found.install(world, players, id()));
         world.addQuest(new Quest(id(), List.of(new QuestStep(step(), trial.objectives(firstObjective()),
                 new QuestReward(0, 0, reward, List.of())))));
     }

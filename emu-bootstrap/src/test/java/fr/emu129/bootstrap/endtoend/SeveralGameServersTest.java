@@ -561,6 +561,7 @@ class SeveralGameServersTest {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         int bakerBehindHisCounter = 561;
+        int firstDragonInItsCage = 20850;
         List<Integer> maps = new ArrayList<>(List.of(
                 10295, 3573, 20500, 20550, 7573, 7558, 7510, 7405, 3617, 174, 181, 1857, 314, 4222,
                 9513, 1213, 733, 207, 11864, 2905, 3115, 4748, 8765, 4895, 2032));
@@ -568,7 +569,8 @@ class SeveralGameServersTest {
         for (int map : maps) {
             MapLayout layout = layoutOf(map);
             assertThat(heroic.getBean(NpcRepository.class).findSpawnsOn(map)).as("NPCs of " + map)
-                    .filteredOn(spawn -> spawn.templateId() != bakerBehindHisCounter).isNotEmpty()
+                    .filteredOn(spawn -> spawn.templateId() != bakerBehindHisCounter
+                            && spawn.templateId() < firstDragonInItsCage).isNotEmpty()
                     .allSatisfy(spawn -> assertThat(layout.isWalkable(spawn.position().cellId())).as(spawn.toString())
                             .isTrue());
         }
@@ -594,7 +596,8 @@ class SeveralGameServersTest {
         int fights = 0;
         for (int map : TOWER_FLOORS) {
             int floor = npcs.findSpawnsOn(map).stream().mapToInt(NpcSpawn::templateId)
-                    .filter(npc -> npc > guardians).findFirst().orElseThrow() - guardians;
+                    .filter(npc -> npc > guardians && npc <= guardians + TOWER_FLOORS.size())
+                    .findFirst().orElseThrow() - guardians;
             for (AnswerAction action : npcs.findAnswer(trials + floor).map(NpcAnswer::actions).orElse(List.of())) {
                 if (action instanceof AnswerAction.StartFight fight) {
                     fights++;

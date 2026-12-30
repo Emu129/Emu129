@@ -34,7 +34,8 @@ record TowerRoom(int mapId) {
     private static final int KIRDOR = 225;
     /** Sa place dans les salles où un coffre, des pics ou des dalles occupent l'habituelle. */
     private static final Map<Integer, Integer> KIRDOR_ELSEWHERE = Map.ofEntries(Map.entry(20503, 239),
-            Map.entry(20504, 238), Map.entry(20505, 238), Map.entry(20508, 238), Map.entry(20510, 238),
+            Map.entry(20504, 238), Map.entry(20505, 238), Map.entry(20508, 238), Map.entry(20509, 239),
+            Map.entry(20510, 238),
             Map.entry(20512, 239), Map.entry(20513, 238), Map.entry(20514, 238), Map.entry(20515, 238),
             Map.entry(20517, 239), Map.entry(20518, 238), Map.entry(20519, 365), Map.entry(20520, 238),
             Map.entry(20522, 343), Map.entry(20523, 238), Map.entry(20524, 238), Map.entry(20525, 238),

@@ -1043,6 +1043,7 @@ emu:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
               pods-per-level: 10      # pods en plus à chaque niveau
               key-reward: 100         # Parchotons à qui remet la clé d'un étage le premier (2 000 à l'époque)
+              tower-life: 100         # vie des chefs de la tour, en % de celle des vidéos
               collection-3: 500       # laines à réunir par tous à l'étage 3 (250 000 à l'époque)
               collection-9: 200       # gelées à réunir à l'étage 9 (20 000 à l'époque)
               collection-12: 500      # feuilles à réunir à l'étage 12 (500 000 à l'époque)

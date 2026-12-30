@@ -26,11 +26,13 @@ import fr.emu129.domain.world.ZaapFares;
  * @param zaapFares          prix des trajets en zaap
  * @param zaapsKnownFromStart vrai si chacun connaît tous les zaaps sans les avoir découverts
  * @param vipAnywhere        ce que les VIP ouvrent depuis n'importe où
+ * @param dutyFreeOpen       faux si personne ne va au Duty Free
  * @param events             quand a lieu chaque événement de l'année
  */
 public record ServerRules(CharacterRules characters, Optional<MapPosition> sameIncarnam, FightRates fights, boolean allItemsDrop,
                           JobRates jobs, int guildMinMembers, Archmonsters.Settings archmonsters,
                           ZaapFares zaapFares, boolean zaapsKnownFromStart, AnywherePerks vipAnywhere,
+                          boolean dutyFreeOpen,
                           Map<WorldEvent, EventSchedule> events) {
 
     public ServerRules {

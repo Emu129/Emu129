@@ -80,7 +80,8 @@ class DeclaredServersTest {
                 "EMU_SERVERS_0_RULES_PLUGINS_ENABLED_0", "parchomancy",
                 "EMU_SERVERS_0_RULES_CHARACTERS_SPELLPOINTSPERLEVEL", "0",
                 "EMU_SERVERS_0_RULES_FIGHTS_EXPERIENCERATE", "3",
-                "EMU_SERVERS_0_RULES_JOBS_CRUSHINGRATE", "3");
+                "EMU_SERVERS_0_RULES_JOBS_CRUSHINGRATE", "3",
+                "EMU_SERVERS_0_RULES_DUTYFREE_ENABLED", "false");
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().replace(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
                 new SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
@@ -92,6 +93,7 @@ class DeclaredServersTest {
         assertThat(server.characters().spellPointsPerLevel()).isZero();
         assertThat(server.fights().experienceRate()).isEqualTo(3);
         assertThat(server.jobs().crushingRate()).isEqualTo(3);
+        assertThat(server.dutyFree().enabled()).isFalse();
     }
 
     @Test

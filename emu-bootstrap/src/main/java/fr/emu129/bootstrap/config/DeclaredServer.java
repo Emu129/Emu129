@@ -83,6 +83,7 @@ record DeclaredServer(
             EmuProperties.Archmonsters archmonsters,
             EmuProperties.Zaaps zaaps,
             EmuProperties.Vip vip,
+            EmuProperties.DutyFree dutyFree,
             EmuProperties.Events events,
             EmuProperties.Plugins plugins,
             Welcome game) {

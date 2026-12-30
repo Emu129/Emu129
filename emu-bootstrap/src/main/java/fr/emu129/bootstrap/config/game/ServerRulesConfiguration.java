@@ -46,6 +46,7 @@ class ServerRulesConfiguration {
                 new ZaapFares(properties.zaaps().kamasPerMap()),
                 properties.zaaps().knownFromStart(),
                 new ServerRules.AnywherePerks(properties.vip().bankAnywhere(), properties.vip().zaapAnywhere()),
+                properties.dutyFree().enabled(),
                 schedules(properties.events()));
     }
 

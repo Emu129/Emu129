@@ -62,6 +62,7 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.application.service.vitality.Lives;
+import fr.emu129.application.service.world.DutyFreeAccess;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.character.CharacterNameGenerator;
@@ -162,11 +163,12 @@ class CharacterConfiguration {
                                       CharacterRepository characters, ClassPlaces places,
                                       Titles titles, GuildService guilds,
                                       IntroductionRepository introductions, Incarnations incarnations,
-                                      MonsterCurses curses) {
+                                      MonsterCurses curses, DutyFreeAccess dutyFree, SavePoints savePoints) {
         EnterGameService service = new EnterGameService(maps, inventories, presence, events, characters,
                 places::start, titles::shown, guilds::identityOf,
                 introductions);
         service.showLooksWith(id -> curses.appearanceOf(id, incarnations.appearanceOf(id)));
+        service.closeMaps(dutyFree::closes, savePoints::of);
         return service;
     }
 
@@ -214,8 +216,8 @@ class CharacterConfiguration {
     }
 
     @Bean
-    SavePoints savePoints(CharacterRepository characters, ClassPlaces places) {
-        return new SavePoints(characters, places::start);
+    SavePoints savePoints(CharacterRepository characters, ClassPlaces places, DutyFreeAccess dutyFree) {
+        return new SavePoints(characters, places::start, dutyFree::closes);
     }
 
     @Bean

@@ -29,6 +29,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.bot.BotArtisan;
+import fr.emu129.application.service.bot.BotAwareMerchantRepository;
 import fr.emu129.application.service.bot.BotBusiness;
 import fr.emu129.application.service.bot.BotChatter;
 import fr.emu129.application.service.bot.BotCombats;
@@ -38,11 +39,14 @@ import fr.emu129.application.service.bot.BotLabour;
 import fr.emu129.application.service.bot.BotRefusals;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
+import fr.emu129.application.service.bot.BotStalls;
 import fr.emu129.application.service.bot.BotSupplies;
 import fr.emu129.application.service.bot.BotTrader;
 import fr.emu129.application.service.bot.BotWorld;
 import fr.emu129.application.service.bot.ManageBotsService;
+import fr.emu129.application.service.bot.StandingBots;
 import fr.emu129.application.service.exchange.AuctionService;
+import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
@@ -51,6 +55,7 @@ import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.bootstrap.world.FightingBots;
+import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.infrastructure.bot.Slf4jBotLog;
 import fr.emu129.infrastructure.persistence.JdbcBotRepository;
@@ -141,6 +146,13 @@ class BotConfiguration {
     }
 
     @Bean
+    StandingBots standingBots(MerchantService merchants, BotAwareMerchantRepository stands, Inventories inventories,
+                              BotTrader trader, BotSettingsStore settings) {
+        merchants.showcaseWith(owner -> owner.isBot() && settings.current().habits().stalls() != BotStallMode.SELLING);
+        return new StandingBots(merchants, stands, inventories, trader::pricesOf);
+    }
+
+    @Bean
     BotChatter botChatter(SpeakUseCase speaking, PresenceRegistry presence, BotBusiness business, RandomSource randoms) {
         return new BotChatter(speaking, presence, business, randoms.forUser(BotChatter.class));
     }
@@ -148,8 +160,8 @@ class BotConfiguration {
     @Bean
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
                         BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
-                        BotChatter chatter, BotLog log, Clock clock, RandomSource randoms) {
-        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, chatter, log,
+                        BotStalls stalls, BotChatter chatter, BotLog log, Clock clock, RandomSource randoms) {
+        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, stalls, chatter, log,
                 clock.withZone(ZONE), randoms.forUser(BotEngine.class));
     }
 

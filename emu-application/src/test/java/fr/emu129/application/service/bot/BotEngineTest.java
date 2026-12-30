@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,7 @@ import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.BotZone;
@@ -109,11 +111,13 @@ class BotEngineTest {
     private final List<String> logged = new ArrayList<>();
     private final List<BotBusiness.Offer> offers = new ArrayList<>();
     private final List<SpeakCommand> said = new ArrayList<>();
+    private final List<BotHabits> marketHabits = new ArrayList<>();
     private final List<CharacterId> marketVisits = new ArrayList<>();
     private final BotBusiness business = new BotBusiness() {
         @Override
         public void visitMarket(CharacterId bot, BotHabits habits, Instant now) {
             marketVisits.add(bot);
+            marketHabits.add(habits);
         }
 
         @Override
@@ -146,6 +150,42 @@ class BotEngineTest {
                     .as("it stands next to it").isTrue();
             harvested.add(spot);
             return Duration.ofMinutes(4);
+        }
+    };
+    private final Map<CharacterId, MapPosition> stands = new HashMap<>();
+    private final List<CharacterId> shown = new ArrayList<>();
+    private boolean loaded;
+    private final BotStalls stalls = new BotStalls() {
+        @Override
+        public boolean hasGoods(CharacterId bot) {
+            return loaded;
+        }
+
+        @Override
+        public boolean hasRoomOn(int mapId) {
+            return stands.size() < 2;
+        }
+
+        @Override
+        public boolean open(CharacterId bot, Instant now) {
+            stands.put(bot, presence.find(bot).orElseThrow().character().position());
+            return true;
+        }
+
+        @Override
+        public void show(CharacterId bot) {
+            assertThat(presence.find(bot)).as("he left the map first").isEmpty();
+            shown.add(bot);
+        }
+
+        @Override
+        public boolean isOpen(CharacterId bot) {
+            return stands.containsKey(bot);
+        }
+
+        @Override
+        public void close(CharacterId bot) {
+            stands.remove(bot);
         }
     };
     private final ScriptedCombats combats = new ScriptedCombats();
@@ -201,7 +241,7 @@ class BotEngineTest {
         };
         engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
-                        new SplittableRandom(5)), refusals, combats, labour, business,
+                        new SplittableRandom(5)), refusals, combats, labour, business, stalls,
                 new BotChatter(command -> {
                     said.add(command);
                     return new SpeakResult.Sent(1);
@@ -310,6 +350,35 @@ class BotEngineTest {
                 bot.character(), new ChatText("salut"), ""));
         live(Duration.ofSeconds(20));
         assertThat(said).as("bots do not chat together").hasSize(1);
+    }
+
+    @Test
+    void merchantsKeepTheirLootAndStandInTown() {
+        BotSettings some = asking(4);
+        BotSettings merchants = new BotSettings(true, some.population(), some.zones(), Map.of(BotActivity.MERCHANT, 1),
+                10, 40, some.breeds(), false, BotHabits.DEFAULT);
+        assertThat(bots.change(merchants)).isEmpty();
+        live(Duration.ofMinutes(15));
+        assertThat(shown).as("nothing to sell yet").isEmpty();
+
+        loaded = true;
+        live(Duration.ofMinutes(6));
+        assertThat(stands).hasSize(2);
+        assertThat(shown).containsAll(stands.keySet());
+        assertThat(online()).as("they are no longer among the players").extracting(bot -> bot.character().id())
+                .doesNotContainAnyElementsOf(stands.keySet());
+        assertThat(bots.status().bots()).hasSize(4);
+        assertThat(marketHabits).isNotEmpty().noneMatch(BotHabits::selling);
+
+        CharacterId evicted = stands.keySet().iterator().next();
+        stands.remove(evicted);
+        live(Duration.ofSeconds(1));
+        assertThat(bots.status().bots()).extracting(bot -> bot.character().id()).doesNotContain(evicted);
+
+        bots.change(new BotSettings(true, merchants.population(), merchants.zones(), merchants.activities(), 10, 40,
+                merchants.breeds(), false, BotHabits.DEFAULT.keeping(BotStallMode.OFF)));
+        live(Duration.ofSeconds(1));
+        assertThat(stands).isEmpty();
     }
 
     @Test

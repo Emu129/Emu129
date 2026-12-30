@@ -21,8 +21,10 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.bot.WeightedChoice;
 import fr.emu129.domain.character.CharacterId;
@@ -57,6 +59,8 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotStrolls strolls;
     private final BotHunts hunts;
     private final BotHarvests harvests;
+    private final BotStands stands;
+    private final BotStalls stalls;
     private final BotTraining training;
     private final BotCombats combats;
     private final BotBusiness business;
@@ -74,7 +78,7 @@ public final class BotEngine implements RunBotsUseCase {
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
                      BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
-                     BotChatter chatter, BotLog log, Clock clock, RandomGenerator random) {
+                     BotStalls stalls, BotChatter chatter, BotLog log, Clock clock, RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(world, "world");
         this.presence = world.presence();
@@ -94,6 +98,8 @@ public final class BotEngine implements RunBotsUseCase {
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
         this.harvests = new BotHarvests(labour, moves, strolls, random);
+        this.stalls = Objects.requireNonNull(stalls, "stalls");
+        this.stands = new BotStands(stalls, moves, strolls, hunts, random);
     }
 
     @Override
@@ -144,6 +150,12 @@ public final class BotEngine implements RunBotsUseCase {
 
     private void animate(Bot bot, BotSettings current, Instant now) {
         try {
+            if (bot.isStanding()) {
+                if (bot.isDueToLeave(now) || current.habits().stalls() == BotStallMode.OFF || !stalls.isOpen(bot.id())) {
+                    remove(bot);
+                }
+                return;
+            }
             Optional<OnlinePlayer> player = presence.find(bot.id());
             if (player.isEmpty()) {
                 remove(bot);
@@ -179,15 +191,22 @@ public final class BotEngine implements RunBotsUseCase {
                 && !hunts.rest(bot, player, now)) {
             if (bot.isMarketDay(now)) {
                 bot.nextMarketAt(nextMarket(now));
-                business.visitMarket(bot.id(), current.habits(), now);
+                business.visitMarket(bot.id(), affairsOf(bot, current.habits()), now);
                 return;
             }
             switch (bot.activity()) {
                 case FIGHT -> hunts.act(bot, player, now);
+                case MERCHANT -> stands.act(bot, player, current.habits().stalls(), now);
                 case JOB -> harvests.act(bot, player, now);
                 default -> strolls.act(bot, player, now);
             }
         }
+    }
+
+    /** Un marchand garde son butin pour son étal. */
+    private static BotHabits affairsOf(Bot bot, BotHabits habits) {
+        return bot.activity() == BotActivity.MERCHANT && habits.stalls() != BotStallMode.OFF
+                ? habits.trading(false, habits.buying(), habits.dailyPurchases()) : habits;
     }
 
     /** Au milieu d'une récolte, il ne lâche pas son outil. */
@@ -249,6 +268,9 @@ public final class BotEngine implements RunBotsUseCase {
     private void remove(Bot bot) {
         bots.remove(bot.id());
         try {
+            if (bot.isStanding()) {
+                stalls.close(bot.id());
+            }
             bot.refusal().ifPresent(pending -> refuse(bot, pending));
             refusals.refuseInvitations(bot.id());
             if (presence.find(bot.id()).filter(OnlinePlayer::fighting).isPresent()) {
@@ -341,10 +363,11 @@ public final class BotEngine implements RunBotsUseCase {
     synchronized BotStatus status() {
         BotSettings current = settings.current();
         List<BotStatus.OnlineBot> online = bots.values().stream()
-                .flatMap(bot -> presence.find(bot.id()).stream().map(player -> new BotStatus.OnlineBot(
-                        player.character(), bot.zone(), bot.activity(),
-                        maps.findById(player.mapId()).map(GameMap::coordinates).orElse(MapCoordinates.UNKNOWN),
-                        player.fighting())))
+                .flatMap(bot -> roster.find(bot.id()).stream().map(BotProfile::character).map(character ->
+                        new BotStatus.OnlineBot(character, bot.zone(), bot.activity(),
+                                maps.findById(character.position().mapId()).map(GameMap::coordinates)
+                                        .orElse(MapCoordinates.UNKNOWN),
+                                presence.find(bot.id()).filter(OnlinePlayer::fighting).isPresent())))
                 .toList();
         return new BotStatus(current.enabled(), target(current), realPlayers(), roster.all().size(),
                 new BotStatus.Economy(roster.all().stream().mapToLong(bot -> bot.character().kamas().amount()).sum(),

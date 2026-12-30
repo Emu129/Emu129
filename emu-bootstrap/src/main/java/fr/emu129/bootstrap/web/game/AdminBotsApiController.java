@@ -27,6 +27,7 @@ import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.BotZone;
@@ -51,7 +52,8 @@ class AdminBotsApiController {
     }
 
     /** Ce qu'on peut choisir, et jusqu'où. */
-    record Options(List<Choice> zones, List<Choice> activities, List<Choice> topics, int maxBots, int maxPercent) {
+    record Options(List<Choice> zones, List<Choice> activities, List<Choice> topics,
+                   List<Choice> stalls, int maxBots, int maxPercent) {
     }
 
     /**
@@ -62,7 +64,7 @@ class AdminBotsApiController {
                     List<Integer> hours, Map<BotZone, Integer> zones, Map<BotActivity, Integer> activities,
                     Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline, Integer helpPercent,
                     Boolean selling, Boolean buying, Integer dailyPurchases, Integer messagesPerHour,
-                    Map<BotTopic, List<String>> phrases) {
+                    Map<BotTopic, List<String>> phrases, BotStallMode stalls) {
     }
 
     record Share(String id, String label, long bots) {
@@ -90,6 +92,7 @@ class AdminBotsApiController {
                         Arrays.stream(BotActivity.values())
                                 .map(activity -> new Choice(activity.name(), activity.label())).toList(),
                         Arrays.stream(BotTopic.values()).map(topic -> new Choice(topic.name(), topic.label())).toList(),
+                        Arrays.stream(BotStallMode.values()).map(mode -> new Choice(mode.name(), mode.label())).toList(),
                         BotPopulation.MAX_BOTS, BotPopulation.MAX_PERCENT),
                 toBody(bots.status()))));
     }
@@ -148,7 +151,8 @@ class AdminBotsApiController {
                 Objects.requireNonNullElse(body.buying(), usual.buying()),
                 Objects.requireNonNullElse(body.dailyPurchases(), usual.dailyPurchases()),
                 new BotTalk(Objects.requireNonNullElse(body.messagesPerHour(), usual.talk().messagesPerHour()),
-                        Objects.requireNonNullElse(body.phrases(), usual.talk().phrases())));
+                        Objects.requireNonNullElse(body.phrases(), usual.talk().phrases())),
+                Objects.requireNonNullElse(body.stalls(), usual.stalls()));
     }
 
     private static Settings toBody(BotSettings settings) {
@@ -159,7 +163,7 @@ class AdminBotsApiController {
                 settings.minLevel(), settings.maxLevel(),
                 settings.breeds().stream().map(Breed::id).collect(Collectors.toCollection(TreeSet::new)),
                 settings.countedOnline(), habits.helpPercent(), habits.selling(), habits.buying(), habits.dailyPurchases(),
-                habits.talk().messagesPerHour(), habits.talk().phrases());
+                habits.talk().messagesPerHour(), habits.talk().phrases(), habits.stalls());
     }
 
     private static Status toBody(BotStatus status) {

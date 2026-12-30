@@ -58,6 +58,13 @@ final class BotStrolls {
         return territories.of(bot.zone()).exits().containsKey(player.mapId());
     }
 
+    /** Sur la carte d'un zaap, ou juste à côté. */
+    boolean isNearZaap(Bot bot, OnlinePlayer player) {
+        Territory territory = territories.of(bot.zone());
+        return territory.hasLandingOn(player.mapId()) || territory.exitsOf(player.mapId()).stream()
+                .anyMatch(exit -> territory.hasLandingOn(exit.arrival().mapId()));
+    }
+
     List<Integer> mapsOf(Bot bot) {
         return territories.of(bot.zone()).maps();
     }

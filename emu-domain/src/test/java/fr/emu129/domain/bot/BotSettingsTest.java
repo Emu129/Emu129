@@ -93,4 +93,27 @@ class BotSettingsTest {
         assertThat(new CharacterId(CharacterId.FIRST_BOT).isBot()).isTrue();
         assertThat(ON.breeds()).isEqualTo(EnumSet.allOf(Breed.class));
     }
+
+    private static Set<BotSettings.Problem> problemsOf(BotTalk talk) {
+        return new BotSettings(true, ON.population(), ON.zones(), ON.activities(), 1, 10, ON.breeds(), false,
+                BotHabits.DEFAULT.talking(talk)).problems();
+    }
+
+    private static BotTalk saying(String... phrases) {
+        return new BotTalk(10, Map.of(BotTopic.MAP, List.of(phrases)));
+    }
+
+    @Test
+    void theirPhrasesAreCleanedAndNeverHoldALink() {
+        assertThat(saying(" Salut ", "", "Salut").phrasesAbout(BotTopic.MAP)).containsExactly("Salut");
+        assertThat(saying().phrasesAbout(BotTopic.REPLY)).isEmpty();
+        assertThat(problemsOf(BotTalk.DEFAULT)).isEmpty();
+        assertThat(problemsOf(saying("Ah bon... d'accord", "10.5 kamas"))).isEmpty();
+        for (String forbidden : List.of("https://a.b", "va sur www.kamas", "kamas-gratuits.com", "<b>",
+                "a\tb", "a".repeat(201))) {
+            assertThat(problemsOf(saying(forbidden))).as(forbidden).containsExactly(BotSettings.Problem.INVALID_PHRASE);
+        }
+        assertThat(problemsOf(new BotTalk(601, Map.of()))).containsExactly(BotSettings.Problem.INVALID_FREQUENCY);
+        assertThat(problemsOf(new BotTalk(-1, Map.of()))).containsExactly(BotSettings.Problem.INVALID_FREQUENCY);
+    }
 }

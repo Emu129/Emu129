@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.auction.AuctionHouse;
 import fr.emu129.domain.auction.AuctionListing;
 import fr.emu129.domain.auction.LotSize;
@@ -86,6 +87,17 @@ public final class BotTrader implements BotBusiness {
         this.prices = new BotPrices(listings);
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    @Override
+    public List<Offer> offersOf(CharacterId bot) {
+        return listings.findBySeller(new AccountId(bot.value())).stream()
+                .map(listing -> new Offer(nameOf(listing), listing.price())).toList();
+    }
+
+    private static String nameOf(AuctionListing listing) {
+        int count = listing.lot().quantity();
+        return count == 1 ? listing.template().name() : count + " " + listing.template().name();
     }
 
     @Override

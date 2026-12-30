@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
+import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
@@ -29,6 +30,7 @@ import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.bot.BotArtisan;
 import fr.emu129.application.service.bot.BotBusiness;
+import fr.emu129.application.service.bot.BotChatter;
 import fr.emu129.application.service.bot.BotCombats;
 import fr.emu129.application.service.bot.BotEngine;
 import fr.emu129.application.service.bot.BotFactory;
@@ -139,11 +141,16 @@ class BotConfiguration {
     }
 
     @Bean
+    BotChatter botChatter(SpeakUseCase speaking, PresenceRegistry presence, BotBusiness business, RandomSource randoms) {
+        return new BotChatter(speaking, presence, business, randoms.forUser(BotChatter.class));
+    }
+
+    @Bean
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
                         BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
-                        BotLog log, Clock clock, RandomSource randoms) {
-        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, log, clock.withZone(ZONE),
-                randoms.forUser(BotEngine.class));
+                        BotChatter chatter, BotLog log, Clock clock, RandomSource randoms) {
+        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, chatter, log,
+                clock.withZone(ZONE), randoms.forUser(BotEngine.class));
     }
 
     @Bean

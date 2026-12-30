@@ -35,6 +35,8 @@ import fr.emu129.application.fake.InMemoryZaapRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.bot.BotStatus;
+import fr.emu129.application.port.in.game.SpeakCommand;
+import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.BotLog;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ExchangeNotification;
@@ -48,6 +50,8 @@ import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotTalk;
+import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -60,6 +64,8 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSet;
@@ -101,11 +107,18 @@ class BotEngineTest {
     private final BotSettingsStore store = new BotSettingsStore(saved);
     private final List<String> refused = new ArrayList<>();
     private final List<String> logged = new ArrayList<>();
+    private final List<BotBusiness.Offer> offers = new ArrayList<>();
+    private final List<SpeakCommand> said = new ArrayList<>();
     private final List<CharacterId> marketVisits = new ArrayList<>();
     private final BotBusiness business = new BotBusiness() {
         @Override
         public void visitMarket(CharacterId bot, BotHabits habits, Instant now) {
             marketVisits.add(bot);
+        }
+
+        @Override
+        public List<Offer> offersOf(CharacterId bot) {
+            return offers;
         }
 
         @Override
@@ -188,7 +201,11 @@ class BotEngineTest {
         };
         engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
-                        new SplittableRandom(5)), refusals, combats, labour, business, log, clock, new SplittableRandom(7));
+                        new SplittableRandom(5)), refusals, combats, labour, business,
+                new BotChatter(command -> {
+                    said.add(command);
+                    return new SpeakResult.Sent(1);
+                }, presence, business, new SplittableRandom(3)), log, clock, new SplittableRandom(7));
         bots = new ManageBotsService(store, engine);
     }
 
@@ -236,6 +253,63 @@ class BotEngineTest {
         live(Duration.ofMinutes(5));
         assertThat(online()).isEmpty();
         assertThat(logged).isEmpty();
+    }
+
+    private void talking(int messagesPerHour, Map<BotTopic, List<String>> phrases) {
+        BotSettings some = asking(20);
+        assertThat(bots.change(new BotSettings(true, some.population(), some.zones(), Map.of(BotActivity.CHAT, 1),
+                10, 40, some.breeds(), false, BotHabits.DEFAULT.talking(new BotTalk(messagesPerHour, phrases))))).isEmpty();
+    }
+
+    @Test
+    void theyTalkToThoseWhoCanReadAndNeverTooMuch() {
+        talking(30, BotTalk.DEFAULT.phrases());
+        live(Duration.ofMinutes(30));
+        assertThat(said).as("nobody to read them").isEmpty();
+
+        enter(1, "Temoin", ASTRUB_ZAAP);
+        live(Duration.ofHours(3));
+        assertThat(said).hasSizeBetween(30, 90).allMatch(command -> command.speaker().isBot())
+                .noneMatch(command -> command.text().contains("{"));
+        assertThat(said).extracting(SpeakCommand::channel).as("nothing on sale, nothing to advertise")
+                .containsOnly(ChatChannel.MAP, ChatChannel.RECRUITMENT);
+
+        said.clear();
+        offers.add(new BotBusiness.Offer("10 Bois de Frêne", 120));
+        live(Duration.ofHours(3));
+        assertThat(said).filteredOn(command -> command.channel() == ChatChannel.TRADE).isNotEmpty()
+                .allMatch(command -> command.text().contains("10 Bois de Frêne"));
+
+        talking(0, BotTalk.DEFAULT.phrases());
+        live(Duration.ofMinutes(1));
+        said.clear();
+        live(Duration.ofHours(2));
+        assertThat(said).isEmpty();
+    }
+
+    @Test
+    void aBotAnswersAPrivateMessageOnceAndNeverWritesFirst() {
+        OnlinePlayer player = enter(1, "Temoin", ASTRUB_ZAAP);
+        talking(1, Map.of(BotTopic.REPLY, List.of("Occupé, niveau {level}")));
+        live(Duration.ofMinutes(5));
+        assertThat(said).isEmpty();
+
+        OnlinePlayer bot = online().getFirst();
+        ChatNotification whisper = new ChatNotification.ChatMessageReceived(ChatChannel.PRIVATE, player.character(),
+                new ChatText("salut"), "");
+        bot.connection().notify(whisper);
+        live(Duration.ofSeconds(2));
+        assertThat(said).as("it takes time to type").isEmpty();
+        live(Duration.ofSeconds(10));
+        bot.connection().notify(whisper);
+        live(Duration.ofSeconds(20));
+        assertThat(said).containsExactly(SpeakCommand.whisper(bot.character().id(), "Temoin",
+                "Occupé, niveau " + bot.character().level().value(), ""));
+
+        online().getLast().connection().notify(new ChatNotification.ChatMessageReceived(ChatChannel.PRIVATE,
+                bot.character(), new ChatText("salut"), ""));
+        live(Duration.ofSeconds(20));
+        assertThat(said).as("bots do not chat together").hasSize(1);
     }
 
     @Test

@@ -18,6 +18,8 @@ import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotTalk;
+import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
 
@@ -49,7 +51,8 @@ class JdbcBotSettingsRepositoryTest {
         hours.set(4, 10);
         BotSettings chosen = new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 3, 150, 60, hours),
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
-                Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, false, true, 7));
+                Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, false, true, 7, new BotTalk(12,
+                        Map.of(BotTopic.MAP, List.of("Salut, toi : ça va ?", "Yop")))));
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);
         assertThat(settings.load()).isEqualTo(chosen);

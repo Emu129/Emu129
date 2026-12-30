@@ -39,6 +39,8 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         INVALID_LEVELS,
         INVALID_HELP,
         INVALID_TRADE,
+        INVALID_FREQUENCY,
+        INVALID_PHRASE,
         NO_ZONE,
         NO_ACTIVITY,
         NO_BREED
@@ -88,6 +90,12 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         }
         if (!habits.hasValidTrade()) {
             problems.add(Problem.INVALID_TRADE);
+        }
+        if (!habits.talk().hasValidFrequency()) {
+            problems.add(Problem.INVALID_FREQUENCY);
+        }
+        if (!habits.talk().hasValidPhrases()) {
+            problems.add(Problem.INVALID_PHRASE);
         }
         if (enabled && zones.isEmpty()) {
             problems.add(Problem.NO_ZONE);

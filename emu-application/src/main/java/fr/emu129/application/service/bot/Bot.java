@@ -1,10 +1,14 @@
 package fr.emu129.application.service.bot;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import fr.emu129.application.service.bot.BotTerritories.Exit;
@@ -34,6 +38,8 @@ final class Bot {
     private Optional<Help> plannedHelp = Optional.empty();
     /** Le dernier combat de joueur auquel il a pensé, qu'il y soit allé ou non. */
     private int lastCall;
+    private final Set<CharacterId> correspondents = new HashSet<>();
+    private final Deque<Answer> answers = new ArrayDeque<>();
 
     Bot(CharacterId id, String name, BotConnection connection, BotZone zone, BotActivity activity, Instant leavesAt,
         Instant nextActionAt) {
@@ -64,6 +70,10 @@ final class Bot {
 
     /** Le coup de main qu'il va donner. */
     record Help(Instant at, BotCombats.Call call) {
+    }
+
+    /** Ce qu'il va répondre à un joueur, le temps de taper. */
+    record Answer(Instant at, CharacterId to) {
     }
 
     /** Ce qu'il va décliner, le temps de lire. */
@@ -142,6 +152,21 @@ final class Bot {
 
     void refused() {
         refusal = Optional.empty();
+    }
+
+    /** @return si c'est la première fois que ce joueur lui écrit */
+    boolean meets(CharacterId player) {
+        return correspondents.add(player);
+    }
+
+    void answerLater(Answer answer) {
+        answers.addLast(answer);
+    }
+
+    /** La plus ancienne réponse prête à partir. */
+    Optional<Answer> takeAnswer(Instant now) {
+        return Optional.ofNullable(answers.peekFirst()).filter(answer -> !now.isBefore(answer.at()))
+                .map(ready -> answers.removeFirst());
     }
 
     Optional<Instant> readyAt() {

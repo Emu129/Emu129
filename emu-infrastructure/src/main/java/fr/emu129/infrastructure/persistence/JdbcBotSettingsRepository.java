@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -19,6 +20,8 @@ import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
+import fr.emu129.domain.bot.BotTalk;
+import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
 
@@ -88,7 +91,14 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("selling", String.valueOf(settings.habits().selling()));
         rows.put("buying", String.valueOf(settings.habits().buying()));
         rows.put("daily_purchases", String.valueOf(settings.habits().dailyPurchases()));
+        rows.put("messages_per_hour", String.valueOf(settings.habits().talk().messagesPerHour()));
+        settings.habits().talk().phrases().forEach((topic, phrases) -> rows.put(phrasesRow(topic), String.join("\n", phrases)));
         return rows;
+    }
+
+    /** Une phrase par ligne. */
+    private static String phrasesRow(BotTopic topic) {
+        return "phrases_" + topic.name().toLowerCase(Locale.ROOT);
     }
 
     private static BotSettings fromRows(Map<String, String> rows) {
@@ -104,7 +114,9 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
 
     private static BotHabits habits(Map<String, String> rows) {
         return new BotHabits(number(rows, "help_percent"), Boolean.parseBoolean(rows.get("selling")),
-                Boolean.parseBoolean(rows.get("buying")), number(rows, "daily_purchases"));
+                Boolean.parseBoolean(rows.get("buying")), number(rows, "daily_purchases"),
+                new BotTalk(number(rows, "messages_per_hour"), Arrays.stream(BotTopic.values()).collect(
+                        Collectors.toMap(topic -> topic, topic -> rows.get(phrasesRow(topic)).lines().toList()))));
     }
 
     private static int number(Map<String, String> rows, String name) {

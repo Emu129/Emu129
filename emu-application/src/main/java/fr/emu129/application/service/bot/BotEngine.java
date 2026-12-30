@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -59,6 +60,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotTraining training;
     private final BotCombats combats;
     private final BotBusiness business;
+    private final BotChatter chatter;
     private final BotRefusals refusals;
     private final BotLog log;
     private final Clock clock;
@@ -71,8 +73,8 @@ public final class BotEngine implements RunBotsUseCase {
 
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                     BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business, BotLog log,
-                     Clock clock, RandomGenerator random) {
+                     BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
+                     BotChatter chatter, BotLog log, Clock clock, RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(world, "world");
         this.presence = world.presence();
@@ -82,6 +84,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.training = factory.training();
         this.combats = Objects.requireNonNull(combats, "combats");
         this.business = Objects.requireNonNull(business, "business");
+        this.chatter = Objects.requireNonNull(chatter, "chatter");
         this.refusals = Objects.requireNonNull(refusals, "refusals");
         this.log = Objects.requireNonNull(log, "log");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -111,6 +114,7 @@ public final class BotEngine implements RunBotsUseCase {
         for (Bot bot : List.copyOf(bots.values())) {
             animate(bot, current, now);
         }
+        chatter.chat(bots.values(), current.habits().talk(), now);
         if (!now.isBefore(nextTurnoverAt)) {
             turnOver(current, now);
         }
@@ -145,7 +149,7 @@ public final class BotEngine implements RunBotsUseCase {
                 remove(bot);
                 return;
             }
-            if (!answer(bot, now)) {
+            if (!answer(bot, current, now)) {
                 return;
             }
             if (player.get().fighting()) {
@@ -208,13 +212,21 @@ public final class BotEngine implements RunBotsUseCase {
                 });
     }
 
-    /** Il décline ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
-    private boolean answer(Bot bot, Instant now) {
-        List<BotConnection.Request> requests = bot.connection().takeRequests();
+    /** Il répond à qui lui écrit et décline ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
+    private boolean answer(Bot bot, BotSettings current, Instant now) {
+        List<BotConnection.Request> requests = new ArrayList<>(bot.connection().takeRequests());
         if (requests.contains(new BotConnection.Request.Expulsion())) {
             remove(bot);
             return false;
         }
+        requests.removeIf(request -> {
+            if (request instanceof BotConnection.Request.Whisper(CharacterId sender)) {
+                chatter.hear(bot, sender, now);
+                return true;
+            }
+            return false;
+        });
+        chatter.answer(bot, current.habits().talk(), now);
         if (!requests.isEmpty()) {
             bot.refusal().ifPresent(pending -> refuse(bot, pending));
             bot.refuseLater(new Bot.Refusal(now.plusMillis(random.nextLong(1_000, 3_000)), requests));

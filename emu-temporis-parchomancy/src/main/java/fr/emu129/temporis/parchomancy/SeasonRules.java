@@ -11,7 +11,7 @@ final class SeasonRules {
 
     /** Joueurs dans un combat contre des monstres. */
     static final int TEAM = 4;
-    /** Le devblog annonce ce bonus sans le chiffrer : cette valeur est inventée. */
+    /** Le message de passage de niveau de la saison, vu en vidéo, annonce 10 pods. */
     static final int PODS_PER_LEVEL = 10;
 
     private SeasonRules() {

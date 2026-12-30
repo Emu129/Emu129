@@ -34,6 +34,7 @@ import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
@@ -82,7 +83,7 @@ class SeasonItemsTest {
     void theClientOffersToUseThem() {
         assertThat(items.texts().lines()).filteredOn(line -> line.contains("u: true"))
                 .extracting(line -> line.substring(4, 9)).containsExactly("20500", "20501", "20502", "20503",
-                "20506", "20513", "20514", "20526", "20527", "20528");
+                "20506", "20513", "20514", "20526", "20527", "20528", "20577");
     }
 
     private List<MonsterLoot.Drop> dropsWith(Map<String, String> settings) {
@@ -181,6 +182,11 @@ class SeasonItemsTest {
 
         @Override
         public void watchSteps(int mapId, StepWatcher watcher) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void watchTouch(MapPosition object, TouchWatcher watcher) {
             throw new UnsupportedOperationException();
         }
 

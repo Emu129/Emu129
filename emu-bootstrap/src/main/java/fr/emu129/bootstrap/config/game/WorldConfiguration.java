@@ -205,7 +205,8 @@ class WorldConfiguration {
                                                             FightService fights, Gates gates, MovingMaze maze,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
                                                             Inventories inventories, KnownEmotes emotes,
-                                                            Shrines shrines, ClassPlaces places) {
+                                                            Shrines shrines, ClassPlaces places,
+                                                            ExtensionWorld extensions) {
         UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
                 lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
@@ -217,6 +218,7 @@ class WorldConfiguration {
         service.fitWith(gates, maze,
                 new TouchableScenery(touches, teleport, savePoints, inventories, emotes, gifts, shrines),
                 new TrashBins(exchanges), inventories);
+        service.watchTouchesWith(extensions::touchWatcherOf);
         return service;
     }
 

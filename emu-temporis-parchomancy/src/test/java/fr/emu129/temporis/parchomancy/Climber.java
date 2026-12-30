@@ -1,6 +1,7 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import fr.emu129.domain.alignment.AllegianceView;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Stats;
 import fr.emu129.domain.item.ConditionSubject;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.plugin.api.PluginPlayers;
 
@@ -21,6 +23,8 @@ final class Climber implements PluginPlayers {
     final List<Integer> completed = new ArrayList<>();
     final List<String> told = new ArrayList<>();
     final Map<Integer, Integer> bag = new HashMap<>();
+    final Map<EquipmentSlot, Integer> worn = new EnumMap<>(EquipmentSlot.class);
+    Stats stats = Stats.NONE;
     Set<Integer> finished = Set.of();
     int lifePercent = 100;
 
@@ -40,6 +44,11 @@ final class Climber implements PluginPlayers {
     }
 
     @Override
+    public Map<EquipmentSlot, Integer> equipped(CharacterId character) {
+        return worn;
+    }
+
+    @Override
     public int level(CharacterId character) {
         return 1;
     }
@@ -51,8 +60,7 @@ final class Climber implements PluginPlayers {
 
     @Override
     public boolean meets(CharacterId character, ItemConditions conditions) {
-        Stats none = Stats.NONE;
-        return conditions.isMetBy(new ConditionSubject(1, 1, 1, 0, "Anna", none, none, bag.keySet(), Set.copyOf(started),
+        return conditions.isMetBy(new ConditionSubject(1, 1, 1, 0, "Anna", stats, stats, bag.keySet(), Set.copyOf(started),
                 Set.copyOf(completed), finished, Set.of(), Map.of(), AllegianceView.of(Allegiance.NEUTRAL)));
     }
 

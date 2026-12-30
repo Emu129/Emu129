@@ -397,3 +397,6 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20497;98;41;50;51;60;;0;;;enemies
 20497;5;4;;;;;0;;;enemies
 20498;128;3;;6;;;2;;;allies
+# Crystal énergétique (EMU129-395) : la puissance et la taille de la zone sont entendues dans la vidéo
+20258;181;20506;1;;;;0;;;anyone
+20499;138;300;;;;;-1;;C3;friends

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -15,6 +16,7 @@ import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.world.ReadableDocument;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
@@ -30,6 +32,8 @@ final class SeasonItems {
     private static final int KEY_TYPE = 84;
     private static final int DOFUS_TYPE = 23;
     private static final int KEY_GFX = 226;
+    /** La date des livres de la saison, dans data/docs du client. */
+    private static final String DOCUMENTS_VERSION = "2612300000";
     private static final int RALLY_DISTANCE = 50;
     /** En secondes. */
     private static final int RALLY_DELAY = 300;
@@ -72,6 +76,8 @@ final class SeasonItems {
                     true));
             case "purse" -> TowerFloor.pairs(item.get("effects")).<UseAction>map(gift ->
                     new UseAction.GiveItem(gift[0], gift[1])).toList();
+            case "document" -> List.of(new UseAction.ReadDocument(new ReadableDocument(Integer.parseInt(item.get("id")),
+                    DOCUMENTS_VERSION, OptionalInt.empty())));
             case "rally" -> List.of(new UseAction.RallyParty(RALLY_DISTANCE, RALLY_DELAY));
             default -> List.of();
         };

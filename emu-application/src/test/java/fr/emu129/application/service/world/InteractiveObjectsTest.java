@@ -60,6 +60,7 @@ import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -195,6 +196,18 @@ class InteractiveObjectsTest {
     private int water() {
         return inventories.of(player.id()).items().stream().filter(item -> item.template().id() == 311)
                 .mapToInt(Item::quantity).sum();
+    }
+
+    @Test
+    void anObjectWatchedByAModuleAnswersToItAlone() {
+        List<CharacterId> touched = new ArrayList<>();
+        MapPosition lever = new MapPosition(MAP, LEVER_CELL);
+        service.watchTouchesWith(object -> object.equals(lever) ? Optional.of(touched::add) : Optional.empty());
+
+        assertThat(service.use(player.id(), LEVER_CELL, 179)).isEqualTo(new Started(0));
+        assertThat(touched).containsExactly(player.id());
+        assertThat(service.use(player.id(), WELL_CELL, 102)).isEqualTo(new Started(1500));
+        assertThat(touched).as("only the watched object").hasSize(1);
     }
 
     @Test

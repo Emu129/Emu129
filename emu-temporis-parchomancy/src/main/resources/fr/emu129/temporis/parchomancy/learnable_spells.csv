@@ -64,3 +64,5 @@ id;name;rarity;rarity_from;level;element;classic_spell;effects_from;origin;ap;mi
 20255;Capture d'âmes;rare;capture;1;boost;413;classic;unknown;4/3/2;0;0;11/8/6;;;;yes;no;
 20256;Flammes indomptables;epic;official;25;fire;;official;page;5/5/4;1;5;;;1;50;yes;no;line
 20257;Pelle Massacrante;epic;official;80;earth;58;official;page;5;1;6/6/7;;;1;50;yes;yes;
+# Le sort caché derrière les dix leviers (EMU129-395) : valeurs relevées dans la vidéo de l'énigme.
+20258;Crystal énergétique;legendary;capture;110;boost;;capture;secret;5;1;2;8;;;;yes;yes;free

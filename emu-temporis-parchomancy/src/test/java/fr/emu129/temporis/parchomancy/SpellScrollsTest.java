@@ -121,8 +121,9 @@ class SpellScrollsTest {
 
     @Test
     void aSpellHasThreeRanksAndALegendaryOneASingleRank() {
-        assertThat(spells).hasSize(55).allSatisfy(spell -> {
-            assertThat(spell.levels()).hasSize(spell.id() >= WRATH && spell.id() <= FEAST ? 1 : 3);
+        assertThat(spells).hasSize(56).allSatisfy(spell -> {
+            assertThat(spell.levels()).hasSize(
+                    spell.id() >= WRATH && spell.id() <= FEAST || spell.id() == SpellScrolls.HIDDEN_SPELL ? 1 : 3);
             assertThat(spell.passive()).isFalse();
         });
         assertThat(highest(20200).requiredLevel()).isEqualTo(3);
@@ -138,7 +139,7 @@ class SpellScrollsTest {
     @Test
     void everySpellDoesSomethingWhateverTheClass() {
         assertThat(spells).allSatisfy(spell -> {
-            if (!PLACED.contains(spell.id())) {
+            if (!PLACED.contains(spell.id()) && spell.id() != SpellScrolls.HIDDEN_SPELL) {
                 assertThat(cast(spell.id(), 1).events()).as(spell.name()).isNotEmpty();
             }
         });
@@ -202,7 +203,7 @@ class SpellScrollsTest {
         Spellbook spellbook = new Spellbook(List.of(new SpellSlot(20200, 2, 5), new SpellSlot(20233, 1, 0),
                 new SpellSlot(20301, 1, 1)));
         assertThat(SpellScrolls.read().progress(spellbook))
-                .isEqualTo(new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS", 2, 55));
+                .isEqualTo(new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS", 2, 56));
     }
 
     @Test
@@ -212,7 +213,7 @@ class SpellScrollsTest {
                         "n: \"Tumulte de Shariva\", c: 13, o: 3, t: 6}");
         assertThat(ClassSpells.read().texts()).contains("n: \"Carquois magique\", b: 9, c: 10, p: true}",
                 "n: \"Ennemi juré\", b: 9, c: 10, p: false}");
-        assertThat(SpellScrolls.read().texts("items").lines()).hasSize(55)
+        assertThat(SpellScrolls.read().texts("items").lines()).hasSize(56)
                 .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Page de Parchomancie : Lancer de pièce\"")
                         && line.contains("jusqu'au rang 3") && line.contains("g: 20600, l: 3,")
                         && line.contains("c: \"PL>2\""))

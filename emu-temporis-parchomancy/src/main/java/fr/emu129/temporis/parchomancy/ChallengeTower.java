@@ -1,5 +1,6 @@
 package fr.emu129.temporis.parchomancy;
 
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -50,6 +52,7 @@ final class ChallengeTower {
     private final RelicTrade relics = RelicTrade.read();
     private final List<TieredQuest> quests = TieredQuest.readAll();
     private final List<PortalChest> portalChests = PortalChest.readAll();
+    private final LeverRiddle riddle = LeverRiddle.read();
     private final List<Map<String, String>> npcs = SeasonTable.read(ChallengeTower.class, "tower_npcs.csv");
     private final List<Map<String, String>> dialogs = SeasonTable.read(ChallengeTower.class, "tower_dialogs.csv");
 
@@ -66,11 +69,12 @@ final class ChallengeTower {
     void drop(PluginMonsters monsters, PluginSettings settings, PluginPlayers players, TowerDoors doors) {
         items.drop(monsters, settings);
         relics.drop(monsters, settings, players);
+        riddle.drop(monsters, players);
         floors.forEach(floor -> floor.key().ifPresent(key -> key.drop(monsters, settings, players, doors)));
     }
 
     void install(PluginWorld world, PluginSettings settings, PluginPlayers players, TowerDoors doors,
-                 ToIntFunction<CharacterId> knownSpells) {
+                 ToIntFunction<CharacterId> knownSpells, Predicate<CharacterId> knowsTheHiddenSpell) {
         TowerMaps.install(world);
         items.install(world);
         pages.explain(world);
@@ -112,7 +116,9 @@ final class ChallengeTower {
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
         CurrentChallenge current = new CurrentChallenge(floors, players, doors);
-        world.watchSteps(TowerRoom.HALL.mapId(), current.from(TowerRoom.HALL.waysDown()));
+        world.watchSteps(TowerRoom.HALL.mapId(),
+                LeverRiddle.trapdoor(players, current.from(TowerRoom.HALL.waysDown())));
+        riddle.install(world, players, Clock.systemDefaultZone(), floors.size(), knowsTheHiddenSpell);
         TowerRoom.reachRoof(world);
         world.watchSteps(TowerRoom.HATCH.mapId(), current.from(List.of(TowerRoom.HATCH)));
         floors.forEach(floor -> {
@@ -194,6 +200,7 @@ final class ChallengeTower {
                     + each(TowerFloor::dialogTexts);
             case "quests" -> LazarusQuest.texts(floors)
                     + quests.stream().map(TieredQuest::questTexts).collect(Collectors.joining()) + relics.questTexts()
+                    + riddle.questTexts()
                     + chests(PortalChest::questTexts)
                     + Parchouette.questTexts() + each(TowerFloor::questTexts);
             default -> "";

@@ -67,11 +67,11 @@ class SeasonDataTest {
     void everyLearnableSpellHasItsEffectsAndTheirOrigin() throws IOException {
         String classicSpells = Files.readString(CLASSIC_SPELLS);
 
-        assertThat(read("learnable_spells.csv")).hasSize(55).allSatisfy(row -> {
+        assertThat(read("learnable_spells.csv")).hasSize(56).allSatisfy(row -> {
             assertThat(row.get("rarity")).isIn("common", "rare", "epic", "legendary");
             assertThat(row.get("rarity_from")).isIn("official", "capture", "found", "deduced", "invented");
-            assertThat(row.get("origin")).isIn("page", "unknown", "event", "animation");
-            assertThat(row.get("effects_from")).isIn("official", "found", "classic", "deduced", "invented");
+            assertThat(row.get("origin")).isIn("page", "unknown", "event", "animation", "secret");
+            assertThat(row.get("effects_from")).isIn("official", "capture", "found", "classic", "deduced", "invented");
             if (row.get("effects_from").equals("classic")) {
                 assertThat(row.get("classic_spell")).isNotBlank();
             }
@@ -97,7 +97,7 @@ class SeasonDataTest {
         assertThat(read("spell_ranks.csv")).extracting(row -> row.get("copies_legendary"))
                 .containsExactly("1", "", "");
         assertThat(read("learnable_spells.csv")).filteredOn(row -> row.get("rarity").equals("legendary"))
-                .hasSize(5).allSatisfy(row -> assertThat(row.values()).noneMatch(value -> value.contains("/")));
+                .hasSize(6).allSatisfy(row -> assertThat(row.values()).noneMatch(value -> value.contains("/")));
     }
 
     @Test

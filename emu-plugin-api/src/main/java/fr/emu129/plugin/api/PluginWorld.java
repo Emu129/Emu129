@@ -17,6 +17,7 @@ import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.world.MapPosition;
 
 /**
@@ -62,6 +63,12 @@ public interface PluginWorld {
 
     /** Suit les pas des joueurs sur cette carte ; un seul par carte. */
     void watchSteps(int mapId, StepWatcher watcher);
+
+    /**
+     * Suit ceux qui touchent cet objet du décor : il répond à la place du jeu. Le dessin de l'objet doit être de ceux que le
+     * client sait toucher, et sa cellule le permettre.
+     */
+    void watchTouch(MapPosition object, TouchWatcher watcher);
 
     /** Ajoute une carte, ou redessine celle du jeu qui porte ce numéro. */
     void addMap(AddedMap map);

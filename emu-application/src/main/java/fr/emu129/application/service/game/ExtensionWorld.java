@@ -38,6 +38,7 @@ import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.StepWatcher;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.scene.TouchWatcher;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapPlace;
@@ -62,6 +63,7 @@ public final class ExtensionWorld {
     private final Map<MapPosition, Teleporter> exits = new ConcurrentHashMap<>();
     private final Map<MapPosition, ExitGuard> guards = new ConcurrentHashMap<>();
     private final Map<Integer, StepWatcher> watchers = new ConcurrentHashMap<>();
+    private final Map<MapPosition, TouchWatcher> touches = new ConcurrentHashMap<>();
     private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
 
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
@@ -123,6 +125,15 @@ public final class ExtensionWorld {
     /** Qui suit les pas des joueurs sur cette carte. */
     public Optional<StepWatcher> watcherOf(int mapId) {
         return Optional.ofNullable(watchers.get(mapId));
+    }
+
+    public void watchTouch(MapPosition object, TouchWatcher watcher) {
+        add(touches, object, watcher, "Touch of object");
+    }
+
+    /** Qui suit ceux qui touchent cet objet du décor. */
+    public Optional<TouchWatcher> touchWatcherOf(MapPosition object) {
+        return Optional.ofNullable(touches.get(object));
     }
 
     Optional<ExitGuard> guardOf(MapPosition location) {

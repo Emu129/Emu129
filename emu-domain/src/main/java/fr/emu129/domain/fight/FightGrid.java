@@ -24,10 +24,11 @@ public final class FightGrid {
     private final int width;
 
     public FightGrid(MapLayout layout) {
-        this.layout = Objects.requireNonNull(layout, "layout");
+        this.layout = Objects.requireNonNull(layout, "layout").forFights();
         this.width = layout.width();
     }
 
+    /** La carte du combat : voir {@link MapLayout#forFights()}. */
     public MapLayout layout() {
         return layout;
     }

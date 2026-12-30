@@ -68,8 +68,10 @@ final class FightOpenings {
 
     /** Celles de la base, sinon des cellules autour des deux adversaires ; vide si la carte n'a pas la place. */
     Optional<FightPlaces> placesBetween(GameMap map, int attackerCell, int targetCell) {
-        return maps.findFightPlaces(map.id()).filter(stored -> stored.fits(1, 1))
-                .or(() -> Optional.of(FightPlacement.around(MapLayout.of(map), attackerCell, targetCell,
+        MapLayout layout = MapLayout.of(map);
+        return maps.findFightPlaces(map.id()).map(stored -> stored.standableOn(layout))
+                .filter(stored -> stored.fits(1, 1))
+                .or(() -> Optional.of(FightPlacement.around(layout, attackerCell, targetCell,
                         GENERATED_PLACES_PER_TEAM)))
                 .filter(chosen -> chosen.fits(1, 1));
     }

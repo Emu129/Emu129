@@ -85,6 +85,15 @@ public final class MapLayout {
         }).toList());
     }
 
+    /** La même carte, où seules les cellules qui portent un combattant sont praticables. */
+    public MapLayout forFights() {
+        if (cells.stream().allMatch(cell -> cell.walkable() == cell.holdsFighters())) {
+            return this;
+        }
+        return new MapLayout(width, cells.stream().map(cell -> new MapCell(cell.id(), cell.holdsFighters(),
+                cell.lineOfSight(), cell.interactiveObject(), cell.active(), cell.movement())).toList());
+    }
+
     public int width() {
         return width;
     }

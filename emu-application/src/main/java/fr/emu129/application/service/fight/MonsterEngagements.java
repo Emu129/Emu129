@@ -189,7 +189,7 @@ final class MonsterEngagements {
     /** Celles de la base si chacun y trouve sa place, sinon des cellules autour du joueur et du groupe. */
     private Optional<FightPlaces> placesFor(GameMap map, MapLayout layout, int playerCell, MonsterGroup group) {
         int monsters = group.members().size();
-        return maps.findFightPlaces(map.id())
+        return maps.findFightPlaces(map.id()).map(stored -> stored.standableOn(layout))
                 .filter(stored -> stored.fits(1, monsters))
                 .or(() -> Optional.of(FightPlacement.around(layout, playerCell, group.cellId(),
                         Math.max(FightOpenings.GENERATED_PLACES_PER_TEAM, monsters))))

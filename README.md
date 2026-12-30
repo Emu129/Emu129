@@ -29,8 +29,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `emu.characters.start-map-id` et `emu.characters.incarnam-map-id`, à 0 par défaut, imposent la même carte à toutes.
 - **Portes à leviers et à dalles** (table `gates`, V109) : une porte s'ouvre 30 secondes quand chaque dalle est occupée
   par un joueur, ou porte l'objet attendu, et que quelqu'un tire le levier ; sans levier, elle s'ouvre sous les pieds.
-  Les grottes aux attitudes demandent de 5 à 9 joueurs et le donjon des larves deux. Au labyrinthe du Minotoror, un
-  levier ouvre le passage entre la salle voisine et la suivante, dans sa direction, et referme tous les autres.
+  Les grottes aux attitudes demandent de 5 à 9 joueurs et le donjon des larves deux ; à celui d'Incarnam, un seul joueur
+  suffit, sur n'importe laquelle des trois dalles (V164). Au labyrinthe du Minotoror, un levier ouvre le passage entre la
+  salle voisine et la suivante, dans sa direction, et referme tous les autres.
 - Poubelles des villes : un coffre commun à tous, vidé au redémarrage. Foire du Trool : la canne à koinkoin coûte dix
   kamas à Krip Soue et sert une fois, un essai sur deux réussit, le koinkoin s'échange contre un lot ; la machine de
   force est gratuite ; les fées d'artifice se fabriquent sans métier. Objets sans menu (table `touchable_objects`) : la

@@ -221,6 +221,39 @@ class ChallengeTowerTest {
         });
     }
 
+    /** Sans soleil, le joueur cherche la case à l'aveugle. */
+    @Test
+    void everyWayOutIsMarkedByASun() {
+        world.exits.stream().map(Teleporter::location).forEach(place ->
+                assertThat(objects(world.maps.get(place.mapId()), place.cellId())).as("sun at " + place).contains(1030));
+    }
+
+    @Test
+    void eachPortalLeadsToTheZaapOfItsColour() {
+        assertThat(exitFrom(20551, 136)).as("yellow, Incarnam").isEqualTo(new MapPosition(10297, 199));
+        assertThat(exitFrom(20551, 220)).as("green, Astrub").isEqualTo(new MapPosition(7411, 311));
+        assertThat(exitFrom(20551, 139)).as("blue, Bonta").isEqualTo(new MapPosition(4263, 170));
+        assertThat(exitFrom(20551, 229)).as("red, Brâkmar").isEqualTo(new MapPosition(5295, 561));
+    }
+
+    @Test
+    void theHatchBringsBackDownThoseWithoutAChallenge() {
+        assertThat(exitFrom(20552, 205)).isEqualTo(TowerRoom.PORTALS.entrance());
+    }
+
+    private MapPosition exitFrom(int mapId, int cell) {
+        return world.exits.stream().filter(exit -> exit.location().equals(new MapPosition(mapId, cell)))
+                .map(Teleporter::destination).findFirst().orElseThrow();
+    }
+
+    /** Les deux décors d'une cellule. */
+    private static List<Integer> objects(AddedMap map, int cell) {
+        int[] codes = map.place().map().cellData().substring(cell * 10, cell * 10 + 10).chars()
+                .map("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"::indexOf).toArray();
+        return List.of(((codes[0] & 4) << 11) + ((codes[4] & 1) << 12) + (codes[5] << 6) + codes[6],
+                ((codes[0] & 2) << 12) + ((codes[7] & 1) << 12) + (codes[8] << 6) + codes[9]);
+    }
+
     /** Où mènent les portails : les zaaps d'Incarnam, d'Astrub, de Bonta et de Brâkmar, que la saison n'ajoute pas. */
     private static boolean isAZaap(MapPosition place) {
         return Set.of(new MapPosition(10297, 199), new MapPosition(7411, 311), new MapPosition(4263, 170),

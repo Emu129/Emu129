@@ -75,7 +75,7 @@ public sealed interface UseAction {
     /**
      * Emmène sur une carte (potions de cité, de village…).
      *
-     * @param kept l'objet reste dans le sac et peut resservir
+     * @param kept l'objet reste dans le sac et peut resservir ; il part même d'Incarnam, qui interdit les autres
      */
     record Teleport(int mapId, int cellId, boolean kept) implements UseAction {
         public Teleport {

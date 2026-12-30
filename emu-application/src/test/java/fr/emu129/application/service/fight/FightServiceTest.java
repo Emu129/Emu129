@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +85,7 @@ import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.TeamOption;
+import fr.emu129.domain.fight.challenge.Ability;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeType;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -625,7 +627,8 @@ class FightServiceTest {
         assertThat(shown).hasSize(1);
         Challenge challenge = shown.getFirst().challenge();
         assertThat(challenge.bonus()).isEqualTo(challenge.type().bonus(2));
-        assertThat(challenge.type().fits(new ChallengeType.Teams(1, 2, false, false, Set.of()))).isTrue();
+        assertThat(challenge.type().fits(new ChallengeType.Teams(List.of(1), List.of(1, 2), false, false, Set.of(),
+                EnumSet.allOf(Ability.class)))).isTrue();
         assertThat(received(witnessConnection, FightNotification.ChallengeShown.class))
                 .as("only the fighters see it").isEmpty();
     }

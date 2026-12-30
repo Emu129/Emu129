@@ -78,6 +78,7 @@ public final class GameSession implements ConnectionSession {
         }
         Optional<Account> redeemed = useCases.redeemGameTicket().redeemTicket(new GameTicket(ticket.value()));
         if (redeemed.isEmpty()) {
+            LOGGER.warn("Ticket from {} refused: unknown, already used or too old", sink.remoteAddress());
             sink.sendAndClose(new GameResponse.TicketRejected());
             return;
         }
@@ -85,7 +86,14 @@ public final class GameSession implements ConnectionSession {
         state = State.CHOOSING_CHARACTER;
         // Normalement déjà fait à la connexion ; ferme quand même une éventuelle autre session de jeu du compte.
         connections.opened(account.id(), sink);
+        LOGGER.info("Account {} arrived from {}", account.username().value(), sink.remoteAddress());
         sink.send(new GameResponse.TicketAccepted());
+    }
+
+    @Override
+    public Optional<String> player() {
+        return Optional.ofNullable(account).map(known -> inGame == null ? known.username().value()
+                : known.username().value() + " (" + inGame.characterName() + ")");
     }
 
     @Override

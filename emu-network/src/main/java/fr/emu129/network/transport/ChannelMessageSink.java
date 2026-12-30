@@ -14,6 +14,7 @@ final class ChannelMessageSink implements MessageSink {
     private final String serverName;
     /** Lue aussi par les autres joueurs, dans leurs propres fils. */
     private volatile String remoteAddress;
+    private volatile boolean closedHere;
 
     ChannelMessageSink(Channel channel, String serverName) {
         this.channel = channel;
@@ -46,13 +47,20 @@ final class ChannelMessageSink implements MessageSink {
 
     @Override
     public void sendAndClose(ServerMessage message) {
+        closedHere = true;
         PacketLog.sent(serverName, remoteAddress, message.encode());
         channel.writeAndFlush(message).addListener(ChannelFutureListener.CLOSE);
     }
 
     @Override
     public void close() {
+        closedHere = true;
         channel.close();
+    }
+
+    /** Vrai si c'est la session qui a mis fin à la connexion. */
+    boolean closedHere() {
+        return closedHere;
     }
 
     @Override

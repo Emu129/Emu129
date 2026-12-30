@@ -310,6 +310,10 @@ final class InGameHandler {
         return player.inGame() && useCases.extensionPackets().receive(player.id(), packet);
     }
 
+    String characterName() {
+        return player.name().value();
+    }
+
     /** À la déconnexion : les autres joueurs de la carte voient le personnage disparaître. */
     void leave() {
         if (player.inGame()) {

@@ -1,5 +1,6 @@
 package fr.emu129.network.transport;
 
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 import org.slf4j.Logger;
@@ -21,6 +22,11 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
     private ChannelMessageSink sink;
     private boolean firstMessage = true;
     private ConnectionSession session;
+    private long connectedAt;
+    private long lastMessageAt;
+    private String lastMessage = "";
+    /** Incident qui a mis fin à la connexion ; vide si l'un des deux bouts l'a fermée normalement. */
+    private String incident = "";
 
     SessionChannelHandler(String serverName, TrustedRelays trustedRelays,
                           Function<MessageSink, ConnectionSession> sessionFactory) {
@@ -31,6 +37,8 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
 
     @Override
     public void channelActive(ChannelHandlerContext context) {
+        connectedAt = System.nanoTime();
+        lastMessageAt = connectedAt;
         sink = new ChannelMessageSink(context.channel(), serverName);
         session = sessionFactory.apply(sink);
         session.onConnected();
@@ -44,6 +52,8 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
             readAnnouncement(message);
             return;
         }
+        lastMessageAt = System.nanoTime();
+        lastMessage = message;
         PacketLog.received(serverName, sink.remoteAddress(), message);
         try {
             session.onMessage(message);
@@ -66,13 +76,31 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
     @Override
     public void channelInactive(ChannelHandlerContext context) {
         if (session != null) {
+            // Avant la sortie, qui peut oublier le joueur
+            session.player().ifPresent(this::logEnd);
             session.onDisconnected();
         }
+    }
+
+    /** Qui a fermé, et ce que le joueur faisait juste avant : sans cette ligne, une déconnexion ne laisse pas de trace. */
+    private void logEnd(String player) {
+        long now = System.nanoTime();
+        LOGGER.info("[{}] {} disconnected from {} after {} s, {}; last message '{}' {} ms before", serverName, player,
+                sink.remoteAddress(), TimeUnit.NANOSECONDS.toSeconds(now - connectedAt), endReason(),
+                PacketSecrets.maskReceived(lastMessage), TimeUnit.NANOSECONDS.toMillis(now - lastMessageAt));
+    }
+
+    private String endReason() {
+        if (!incident.isEmpty()) {
+            return incident;
+        }
+        return sink.closedHere() ? "closed by the server" : "closed by the client or its relay";
     }
 
     @Override
     public void userEventTriggered(ChannelHandlerContext context, Object event) {
         if (event instanceof IdleStateEvent) {
+            incident = "idle for too long";
             LOGGER.info("[{}] {} idle for too long, closing", serverName, sink.remoteAddress());
             context.close();
         }
@@ -80,6 +108,7 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
 
     @Override
     public void exceptionCaught(ChannelHandlerContext context, Throwable cause) {
+        incident = "connection error: " + cause;
         if (cause instanceof TooLongFrameException) {
             LOGGER.warn("[{}] {} sent an oversized message, closing", serverName, sink.remoteAddress());
         } else {

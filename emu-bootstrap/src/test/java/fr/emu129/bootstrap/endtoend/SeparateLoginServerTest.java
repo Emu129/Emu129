@@ -74,6 +74,8 @@ class SeparateLoginServerTest extends EndToEndTest {
         if (onPostgresql()) {
             database("test.db").execute("DROP SCHEMA IF EXISTS separate_login CASCADE");
             database("test.db").execute("CREATE SCHEMA separate_login");
+            // Le même serveur s'ouvre ici avec une sauvegarde vide : refusé si des comptes y ont des personnages.
+            database("test.db").update("DELETE FROM character_counts");
             arguments.add("--spring.datasource.url=" + settings.getProperty("spring.datasource.url")
                     + "?currentSchema=separate_login");
             arguments.add("--emu.login.database.username=emu129");

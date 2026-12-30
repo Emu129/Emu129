@@ -2,6 +2,7 @@
 emu:
   role: all                        # all : tout dans ce processus ; login, game, migration : choisis par le lanceur (image Docker)
   servers: []                      # plusieurs serveurs de jeu : id, name, port, save, rules… (README) ; vide : un seul, décrit ici
+  saves: {}                        # PostgreSQL : schéma de chaque serveur de jeu, par identifiant (README)
   network:
     bind-address: 127.0.0.1        # n'écoute que sur ce PC
     public-address: 127.0.0.1      # adresse annoncée au client pour rejoindre le serveur de jeu
@@ -19,6 +20,7 @@ emu:
     game-addresses: []             # serveurs de jeu des autres processus ou conteneurs (README) ; aucun : le jeu est dans ce processus
     database:
       url: ""                      # base des comptes, commune aux serveurs de jeu ; vide : la sauvegarde ci-dessous
+      schema: common               # leur schéma sur PostgreSQL ; SQLite les garde avec les personnages
   game:
     port: 5555
     link-port: 0                   # port ouvert au serveur de connexion d'un autre processus (0 : aucun)
@@ -118,7 +120,7 @@ spring:
     hikari:
       maximum-pool-size: 1          # SQLite n'accepte qu'un écrivain à la fois
   flyway:
-    locations: classpath:db/save/{vendor}
+    locations: classpath:db/server/{vendor}   # les tables communes ont les leurs : SaveTables
     out-of-order: true              # deux chantiers parallèles peuvent livrer leurs migrations dans le désordre
     ignore-migration-patterns: "*:future,*:missing"  # retour arrière : la base garde les migrations de la version retirée
 

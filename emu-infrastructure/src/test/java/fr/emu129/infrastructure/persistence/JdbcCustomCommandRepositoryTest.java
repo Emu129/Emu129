@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,7 +29,7 @@ class JdbcCustomCommandRepositoryTest {
     void migrateDatabase() {
         SQLiteDataSource dataSource = new SQLiteDataSource();
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         jdbc = JdbcClient.create(dataSource);
         commands = new JdbcCustomCommandRepository(jdbc);
     }

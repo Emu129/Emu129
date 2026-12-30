@@ -44,8 +44,7 @@ class JdbcEmoteRepositoryTest {
         config.enforceForeignKeys(true);
         SQLiteDataSource dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("save.db"));
-        Flyway.configure().dataSource((DataSource) dataSource).locations("classpath:db/save/sqlite").load()
-                .migrate();
+        TestSave.create(dataSource);
         JdbcClient save = JdbcClient.create(dataSource);
         emotes = new JdbcEmoteRepository(save);
         owner = veteran(save);

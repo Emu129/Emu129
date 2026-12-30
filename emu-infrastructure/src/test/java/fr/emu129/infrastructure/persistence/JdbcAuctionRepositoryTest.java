@@ -76,7 +76,7 @@ class JdbcAuctionRepositoryTest {
     @BeforeEach
     void migrateSave() {
         DataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         JdbcClient jdbc = JdbcClient.create(dataSource);
         auctions = new JdbcAuctionRepository(jdbc, templates);
         JdbcAccountRepository accounts = new JdbcAccountRepository(jdbc);

@@ -2,6 +2,13 @@
 # eux-mêmes remplacés par /emu129/config/application.yml (dans le volume) puis par les variables
 # d'environnement (ex. EMU_SERVER_NAME).
 emu:
+  saves:                           # PostgreSQL seulement ; l'emporte sur EMU_SERVERS_<n>_SAVE_SCHEMA
+    4007:                          # Eratz
+      schema: eratz
+      copy-from: main              # au premier lancement : les personnages du schéma principal, qui reste intact
+    643:                           # Lithiniel
+      schema: lithiniel
+      copy-from: lithiniel_140
   network:
     bind-address: 0.0.0.0          # dans un conteneur, il faut écouter partout pour que -p fonctionne
     public-address: 127.0.0.1      # adresse que le client utilise pour joindre le serveur de jeu

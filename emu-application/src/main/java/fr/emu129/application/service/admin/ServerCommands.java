@@ -12,15 +12,17 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.maintenance.RestartCountdown;
 
-/** Commandes de la console sur le serveur lui-même : le redémarrer après un compte à rebours. */
+/** Commandes de la console sur le serveur lui-même : le redémarrer, ou le vider pour une nouvelle saison. */
 public final class ServerCommands implements ConsoleCommands {
 
     static final int MAX_DELAY = 86_400;
     private static final String SYNTAX = "REBOOT <secondes> | CANCEL";
 
     private final RestartCountdown countdown;
+    private final SeasonResets seasons;
 
-    public ServerCommands(RestartCountdown countdown) {
+    public ServerCommands(RestartCountdown countdown, SeasonResets seasons) {
+        this.seasons = Objects.requireNonNull(seasons, "seasons");
         this.countdown = Objects.requireNonNull(countdown, "countdown");
     }
 
@@ -28,7 +30,28 @@ public final class ServerCommands implements ConsoleCommands {
     public List<ConsoleCommand> commands() {
         return List.of(ConsoleCommand.of("REBOOT", SYNTAX,
                 "redémarrer ce serveur de jeu après un compte à rebours annoncé à tous (0 : tout de suite), ou l'annuler",
-                this::reboot, "REDEMARRER"));
+                this::reboot, "REDEMARRER"),
+                ConsoleCommand.of("NEWSEASON", "NEWSEASON <nom du serveur> | CANCEL",
+                "vider ce serveur de jeu à son prochain démarrage : personnages, banques, guildes… sont archivés, "
+                        + "pas effacés, et les comptes restent", this::startNewSeason));
+    }
+
+    /** Le nom du serveur sert de confirmation : la commande tapée sur le mauvais serveur ne fait rien. */
+    private ConsoleReply startNewSeason(OnlinePlayer admin, List<String> arguments) {
+        if (!seasons.supported()) {
+            return error("Ce serveur n'a pas de schéma PostgreSQL à lui : impossible de l'archiver.");
+        }
+        String name = String.join(" ", arguments);
+        if (name.equalsIgnoreCase("CANCEL")) {
+            seasons.cancel();
+            return success("Ce serveur gardera ses personnages.");
+        }
+        if (!name.equalsIgnoreCase(seasons.serverName())) {
+            return error("Pour confirmer, tape le nom de ce serveur : NEWSEASON " + seasons.serverName());
+        }
+        seasons.request();
+        return success("Ce serveur repartira sans aucun personnage à son prochain démarrage. REBOOT <secondes> pour le "
+                + "redémarrer, NEWSEASON CANCEL pour renoncer.");
     }
 
     private ConsoleReply reboot(OnlinePlayer admin, List<String> arguments) {

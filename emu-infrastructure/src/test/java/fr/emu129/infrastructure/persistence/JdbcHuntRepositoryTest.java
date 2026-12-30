@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.time.Instant;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,7 +21,7 @@ class JdbcHuntRepositoryTest {
         // Sans clefs étrangères : les personnages ne sont pas créés.
         SQLiteDataSource dataSource = new SQLiteDataSource();
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("save.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         JdbcHuntRepository hunts = new JdbcHuntRepository(JdbcClient.create(dataSource));
         Instant noon = Instant.parse("2026-12-28T12:00:00Z");
         CharacterId hunter = new CharacterId(1);

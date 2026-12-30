@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -83,7 +82,7 @@ class JdbcRepositoriesTest {
         config.enforceForeignKeys(true);
         SQLiteDataSource dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("test.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        TestSave.create(dataSource);
         jdbc = JdbcClient.create(dataSource);
         introductions = new JdbcIntroductionRepository(jdbc);
         accounts = new JdbcAccountRepository(jdbc);

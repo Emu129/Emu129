@@ -20,6 +20,8 @@ final class SchemaUpdate {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SchemaUpdate.class);
     private static final Duration PERIOD = Duration.ofSeconds(1);
+    /** Un rappel toutes les trente tentatives : l'attente se voit dans les dernières lignes du journal. */
+    private static final int REMINDER = 30;
     private static final int CONNECT_TIMEOUT_MILLIS = 2000;
 
     private SchemaUpdate() {
@@ -31,17 +33,25 @@ final class SchemaUpdate {
      */
     static void apply(Flyway database, List<GameAddress> gameServers) {
         if (isPending(database) && database.info().applied().length > 0) {
-            for (GameAddress gameServer : gameServers) {
-                await("game server " + gameServer.host() + " to stop, before updating the databases",
-                        () -> !answers(gameServer));
-            }
+            awaitStopped(gameServers);
         }
         database.migrate();
     }
 
+    static void awaitStopped(List<GameAddress> gameServers) {
+        for (GameAddress gameServer : gameServers) {
+            await("game server " + gameServer.host() + " to stop, before updating the databases",
+                    () -> !answers(gameServer));
+        }
+    }
+
     /** Pour ceux qui ne touchent pas au schéma. */
     static void awaitDone(Flyway database) {
-        await("the databases to be updated", () -> !isPending(database));
+        await("the databases to be updated", () -> isUpToDate(database));
+    }
+
+    static boolean isUpToDate(Flyway database) {
+        return !isPending(database);
     }
 
     private static boolean isPending(Flyway database) {
@@ -57,12 +67,12 @@ final class SchemaUpdate {
         }
     }
 
-    private static void await(String what, BooleanSupplier done) {
-        boolean waited = false;
-        while (!done.getAsBoolean()) {
-            if (!waited) {
+    static void await(String what, BooleanSupplier done) {
+        for (int attempts = 0; !done.getAsBoolean(); attempts++) {
+            if (attempts == 0) {
                 LOGGER.info("Waiting for {}", what);
-                waited = true;
+            } else if (attempts % REMINDER == 0) {
+                LOGGER.warn("Still waiting for {}", what);
             }
             try {
                 Thread.sleep(PERIOD);

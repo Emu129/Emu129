@@ -72,6 +72,7 @@ class SeveralGameServersTest {
     private static final String BREAD_TYPE = "33";
     private static final String SEASON = "parchomancy";
     private static final String ACCOUNTS_SCHEMA = "several_accounts";
+    private static final String COMMON_SCHEMA = "several_common";
     private static final String HEROIC_SCHEMA = "several_heroic";
 
     @TempDir
@@ -105,7 +106,7 @@ class SeveralGameServersTest {
 
     private static void dropSchemas() {
         if (EndToEndTest.onPostgresql()) {
-            for (String schema : List.of(ACCOUNTS_SCHEMA, HEROIC_SCHEMA)) {
+            for (String schema : List.of(ACCOUNTS_SCHEMA, COMMON_SCHEMA, HEROIC_SCHEMA)) {
                 EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
             }
         }
@@ -138,6 +139,7 @@ class SeveralGameServersTest {
             String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
             arguments.add("--spring.datasource.url=" + postgresql + "/emu129?currentSchema=" + ACCOUNTS_SCHEMA);
             arguments.add("--emu.world.database.url=" + postgresql + "/emu129_world");
+            arguments.add("--emu.login.database.schema=" + COMMON_SCHEMA);
             arguments.add("--emu.servers[1].save.schema=" + HEROIC_SCHEMA);
         } else {
             arguments.add("--spring.datasource.url=jdbc:sqlite:" + directory.resolve("save.db")

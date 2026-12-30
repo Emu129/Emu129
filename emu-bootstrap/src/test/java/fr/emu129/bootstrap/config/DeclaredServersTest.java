@@ -122,8 +122,44 @@ class DeclaredServersTest {
         assertThat(environment("login")).satisfies(server -> {
             assertThat(server.getProperty("emu.login.server-id")).isEqualTo("4007");
             assertThat(server.getProperty("emu.server.name")).isEqualTo("Kingdom");
-            assertThat(server.getProperty("spring.datasource.url")).isEqualTo(MAIN);
+            assertThat(server.getProperty("spring.datasource.url")).isEqualTo(MAIN + "?currentSchema=common");
+            assertThat(server.getProperty("emu.login.database.url")).isEqualTo(MAIN);
         });
+    }
+
+    /** EMU129-408 : l'image connaît les schémas ; un ancien réglage oublié dans un conteneur ne compte plus. */
+    @Test
+    void theSchemasSetByIdWinOverTheOnesOfTheList() {
+        settings.put("emu.saves[22].schema", "season");
+        settings.put("emu.saves[22].copy-from", "heroic");
+        settings.put("emu.saves[4007].schema", "first");
+        settings.put("emu.saves[4007].copy-from", "main");
+        settings.put("emu.server-id", "22");
+        assertThat(environment("game").getProperty("spring.datasource.url")).isEqualTo(MAIN + "?currentSchema=season");
+
+        DeclaredServers declared = DeclaredServers.read(environment("migration"));
+        assertThat(declared.formerSaveOf(22)).map(SaveLocation::schema).contains("heroic");
+        assertThat(declared.formerSaveOf(4007)).map(SaveLocation::url).contains(MAIN);
+        assertThat(declared.formerSaveOf(1)).isEmpty();
+    }
+
+    @Test
+    void theOnlyServerAlsoHasItsSchema() {
+        settings.keySet().removeIf(name -> name.startsWith("emu.servers"));
+        settings.put("emu.saves[4007].schema", "first");
+        assertThat(environment("game")).satisfies(server -> {
+            assertThat(server.getProperty("spring.datasource.url")).isEqualTo(MAIN + "?currentSchema=first");
+            assertThat(server.getProperty("emu.login.database.url")).isEqualTo(MAIN);
+        });
+        settings.put("spring.datasource.url", "jdbc:sqlite:./data/save.db");
+        assertThat(environment("game").getProperty("spring.datasource.url")).isEqualTo("jdbc:sqlite:./data/save.db");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"common", "Bad-Name", "''"})
+    void aServerCannotTakeTheSchemaOfTheAccounts(String schema) {
+        settings.put("emu.saves[4007].schema", schema);
+        assertThatThrownBy(() -> environment("migration")).hasMessageContaining("emu.saves.4007");
     }
 
     @Test
@@ -149,6 +185,7 @@ class DeclaredServersTest {
         "port, 70000, invalid port",
         "save.schema, '', has the save of another server",
         "save.schema, Bad-Name, invalid schema",
+        "save.schema, common, the schema of the accounts",
         "save.url, jdbc:sqlite:x.db, both a save url and a save schema",
     })
     void aConflictIsRefusedAtStartup(String name, String value, String problem) {

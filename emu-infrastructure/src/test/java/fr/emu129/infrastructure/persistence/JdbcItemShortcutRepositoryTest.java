@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.List;
-import javax.sql.DataSource;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,8 +46,7 @@ class JdbcItemShortcutRepositoryTest {
         config.enforceForeignKeys(true);
         SQLiteDataSource dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("save.db"));
-        Flyway.configure().dataSource((DataSource) dataSource).locations("classpath:db/save/sqlite").load()
-                .migrate();
+        TestSave.create(dataSource);
         JdbcClient save = JdbcClient.create(dataSource);
         characters = new JdbcCharacterRepository(save);
         shortcuts = new JdbcItemShortcutRepository(save);

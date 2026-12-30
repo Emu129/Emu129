@@ -4,59 +4,47 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
-/** Les sauvegardes ne sont mises à jour que par le processus qui en est chargé. */
+/**
+ * Chacun met à jour ses propres tables : la connexion n'a pas à savoir où sont les personnages, et un serveur de jeu
+ * n'attend que les comptes.
+ */
 @Configuration(proxyBeanMethods = false)
 class SaveMigrationConfiguration {
 
+    @Bean(destroyMethod = "close")
+    SaveLock saveLock() {
+        return new SaveLock();
+    }
+
     @Bean
-    FlywayMigrationStrategy saveMigration(EmuProperties properties, DeclaredServers declared, Environment environment) {
-        SaveLocation own = SaveLocation.main(environment);
-        EmuProperties.LoginDatabase accounts = properties.login().database();
-        if (!properties.role().migrates()) {
-            return flyway -> {
-                SchemaUpdate.awaitDone(flyway);
-                if (!accounts.url().isBlank()) {
-                    SchemaUpdate.awaitDone(forSave(flyway, SaveLocation.of(accounts)));
-                }
-            };
-        }
-        List<GameAddress> gameServers = properties.gameServersToStop();
+    FlywayMigrationStrategy saveMigration(EmuProperties properties, DeclaredServers declared, Environment environment,
+                                          SaveLock lock) {
+        SaveLocation save = SaveLocation.main(environment);
+        SaveLocation accounts = SaveLocation.accounts(properties.login().database(), save);
+        SaveLocation common = accounts.common(properties.login().database().schema());
+        ServerRole role = properties.role();
         return flyway -> {
-            SchemaUpdate.apply(flyway, gameServers);
-            otherSaves(own, accounts, declared)
-                    .forEach(save -> SchemaUpdate.apply(forSave(flyway, save), gameServers));
+            SaveUpdate update = new SaveUpdate(flyway);
+            if (role.migrates()) {
+                update.updateCommon(common, accounts, properties.gameServersToStop());
+            } else {
+                update.awaitCommon(common);
+            }
+            if (role.hasGame()) {
+                if (role == ServerRole.GAME) {
+                    lock.acquire(save);
+                }
+                int serverId = properties.login().serverId();
+                update.updateServer(serverId, save, declared.formerSaveOf(serverId), common);
+            }
             writePlan(properties.launchPlan(), declared);
         };
-    }
-
-    /** La base des comptes si elle est à part, puis celles des autres serveurs. */
-    private static List<SaveLocation> otherSaves(SaveLocation own, EmuProperties.LoginDatabase accounts,
-                                                 DeclaredServers declared) {
-        List<SaveLocation> saves = new ArrayList<>();
-        if (!accounts.url().isBlank()) {
-            saves.add(SaveLocation.of(accounts));
-        }
-        declared.servers().stream().map(declared::saveOf)
-                .filter(save -> !save.isSameAs(own) && saves.stream().noneMatch(save::isSameAs))
-                .forEach(saves::add);
-        return saves;
-    }
-
-    private static Flyway forSave(Flyway main, SaveLocation save) {
-        FluentConfiguration configuration = Flyway.configure().configuration(main.getConfiguration())
-                .dataSource(save.url(), save.username(), save.password())
-                .locations("classpath:db/save/" + (save.isPostgreSql() ? "postgresql" : "sqlite"));
-        return (save.schema().isEmpty() ? configuration : configuration.schemas(save.schema())).load();
     }
 
     /** Le lanceur ne lit pas les réglages : il apprend ici quels serveurs démarrer. */

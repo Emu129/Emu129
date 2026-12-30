@@ -3,6 +3,7 @@ package fr.emu129.bootstrap.config;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -17,11 +18,14 @@ import org.springframework.core.env.Environment;
 /**
  * Les serveurs de jeu de {@code emu.servers}, vérifiés. Sans liste, les réglages généraux décrivent le seul serveur.
  *
- * @param main base des réglages généraux : les comptes, et la sauvegarde du serveur qui n'en déclare pas
+ * @param main  base des réglages généraux : les comptes, et la sauvegarde du serveur qui n'en déclare pas
+ * @param saves schémas de {@code emu.saves}, par identifiant ; sans effet hors de PostgreSQL
  */
-record DeclaredServers(List<DeclaredServer> servers, SaveLocation main) {
+record DeclaredServers(List<DeclaredServer> servers, SaveLocation main, Map<Integer, SavedSchema> saves) {
 
     static final String PROPERTY = "emu.servers";
+    static final String SAVES = "emu.saves";
+    static final String COMMON_SCHEMA = "emu.login.database.schema";
     /** Le serveur que tient ce processus ; le lanceur le donne à chacun. */
     static final String CHOICE = "emu.server-id";
 
@@ -36,7 +40,9 @@ record DeclaredServers(List<DeclaredServer> servers, SaveLocation main) {
             binder.bind(PROPERTY + "[" + index + "].rules", Bindable.of(DeclaredServer.Rules.class), strict());
         }
         DeclaredServers declared = new DeclaredServers(
-                servers.stream().map(server -> server.announcedLike(environment)).toList(), SaveLocation.main(environment));
+                servers.stream().map(server -> server.announcedLike(environment)).toList(), SaveLocation.main(environment),
+                binder.bind(SAVES, Bindable.mapOf(Integer.class, SavedSchema.class), strict()).orElse(Map.of()));
+        declared.checkSaves(environment.getProperty(COMMON_SCHEMA, "common"));
         declared.check(environment.getProperty("emu.login.port", Integer.class, 0));
         return declared;
     }
@@ -60,7 +66,33 @@ record DeclaredServers(List<DeclaredServer> servers, SaveLocation main) {
     }
 
     SaveLocation saveOf(DeclaredServer server) {
-        return server.save().locate(main);
+        return saveOf(server.id()).orElseGet(() -> server.save().locate(main));
+    }
+
+    /** Le schéma réglé dans {@code emu.saves} : il l'emporte sur celui de la liste des serveurs. */
+    Optional<SaveLocation> saveOf(int serverId) {
+        return saved(serverId).map(save -> main.inSchema(save.schema()));
+    }
+
+    /** D'où viennent ses personnages, tant que son schéma n'existe pas. */
+    Optional<SaveLocation> formerSaveOf(int serverId) {
+        return saved(serverId).filter(save -> !save.copyFrom().isEmpty()).map(save -> save.copiedLocation(main));
+    }
+
+    private Optional<SavedSchema> saved(int serverId) {
+        return main.isPostgreSql() ? Optional.ofNullable(saves.get(serverId)) : Optional.empty();
+    }
+
+    private void checkSaves(String commonSchema) {
+        Set<String> schemas = new HashSet<>(Set.of(commonSchema));
+        saves.forEach((id, save) -> {
+            if (!SCHEMA.matcher(save.schema()).matches() || !schemas.add(save.schema())
+                    || !save.copyFrom().isEmpty() && !SCHEMA.matcher(save.copyFrom()).matches()) {
+                throw new IllegalStateException(SAVES + "." + id + " needs a schema of its own, in lower case: " + save);
+            }
+        });
+        servers.forEach(server -> require(!server.save().schema().equals(commonSchema), server,
+                "cannot use " + commonSchema + ", the schema of the accounts"));
     }
 
     private void check(int loginPort) {

@@ -3,6 +3,7 @@ package fr.emu129.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +121,20 @@ class JdbcRepositoriesTest {
                 .params(account.value(), expiry.toEpochMilli()).update();
 
         assertThat(vipMemberships.findExpiry(account)).contains(expiry);
+    }
+
+    @Test
+    void addsTimeToARunningSubscriptionAndStartsAfreshOtherwise() {
+        AccountId account = anAccount().id();
+        Instant now = Instant.parse("2027-01-01T00:00:00Z");
+        Duration week = Duration.ofDays(7);
+
+        assertThat(vipMemberships.extend(account, now, week)).isEqualTo(now.plus(week));
+        assertThat(vipMemberships.extend(account, now, week)).isEqualTo(now.plus(week).plus(week));
+
+        Instant later = now.plus(Duration.ofDays(60));
+        assertThat(vipMemberships.extend(account, later, week)).isEqualTo(later.plus(week));
+        assertThat(vipMemberships.findExpiry(account)).contains(later.plus(week));
     }
 
     @Test

@@ -18,6 +18,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.domain.account.ogrine.VipPlan;
 import fr.emu129.network.transport.TcpServerSettings;
 import fr.emu129.network.transport.TrustedRelays;
 
@@ -48,6 +49,7 @@ public record EmuProperties(
         @Valid @DefaultValue Archmonsters archmonsters,
         @Valid @DefaultValue Zaaps zaaps,
         @Valid @DefaultValue Vip vip,
+        @Valid @DefaultValue Ogrines ogrines,
         @Valid @DefaultValue DutyFree dutyFree,
         @Valid @DefaultValue Events events,
         @Valid @DefaultValue Plugins plugins,
@@ -328,6 +330,25 @@ public record EmuProperties(
      * @param zaapAnywhere la liste des zaaps, au même prix que devant un zaap
      */
     public record Vip(@DefaultValue("true") boolean bankAnywhere, @DefaultValue("true") boolean zaapAnywhere) {
+    }
+
+    /**
+     * Les ogrines, monnaie des comptes.
+     *
+     * @param vip prix de chaque durée d'abonnement VIP
+     */
+    public record Ogrines(@Valid @DefaultValue VipPrices vip) {
+    }
+
+    /** Prix en ogrines ; 0 retire la durée de la boutique. */
+    public record VipPrices(@Min(0) @DefaultValue("300") long week, @Min(0) @DefaultValue("1000") long month,
+                            @Min(0) @DefaultValue("2700") long quarter, @Min(0) @DefaultValue("5000") long halfYear,
+                            @Min(0) @DefaultValue("9000") long year) {
+
+        public Map<VipPlan, Long> byPlan() {
+            return Map.of(VipPlan.WEEK, week, VipPlan.MONTH, month, VipPlan.QUARTER, quarter,
+                    VipPlan.HALF_YEAR, halfYear, VipPlan.YEAR, year);
+        }
     }
 
     /**

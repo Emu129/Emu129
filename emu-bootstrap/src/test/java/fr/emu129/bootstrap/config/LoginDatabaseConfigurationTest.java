@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.application.port.out.UnitOfWork;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
@@ -37,7 +38,8 @@ class LoginDatabaseConfigurationTest {
         save = JdbcClient.create(migrated("save.db"));
         server = new ApplicationContextRunner()
                 .withUserConfiguration(Settings.class, LoginDatabaseConfiguration.class)
-                .withBean(JdbcClient.class, () -> save);
+                .withBean(JdbcClient.class, () -> save)
+                .withBean(UnitOfWork.class, () -> Runnable::run);
     }
 
     @Test

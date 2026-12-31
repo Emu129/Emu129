@@ -1,5 +1,6 @@
 package fr.emu129.infrastructure.persistence;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -24,5 +25,18 @@ public final class JdbcVipMembershipStore implements VipMembershipStore {
                 .param(accountId.value())
                 .query((row, index) -> Instant.ofEpochMilli(row.getLong("expires_at")))
                 .optional();
+    }
+
+    @Override
+    public Instant extend(AccountId accountId, Instant now, Duration duration) {
+        jdbc.sql("""
+                        INSERT INTO account_vip (account_id, expires_at) VALUES (:account, :now + :added)
+                        ON CONFLICT (account_id) DO UPDATE SET expires_at = :added
+                        + CASE WHEN account_vip.expires_at > :now THEN account_vip.expires_at ELSE :now END""")
+                .param("account", accountId.value())
+                .param("now", now.toEpochMilli())
+                .param("added", duration.toMillis())
+                .update();
+        return findExpiry(accountId).orElseThrow();
     }
 }

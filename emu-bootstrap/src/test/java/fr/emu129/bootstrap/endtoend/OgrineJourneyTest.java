@@ -75,7 +75,7 @@ class OgrineJourneyTest extends EndToEndTest {
 
     @Test
     void purchasesAtTheSameTimeNeverSpendTheSameOgrinesTwice() throws Exception {
-        AccountId buyer = accountWith("acheteuse", 700);
+        AccountId buyer = accountWith("clientevip", 700);
 
         List<VipPurchase> purchases = together(() -> vipShop.buy(buyer, VipPlan.WEEK));
 

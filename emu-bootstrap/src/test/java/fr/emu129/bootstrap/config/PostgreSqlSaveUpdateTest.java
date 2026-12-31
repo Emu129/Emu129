@@ -108,6 +108,7 @@ class PostgreSqlSaveUpdateTest {
         accounts.keySet().removeAll(List.of("season_resets", SaveTables.COMMON.history()));
         Map<String, Object> characters = contentOf(eratz);
         characters.remove(SaveTables.SERVER.history());
+        removeTablesBornLater(accounts);
         removeTablesBornLater(characters);
         assertThat(accounts).hasSize(8);
         assertThat(accounts.keySet()).doesNotContainAnyElementsOf(characters.keySet());
@@ -128,10 +129,10 @@ class PostgreSqlSaveUpdateTest {
         });
     }
 
-    /** Les bots n'existaient pas en 1.4.0 : leurs tables naissent vides. */
+    /** Ni les bots ni les ogrines n'existaient en 1.4.0 : leurs tables naissent vides. */
     private static void removeTablesBornLater(Map<String, Object> content) {
         content.entrySet().removeIf(table -> {
-            boolean born = table.getKey().startsWith("bot_");
+            boolean born = table.getKey().startsWith("bot_") || table.getKey().startsWith("ogrine_");
             if (born) {
                 assertThat(table.getValue()).as(table.getKey()).isEqualTo(List.of());
             }

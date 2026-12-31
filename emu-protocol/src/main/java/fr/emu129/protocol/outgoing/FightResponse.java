@@ -544,7 +544,7 @@ public sealed interface FightResponse extends ServerMessage {
                     .append(line.dead() ? '1' : '0').append(';').append(line.experienceFloor()).append(';')
                     .append(line.experience()).append(';').append(line.experienceCeiling());
             if (line.winner()) {
-                message.append(';').append(line.experienceWon() > 0 ? String.valueOf(line.experienceWon()) : "")
+                message.append(';').append(line.earnsExperience() ? String.valueOf(line.experienceWon()) : "")
                         .append(';')
                         .append(line.guildExperience() > 0 ? String.valueOf(line.guildExperience()) : "")
                         .append(';')
@@ -567,6 +567,11 @@ public sealed interface FightResponse extends ServerMessage {
             public FightResultLine {
                 Objects.requireNonNull(name, "name");
                 Objects.requireNonNull(items, "items");
+            }
+
+            /** Un joueur voit son gain même nul (EMU129-445) ; un monstre ou un percepteur n'a pas de niveau à gagner. */
+            private boolean earnsExperience() {
+                return experienceWon > 0 || experienceCeiling > 0;
             }
 
             /** Sans rien pour la guilde. */

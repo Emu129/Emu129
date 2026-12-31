@@ -64,10 +64,23 @@ class FightRewardsTest {
 
     @Test
     void muchStrongerPlayersEarnLess() {
-        // Niveau 40 contre deux niveaux 2 : 200 × 4/40 = 20, dont la part min(40 ; 2,5 × 2) / 40.
+        // Niveau 40 contre deux niveaux 2 : 200 × 4/40 = 20, dont la part min(40 ; 2,5 × 2) / 40 = 2,5, arrondie à 3.
         Map<Long, FightRewards.Reward> solo = distribute(List.of(winner(1, 40, 0, 100)), twoMonsters(2, 100), 0);
 
-        assertThat(solo.get(1L).experience()).isEqualTo(2);
+        assertThat(solo.get(1L).experience()).isEqualTo(3);
+    }
+
+    @Test
+    void experienceIsRoundedUpOnlyOnceAtTheEnd() {
+        // Niveaux 17 et 9 contre deux niveaux 1 : 100 × 1,1 × 2/26 × 2/26 = 0,65 (EMU129-445).
+        List<Fighter> winners = List.of(winner(1, 17, 0, 100), winner(2, 9, 0, 100));
+
+        assertThat(distribute(winners, twoMonsters(1, 50), 0).values())
+                .allMatch(reward -> reward.experience() == 1);
+        assertThat(distribute(winners, twoMonsters(1, 50), 100).values()).as("0.65 doubled by the bonus is 1.3")
+                .allMatch(reward -> reward.experience() == 2);
+        assertThat(distribute(winners, twoMonsters(1, 0), 100).values()).as("monsters worth nothing")
+                .allMatch(reward -> reward.experience() == 0);
     }
 
     @Test
@@ -83,14 +96,14 @@ class FightRewardsTest {
         // 10 atteint 30 / 3 : deux gagnants comptent, coefficient 1,1 : 220 partagés 10/40 et 30/40.
         Map<Long, FightRewards.Reward> duo = distribute(List.of(winner(1, 10, 0, 100), winner(2, 30, 0, 100)),
                 twoMonsters(20, 100), 0);
-        // 5 n'atteint pas 30 / 3 : coefficient 1 : 200 partagés 5/35 et 30/35.
+        // 5 n'atteint pas 30 / 3 : coefficient 1 : 200 partagés 5/35 et 30/35, arrondis au supérieur.
         Map<Long, FightRewards.Reward> withALowLevel = distribute(
                 List.of(winner(1, 5, 0, 100), winner(2, 30, 0, 100)), twoMonsters(20, 100), 0);
 
         assertThat(duo.get(1L).experience()).isEqualTo(55);
         assertThat(duo.get(2L).experience()).isEqualTo(165);
-        assertThat(withALowLevel.get(1L).experience()).isEqualTo(28);
-        assertThat(withALowLevel.get(2L).experience()).isEqualTo(171);
+        assertThat(withALowLevel.get(1L).experience()).isEqualTo(29);
+        assertThat(withALowLevel.get(2L).experience()).isEqualTo(172);
     }
 
     @Test

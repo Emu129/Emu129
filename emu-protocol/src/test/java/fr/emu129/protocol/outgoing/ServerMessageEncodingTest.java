@@ -207,7 +207,8 @@ class ServerMessageEncodingTest {
                         0, 80, true),
                 new FightResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0, 0, 0, "", 0, 1563,
                         false))).encode())
-                .isEqualTo("GE5000;0;3|7|0|2;7;Bou-Tal;12;0;100;150;200;;;;;;80;1;1|0;-1;31;2;1;0;0;0;;;;;;1563;1;0|");
+                .as("a winning player sees a gain of zero, a monster sees nothing")
+                .isEqualTo("GE5000;0;3|7|0|2;7;Bou-Tal;12;0;100;150;200;0;;;;;80;1;1|0;-1;31;2;1;0;0;0;;;;;;1563;1;0|");
         assertThat(new FightResponse.FightEnded(5000, 40, 12, 7, List.of(
                 new FightResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 180, 200, 30,
                         12, "287~2,373~1", 45, 80, false))).encode())

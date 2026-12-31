@@ -284,7 +284,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   garder ses distances, s'approcher par le vrai chemin de la carte (en contournant un allié qui bloque) ou fuir (en
   échappant d'abord au tacle). Le combat se termine quand une
   équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
-  victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
+  victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau, arrondie à l'entier supérieur ;
   les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 970 objets possibles sur 788 monstres :
   chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). `emu.fights.experience-rate`,
   `emu.fights.kamas-rate` et `emu.fights.drop-rate` multiplient chacun leur part de ce gain (1 par défaut). La colonne `availability` dit

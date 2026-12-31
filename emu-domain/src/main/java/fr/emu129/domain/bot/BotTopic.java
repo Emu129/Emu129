@@ -21,7 +21,10 @@ public enum BotTopic {
             "Il y a du monde à {zone} ce soir ?")),
     /** Leur unique réponse à un joueur qui leur écrit. */
     REPLY("Réponse à un message privé", List.of("Désolé, je suis occupé", "Pas trop le temps là, désolé",
-            "Salut ! Je file, bon jeu", "Pas maintenant, bon jeu à toi"));
+            "Salut ! Je file, bon jeu", "Pas maintenant, bon jeu à toi")),
+    /** À voix haute, quand ils rejoignent un joueur qui les a appelés. */
+    ESCORT("En rejoignant un joueur qui les appelle", List.of("Me voilà !", "J'arrive !", "C'est parti !", "On y va ?",
+            "Je te suis", "Niveau {level}, prêt à taper", "Ok je viens"));
 
     private final String label;
     private final List<String> usualPhrases;

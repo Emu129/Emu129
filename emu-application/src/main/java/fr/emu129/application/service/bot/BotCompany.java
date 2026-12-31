@@ -49,7 +49,7 @@ final class BotCompany {
             return Optional.empty();
         }
         List<Bot> leaders = bots.stream().filter(bot -> bot.activity() == BotActivity.FIGHT && bot.zone() == newcomer.zone()
-                        && bot.leader().isEmpty() && followersOf(bot, bots).size() < MAX_FOLLOWERS)
+                        && bot.leader().isEmpty() && bot.escort().isEmpty() && followersOf(bot, bots).size() < MAX_FOLLOWERS)
                 .filter(bot -> presence.find(bot.id()).filter(player -> strolls.isAtHome(bot, player)
                         && BotHunts.areClose(level, levelOf(player), false)).isPresent())
                 .toList();
@@ -130,7 +130,8 @@ final class BotCompany {
     }
 
     private Optional<Volunteer> volunteer(Bot bot, BotCombats.Plea plea, Instant now) {
-        if (bot.isStanding() || bot.isResting() || bot.rescue().isPresent() || bot.plannedHelp().isPresent()
+        if (bot.isStanding() || bot.isResting() || bot.escort().isPresent()
+                || bot.rescue().isPresent() || bot.plannedHelp().isPresent()
                 || bot.activity() == BotActivity.JOB && !bot.isReady(now)) {
             return Optional.empty();
         }

@@ -1490,6 +1490,20 @@ class FightServiceTest {
     }
 
     @Test
+    void thoseWhoFollowAPlayerFindHisFightEvenAmongOtherBots() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201, 202, 203, 204), List.of(10, 11)));
+        assertThat(fights.placementOf(player.id())).isEmpty();
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+        FightService.OpenFight open = fights.placementOf(player.id()).orElseThrow();
+        fights.joinFight(bot("Un"), open.id(), open.leaderId());
+        fights.joinFight(bot("Deux"), open.id(), open.leaderId());
+        assertThat(fights.placementOf(player.id())).map(FightService.OpenFight::id).contains(open.id());
+        assertThat(fights.joinFight(bot("Trois"), open.id(), open.leaderId())).isEqualTo(FightUseCase.Joining.JOINED);
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+        assertThat(fights.placementOf(player.id())).as("he wants nobody").isEmpty();
+    }
+
+    @Test
     void moreBotsMayComeWhenAPlayerAsksForHelp() {
         maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201, 202, 203, 204, 205, 206), List.of(10, 11)));
         assertThat(fights.engageMonsters(player.id())).isTrue();

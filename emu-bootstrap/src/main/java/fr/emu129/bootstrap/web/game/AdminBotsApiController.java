@@ -65,7 +65,8 @@ class AdminBotsApiController {
     /** Ce qu'on peut choisir, et jusqu'où. */
     record Options(List<Choice> zones, List<Choice> activities, List<Choice> topics,
                    List<Choice> stalls, int maxBots, int maxPercent, int minJournal, int maxJournal, int maxDailyReports,
-                   boolean canReport, int minExperience, int maxExperience) {
+                   boolean canReport, int minExperience, int maxExperience,
+                   int maxFollowers) {
     }
 
     /**
@@ -79,7 +80,7 @@ class AdminBotsApiController {
                     Boolean selling, Boolean buying, Integer dailyPurchases, Integer messagesPerHour,
                     Map<BotTopic, List<String>> phrases, BotStallMode stalls, Boolean watching, Integer journalSize,
                     Boolean reporting, Integer dailyReports, Boolean fromStart, Integer experiencePercent,
-                    Integer groupPercent) {
+                    Integer groupPercent, Integer followers) {
     }
 
     /** @param ticket vide tant qu'elle n'a pas été signalée */
@@ -123,7 +124,7 @@ class AdminBotsApiController {
                         Arrays.stream(BotStallMode.values()).map(mode -> new Choice(mode.name(), mode.label())).toList(),
                         BotPopulation.MAX_BOTS, BotPopulation.MAX_PERCENT, BotWatch.MIN_JOURNAL, BotWatch.MAX_JOURNAL,
                         BotWatch.MAX_DAILY_REPORTS, watch.canReport(), BotGrowth.MIN_PERCENT,
-                        BotGrowth.MAX_PERCENT),
+                        BotGrowth.MAX_PERCENT, BotHabits.MAX_FOLLOWERS),
                 toBody(bots.status()))));
     }
 
@@ -216,6 +217,7 @@ class AdminBotsApiController {
     private static BotHabits toHabits(Settings body, BotHabits usual) {
         return new BotHabits(Objects.requireNonNullElse(body.helpPercent(), usual.helpPercent()),
                 Objects.requireNonNullElse(body.groupPercent(), usual.groupPercent()),
+                Objects.requireNonNullElse(body.followers(), usual.followers()),
                 Objects.requireNonNullElse(body.selling(), usual.selling()),
                 Objects.requireNonNullElse(body.buying(), usual.buying()),
                 Objects.requireNonNullElse(body.dailyPurchases(), usual.dailyPurchases()),
@@ -235,7 +237,7 @@ class AdminBotsApiController {
                 habits.talk().messagesPerHour(), habits.talk().phrases(), habits.stalls(),
                 settings.watch().enabled(), settings.watch().journalSize(), settings.watch().reporting(),
                 settings.watch().dailyReports(), settings.growth().fromStart(),
-                settings.growth().experiencePercent(), habits.groupPercent());
+                settings.growth().experiencePercent(), habits.groupPercent(), habits.followers());
     }
 
     private static Status toBody(BotStatus status) {

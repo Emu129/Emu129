@@ -213,7 +213,8 @@ final class BotStrolls {
             bot.crossedFrom(arrived.mapId());
             moves.changeMap(arrived, exit.get().arrival());
         }
-        if (bot.rescue().isPresent() || bot.leader().isPresent() || bot.huntingGround().isPresent()) {
+        if (bot.escort().isPresent() || bot.rescue().isPresent() || bot.leader().isPresent()
+                || bot.huntingGround().isPresent()) {
             bot.waitUntil(now.plusSeconds(1));
         } else {
             bot.waitUntil(now.plus(bot.isTravelling() ? pause(1, 4) : pause(3, 25)));

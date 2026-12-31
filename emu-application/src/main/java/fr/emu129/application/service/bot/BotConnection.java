@@ -39,7 +39,7 @@ final class BotConnection implements PlayerConnection {
         }
 
         /** Un joueur lui a écrit en privé. */
-        record Whisper(CharacterId sender) implements Request {
+        record Whisper(CharacterId sender, String text) implements Request {
         }
 
         /** Un maître du jeu l'a exclu ou banni. */
@@ -82,7 +82,8 @@ final class BotConnection implements PlayerConnection {
             case FightFlagNotification.ChallengeProposed proposed when proposed.targetId() == bot.value()
                     -> Optional.of(new Request.Challenge(new CharacterId(proposed.challengerId())));
             case ChatNotification.ChatMessageReceived message when message.channel() == ChatChannel.PRIVATE
-                    && !message.speaker().id().isBot() -> Optional.of(new Request.Whisper(message.speaker().id()));
+                    && !message.speaker().id().isBot() -> Optional.of(
+                            new Request.Whisper(message.speaker().id(), message.text().value()));
             case ChatNotification.Kicked ignored -> Optional.of(new Request.Expulsion());
             default -> Optional.empty();
         };

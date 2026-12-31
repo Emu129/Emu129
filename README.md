@@ -704,7 +704,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   niveau (à vingt près) viennent à coup sûr, jusqu'à quatre, y compris depuis les cartes voisines ; ceux qui sont plus loin font le début
   du chemin d'un coup, là où aucun joueur ne les voit (`BotCompany`). `group_percent` (60 par défaut) donne les chances qu'un bot qui se bat suive un autre
   bot de carte en carte et rejoigne ses combats : à trois au plus, ils s'en prennent à des groupes plus forts. La limite de joueurs par
-  combat du serveur vaut pour eux, et un combat de bots garde toujours une place pour un joueur. Sans monstres à sa mesure sur sa
+  combat du serveur vaut pour eux, et un combat de bots garde toujours une place pour un joueur. Un joueur peut aussi
+  les appeler (`BotEscorts`) : « venez », « suivez-moi », « qui vient ? » ou « besoin d'aide » dans un canal qui n'est pas privé, avec
+  un nombre s'il veut (« venez 2 »), ou « viens » en privé à l'un d'eux. Les plus proches de son niveau arrivent en quelques
+  secondes par un bord de sa carte, dans n'importe quelle zone en plein air, le suivent de carte en carte et entrent dans ses combats
+  sans attendre qu'il demande de l'aide. Ils s'en vont s'il écrit « partez », s'il se déconnecte ou au bout de trente minutes sans
+  nouvel appel. `followers` (3 par défaut, 0 pour aucun) borne leur nombre par joueur. Sans monstres à sa mesure sur sa
   carte, un bot marche droit vers l'un des six coins les plus proches qui en ont. Vaincu, il se réveille à un zaap de sa zone sans perdre d'énergie ; il
   dépense ses points tout seul et cesse d'apprendre au niveau le plus haut des réglages. Toutes les 4 à 12 minutes, un bot fait ses affaires (`BotTrader`) : il
   porte ce qu'il a trouvé de mieux, met jusqu'à trois lots en vente dans son hôtel de vente habituel, puis achète de quoi s'habiller

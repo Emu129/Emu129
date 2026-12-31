@@ -79,6 +79,24 @@ class BotJourneyTest extends EndToEndTest {
         }
     }
 
+    @Test
+    void botsComeWhenAPlayerCallsThemAndFightAtHisSide() throws Exception {
+        Dummy dummy = Dummy.create(database("world.db"), 60, 1000, 0);
+        try (TestPlayer player = newPlayer("Meneuse", 8).level(60)) {
+            assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
+                    BotPopulation.allDay()), Map.of(BotZone.TAINELA, 1), Map.of(BotActivity.STROLL, 1), 55, 65,
+                    EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT.helping(0)))).isEmpty();
+            for (int attempt = 0; attempt < 60 && bots.status().bots().size() < 3; attempt++) {
+                Thread.sleep(500);
+            }
+            player.client().send("BM*|venez 2|");
+            readUntilItComes(player, "cMK|19000");
+
+            player.meet(List.of(TestPlayer.PLAYER_CELL, TestPlayer.PLAYER_CELL - 1), dummy.monsterId());
+            assertThat(readUntilItComes(player, "GR119")).as("nobody asked for help").isNotEmpty();
+        }
+    }
+
     /**
      * Les bots arrivent peu à peu, pas tous sur cette carte, et prennent leur temps : le joueur demande l'heure en les
      * attendant, pour ne pas rester muet.

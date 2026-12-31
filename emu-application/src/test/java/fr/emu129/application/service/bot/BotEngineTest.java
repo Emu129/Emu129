@@ -927,4 +927,102 @@ class BotEngineTest {
         live(Duration.ofMinutes(1));
         assertThat(combats.joined).isEmpty();
     }
+
+    private static final CharacterId CALLER = new CharacterId(1);
+
+    private List<OnlinePlayer> escortsOn(int mapId) {
+        return online().stream().filter(bot -> bot.mapId() == mapId).toList();
+    }
+
+    /** Le joueur attend sur une carte où aucun bot ne va de lui-même. */
+    private void callFromElsewhere(BotSettings settings, String text) {
+        link(OTHER_AREA, WEST_EDGE, NEXT_DOOR, EAST_EDGE - 1);
+        bots.change(settings);
+        live(Duration.ofMinutes(10));
+        enter(1, "Joueur", OTHER_AREA);
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+        engine.hear(CALLER, text);
+        live(Duration.ofSeconds(20));
+    }
+
+    @Test
+    void theyComeWhereverAPlayerCallsThemAndGoAwayWhenTold() {
+        callFromElsewhere(asking(8), "Venez les gars !");
+        assertThat(escortsOn(OTHER_AREA)).as("three by default").hasSize(3);
+        assertThat(said).as("each says a word on arriving").hasSizeGreaterThanOrEqualTo(3);
+        live(Duration.ofMinutes(5));
+        assertThat(escortsOn(OTHER_AREA)).as("they stay with him").hasSize(3);
+        engine.hear(CALLER, "merci, partez");
+        live(Duration.ofSeconds(2));
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+    }
+
+    @Test
+    void asManyComeAsThePlayerWantsButNeverMoreThanAllowed() {
+        callFromElsewhere(asking(12), "venez 2");
+        assertThat(escortsOn(OTHER_AREA)).hasSize(2);
+        engine.hear(CALLER, "venez 9");
+        live(Duration.ofSeconds(20));
+        assertThat(escortsOn(OTHER_AREA)).hasSize(3);
+    }
+
+    @Test
+    void theyFollowFromMapToMapEvenThroughAZaapThenGetTired() {
+        callFromElsewhere(asking(8), "suivez-moi");
+        List<CharacterId> escorts = escortsOn(OTHER_AREA).stream().map(bot -> bot.character().id()).toList();
+        assertThat(escorts).hasSize(3);
+        enter(1, "Joueur", ASTRUB_ZAAP);
+        live(Duration.ofSeconds(30));
+        assertThat(escortsOn(ASTRUB_ZAAP)).extracting(bot -> bot.character().id()).containsAll(escorts);
+        enter(1, "Joueur", NEXT_DOOR);
+        live(Duration.ofMinutes(1));
+        assertThat(escortsOn(NEXT_DOOR)).as("on foot this time").extracting(bot -> bot.character().id())
+                .containsAll(escorts);
+        enter(1, "Joueur", HOUSE);
+        live(Duration.ofMinutes(1));
+        assertThat(escortsOn(HOUSE)).as("they wait outside").isEmpty();
+        enter(1, "Joueur", OTHER_AREA);
+        live(Duration.ofMinutes(35));
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+    }
+
+    @Test
+    void theyFightBesideThePlayerTheyFollowEvenIfTheyNeverHelpOthers() {
+        combats.onFight = bot -> place(bot, true);
+        BotSettings asked = fighting(8, 0);
+        callFromElsewhere(asked, "qui vient ?");
+        combats.health.put(escortsOn(OTHER_AREA).getFirst().character().id(), 20);
+        presence.place(presence.find(CALLER).orElseThrow().inFight(true));
+        combats.calls.add(new BotCombats.Call(1, 1, 1, false));
+        live(Duration.ofSeconds(10));
+        assertThat(combats.joined).as("the wounded one too").hasSize(3);
+    }
+
+    @Test
+    void theyLeaveWithThePlayer() {
+        callFromElsewhere(asking(8), "venez");
+        presence.remove(CALLER);
+        live(Duration.ofSeconds(5));
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+    }
+
+    @Test
+    void nobodyListensIfTheAdministratorSaysSo() {
+        BotSettings asked = asking(8);
+        callFromElsewhere(new BotSettings(true, asked.population(), asked.zones(), asked.activities(), 10, 40, asked.breeds(),
+                false, BotHabits.DEFAULT.escorting(0)), "venez");
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+    }
+
+    @Test
+    void theOneAskedInPrivateComesAlone() {
+        callFromElsewhere(asking(8), "bonjour");
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+        OnlinePlayer chosen = online().getFirst();
+        chosen.connection().notify(new ChatNotification.ChatMessageReceived(ChatChannel.PRIVATE,
+                presence.find(CALLER).orElseThrow().character(), new ChatText("viens avec moi"), ""));
+        live(Duration.ofSeconds(40));
+        assertThat(escortsOn(OTHER_AREA)).extracting(bot -> bot.character().id())
+                .containsExactly(chosen.character().id());
+    }
 }

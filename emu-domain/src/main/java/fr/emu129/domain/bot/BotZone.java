@@ -9,6 +9,7 @@ public enum BotZone {
 
     INCARNAM(45, "Incarnam", 1, 15),
     ASTRUB(18, "Astrub", 1, 25),
+    TAINELA(4, "Tainéla", 1, 25),
     AMAKNA(0, "Amakna", 8, 60),
     BONTA(7, "Bonta", 20, 100),
     BRAKMAR(11, "Brâkmar", 20, 100),

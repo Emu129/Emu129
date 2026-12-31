@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.world;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -70,6 +71,16 @@ public final class FightingBots implements BotCombats {
         // D'autres ont pu prendre les places le temps qu'il se décide.
         return fights.openToBots().stream().anyMatch(fight -> fight.id() == call.fightId())
                 && fights.joinFight(bot, call.fightId(), call.leaderId()) == FightUseCase.Joining.JOINED;
+    }
+
+    @Override
+    public Optional<Call> callOf(CharacterId player) {
+        return fights.placementOf(player).map(FightingBots::callOf);
+    }
+
+    @Override
+    public boolean accompany(CharacterId bot, Call call) {
+        return fights.joinFight(bot, call.fightId(), call.leaderId()) == FightUseCase.Joining.JOINED;
     }
 
     @Override

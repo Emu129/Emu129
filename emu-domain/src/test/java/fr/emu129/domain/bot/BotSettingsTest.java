@@ -163,6 +163,17 @@ class BotSettingsTest {
     }
 
     @Test
+    void aPlayerNeverLeadsMoreThanATeam() {
+        for (int followers : new int[]{-1, 8}) {
+            assertThat(BotHabits.DEFAULT.escorting(followers).hasValidHelp()).isFalse();
+        }
+        assertThat(BotHabits.DEFAULT.escorting(0).hasValidHelp()).isTrue();
+        assertThat(BotHabits.DEFAULT.escorting(7).hasValidHelp()).isTrue();
+        assertThat(BotHabits.DEFAULT.followers()).isEqualTo(3);
+        assertThat(BotHabits.DEFAULT.escorting(5).helping(1).grouping(2).trading(true, true, 3).followers()).isEqualTo(5);
+    }
+
+    @Test
     void someArePlayingMoreThanOthers() {
         Map<BotPace, Long> paces = LongStream.range(0, 100)
                 .mapToObj(rank -> BotPace.of(new CharacterId(CharacterId.FIRST_BOT + rank)))

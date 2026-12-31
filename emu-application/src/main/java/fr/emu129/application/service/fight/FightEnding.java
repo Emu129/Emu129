@@ -103,7 +103,8 @@ final class FightEnding {
         running.siege().ifPresent(siege -> siege.ended(winner));
         fight.group().ifPresent(group -> {
             if (winner.filter(team -> team == FightTeam.CHALLENGERS).isEmpty()) {
-                showGroup(running.map(), populations.returnGroup(running.map(), group));
+                populations.returnFromFight(running.map(), group)
+                        .ifPresent(returned -> showGroup(running.map(), returned));
             } else {
                 scheduler.schedule(populations.returnDelayOf(running.map(), group, FightService.RESPAWN_TIME),
                         () -> populations.respawn(running.map(), group)

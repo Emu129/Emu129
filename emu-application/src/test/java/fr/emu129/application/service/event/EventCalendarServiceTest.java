@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.MonthDay;
@@ -89,6 +90,17 @@ class EventCalendarServiceTest {
         assertThat(calendar.events())
                 .extracting(EventSheet::key, EventSheet::running, EventSheet::from, EventSheet::until)
                 .containsExactly(tuple("halloween", true, null, null));
+    }
+
+    @Test
+    void anEventLaunchedForAWhileShowsWithoutDates() {
+        events.choose(WorldEvent.HALLOWEEN, Mode.OFF);
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofHours(1));
+        events.launch(WorldEvent.CHRISTMAS, Duration.ofHours(1));
+        assertThat(calendar.events())
+                .extracting(EventSheet::key, EventSheet::running, EventSheet::from, EventSheet::until)
+                .containsExactly(tuple("halloween", true, null, null),
+                        tuple("christmas", true, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 6)));
     }
 
     private static final class NoTexts implements EncyclopediaTexts {

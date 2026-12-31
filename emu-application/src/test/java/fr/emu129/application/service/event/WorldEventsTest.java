@@ -3,6 +3,7 @@ package fr.emu129.application.service.event;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.MonthDay;
 import java.time.ZoneId;
@@ -100,11 +101,62 @@ class WorldEventsTest {
     }
 
     @Test
+    void anEventLaunchedForAWhileGoesBackToItsSetting() {
+        WorldEvents events = events();
+        events.choose(WorldEvent.HALLOWEEN, EventSchedule.Mode.OFF);
+
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofHours(1));
+        assertThat(events.isRunning(WorldEvent.HALLOWEEN)).isTrue();
+        assertThat(events.remaining(WorldEvent.HALLOWEEN)).hasValue(Duration.ofHours(1));
+        assertThat(scheduler.delays()).containsExactly(Duration.ofHours(1));
+
+        clock.now = clock.now.plus(Duration.ofMinutes(59));
+        events.refresh();
+        assertThat(changes).hasSize(1);
+
+        clock.now = clock.now.plus(Duration.ofMinutes(1));
+        scheduler.runNext();
+        assertThat(events.isRunning(WorldEvent.HALLOWEEN)).isFalse();
+        assertThat(events.remaining(WorldEvent.HALLOWEEN)).isEmpty();
+        assertThat(events.schedules().get(WorldEvent.HALLOWEEN).mode()).isEqualTo(EventSchedule.Mode.OFF);
+        assertThat(changes).hasSize(2);
+    }
+
+    @Test
+    void anotherLaunchReplacesTheTimeLeft() {
+        WorldEvents events = events();
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofMinutes(10));
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofMinutes(30));
+
+        clock.now = clock.now.plus(Duration.ofMinutes(10));
+        scheduler.runNext();
+        assertThat(events.isRunning(WorldEvent.HALLOWEEN)).as("the first timer no longer counts").isTrue();
+
+        events.choose(WorldEvent.HALLOWEEN, EventSchedule.Mode.AUTO);
+        assertThat(events.isRunning(WorldEvent.HALLOWEEN)).as("ended early").isFalse();
+        assertThat(events.remaining(WorldEvent.HALLOWEEN)).isEmpty();
+    }
+
+    @Test
+    void anEventLaunchedJustBeforeItsSeasonGoesOn() {
+        clock.now = Instant.parse("2026-10-19T21:30:00Z");
+        WorldEvents events = events();
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofHours(1));
+
+        clock.now = Instant.parse("2026-10-19T22:30:00Z");
+        scheduler.runNext();
+        assertThat(events.isRunning(WorldEvent.HALLOWEEN)).isTrue();
+        assertThat(changes).as("never stopped").hasSize(1);
+    }
+
+    @Test
     void anEventWithoutScheduleNeverHappens() {
         WorldEvents events = new WorldEvents(Map.of(), clock, scheduler);
         events.choose(WorldEvent.HALLOWEEN, EventSchedule.Mode.ON);
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofHours(1));
 
         assertThat(events.isRunning(WorldEvent.HALLOWEEN)).isFalse();
+        assertThat(scheduler.delays()).isEmpty();
         assertThat(events.schedules()).isEmpty();
     }
 }

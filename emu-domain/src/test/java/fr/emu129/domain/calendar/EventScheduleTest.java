@@ -47,6 +47,10 @@ class EventScheduleTest {
         assertThat(WorldEvent.named("HALOUINE")).contains(WorldEvent.HALLOWEEN);
         assertThat(WorldEvent.named("carnaval")).isEmpty();
         assertThat(WorldEvent.HALLOWEEN.title()).isEqualTo("Halouine");
+        assertThat(WorldEvent.named("1")).hasValue(WorldEvent.CHRISTMAS);
+        assertThat(WorldEvent.named("2")).hasValue(WorldEvent.HALLOWEEN);
+        assertThat(WorldEvent.named("3")).hasValue(WorldEvent.GROZILLA);
+        assertThat(WorldEvent.named("4")).hasValue(WorldEvent.VALENTINE);
     }
 
     @Test

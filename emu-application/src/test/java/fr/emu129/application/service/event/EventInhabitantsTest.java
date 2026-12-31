@@ -2,6 +2,7 @@ package fr.emu129.application.service.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.MonthDay;
 import java.util.List;
 import java.util.Map;
@@ -70,8 +71,9 @@ class EventInhabitantsTest {
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final MapPopulations populations = new MapPopulations(npcs, monsters,
             new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+    private final TestClock clock = new TestClock();
     private final WorldEvents events = new WorldEvents(Map.of(WorldEvent.HALLOWEEN, new EventSchedule(
-            EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)))), new TestClock(),
+            EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)))), clock,
             scheduler);
     private final InMemoryEvents repository = new InMemoryEvents()
             .replace(WorldEvent.HALLOWEEN, new MonsterReplacement(HAUNTED_AREA, GOBBALL, CURSED_GOBBALL))
@@ -190,13 +192,46 @@ class EventInhabitantsTest {
     void gameMastersSeeAndSwitchTheEvents() {
         EventCommands commands = new EventCommands(events, wanderers, hunts);
 
-        assertThat(answer(commands, "LIST")).isEqualTo("Halouine (HALLOWEEN) : arrêté, coupé à la main ou par les réglages.");
+        assertThat(answer(commands, "LIST")).isEqualTo("2. Halouine (HALLOWEEN) : arrêté, coupé à la main ou par les réglages.");
         assertThat(answer(commands, "halouine", "on")).isEqualTo(
-                "Halouine (HALLOWEEN) : en cours, lancé à la main ou par les réglages.\nMonstre 3019 : carte 1");
+                "2. Halouine (HALLOWEEN) : en cours, lancé à la main ou par les réglages.\nMonstre 3019 : carte 1");
         assertThat(answer(commands, "HALLOWEEN", "AUTO")).contains("du 20/10 au 03/11");
-        assertThat(answer(commands, "CARNAVAL", "ON")).isEqualTo("Événement inconnu : CARNAVAL");
+        assertThat(answer(commands, "CARNAVAL", "ON")).startsWith("Événement inconnu : CARNAVAL");
         assertThat(answer(commands)).startsWith("Usage : ");
         assertThat(answer(commands, "HALLOWEEN", "PEUT-ETRE")).startsWith("Usage : ");
+    }
+
+    @Test
+    void aGameMasterRunsAnEventForAWhile() {
+        EventCommands commands = new EventCommands(events, wanderers, hunts);
+
+        assertThat(answer(commands, "2", "3723")).isEqualTo("2. Halouine (HALLOWEEN) : en cours, lancé pour encore "
+                + "1 h 2 min 3 s, sinon coupé à la main ou par les réglages.\nMonstre 3019 : carte 1");
+        assertThat(speciesOn(HAUNTED)).containsExactly(CURSED_GOBBALL, JACK);
+        assertThat(visitorsOn(HAUNTED)).containsExactly(VISITOR);
+
+        clock.advance(Duration.ofSeconds(3600));
+        assertThat(answer(commands, "LIST")).contains("encore 2 min 3 s, ");
+        assertThat(answer(commands, "Halouine", "60")).as("a new length replaces the old one").contains("encore 1 min, ");
+
+        clock.advance(Duration.ofSeconds(60));
+        scheduler.runLatest();
+        assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
+        assertThat(visitorsOn(HAUNTED)).isEmpty();
+        assertThat(answer(commands, "LIST")).doesNotContain("lancé pour");
+    }
+
+    @Test
+    void aWrongNumberOrLengthChangesNothing() {
+        EventCommands commands = new EventCommands(events, wanderers, hunts);
+
+        assertThat(answer(commands, "9", "3600")).startsWith("Événement inconnu : 9.");
+        for (String length : List.of("0", "-5", "2592001", "99999999999999999999")) {
+            assertThat(answer(commands, "2", length)).startsWith("Durée invalide : " + length + ".");
+        }
+        assertThat(answer(commands, "2", "1h")).startsWith("Usage : ");
+        assertThat(events.isRunning(WorldEvent.HALLOWEEN)).isFalse();
+        assertThat(scheduler.delays()).isEmpty();
     }
 
     private String answer(EventCommands commands, String... arguments) {

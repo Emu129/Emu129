@@ -37,7 +37,8 @@ public final class EventCalendarService implements BrowseEventsUseCase {
     public List<EventSheet> events() {
         LocalDate today = events.today();
         return events.schedules().entrySet().stream()
-                .filter(entry -> entry.getValue().mode() != EventSchedule.Mode.OFF)
+                .filter(entry -> entry.getValue().mode() != EventSchedule.Mode.OFF
+                        || events.remaining(entry.getKey()).isPresent())
                 .map(entry -> sheet(entry.getKey(), entry.getValue(), today))
                 .sorted(Comparator.comparing(EventSheet::running).reversed()
                         .thenComparing(EventSheet::from, Comparator.nullsFirst(Comparator.naturalOrder()))
@@ -46,9 +47,12 @@ public final class EventCalendarService implements BrowseEventsUseCase {
     }
 
     private EventSheet sheet(WorldEvent event, EventSchedule schedule, LocalDate today) {
-        boolean seasonal = schedule.mode() == EventSchedule.Mode.AUTO;
+        boolean launched = events.remaining(event).isPresent();
+        // Lancé hors de sa saison, il finit dans la journée ou presque : aucune date à annoncer.
+        boolean seasonal = schedule.mode() == EventSchedule.Mode.AUTO && (!launched || schedule.runsOn(today));
         Content content = contents.computeIfAbsent(event, this::content);
-        return new EventSheet(event.name().toLowerCase(Locale.ROOT), event.title(), schedule.runsOn(today),
+        return new EventSheet(event.name().toLowerCase(Locale.ROOT), event.title(),
+                launched || schedule.runsOn(today),
                 seasonal ? schedule.season().start(today) : null, seasonal ? schedule.season().end(today) : null,
                 content.monsters(), content.items(), content.visitors());
     }

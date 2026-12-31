@@ -28,7 +28,7 @@ class HalloweenJourneyTest extends QuestPlaythroughTest {
             player.level(100).command("LIFE MAX");
             assertThat(speciesOn(player, GOBBALL_FIELD)).contains(GOBBALL).doesNotContain(CURSED_GOBBALL);
             try {
-                assertThat(player.replyTo("EVENT HALLOWEEN ON")).anyMatch(line -> line.contains("Halouine"));
+                assertThat(player.replyTo("EVENT 2 3600")).anyMatch(line -> line.contains("lancé pour encore"));
                 assertThat(speciesOn(player, GOBBALL_FIELD)).contains(CURSED_GOBBALL).doesNotContain(GOBBALL);
 
                 defeat(player, CURSED_GOBBALL);

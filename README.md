@@ -666,7 +666,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
 | `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat (un village n'est jamais neutre) |
 | `PRISM UNPROTECT` / `PRISM GATES` | lever l'heure de protection de son prisme, ou ouvrir les portes de son village |
-| `EVENT LIST` / `EVENT <événement> <ON\|OFF\|AUTO>` | les événements de l'année et la carte de leur monstre unique ; en lancer ou en couper un jusqu'au prochain démarrage, ou lui rendre ses dates |
+| `EVENT LIST` / `EVENT <événement> <secondes\|ON\|OFF\|AUTO>` | les événements de l'année, leur numéro, le temps qui leur reste et la carte de leur monstre unique ; en lancer un pour un temps (`EVENT 1 3600` : Nowel pendant une heure), en lancer ou en couper un jusqu'au prochain démarrage, ou lui rendre ses dates. 1 : Nowel, 2 : Halouine, 3 : Grozilla et Grasmera, 4 : Sain Ballotin |
 | `HUNT INFO` / `HUNT RESET` `[personnage]` | qui un personnage chasse, ou oublier ses contrats : il peut en relancer un tout de suite, sur les mêmes joueurs |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
 | `ACHIEVEMENTS [personnage]` | ses succès : nombre, points et récompenses à réclamer |

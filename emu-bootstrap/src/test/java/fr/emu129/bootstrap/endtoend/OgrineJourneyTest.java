@@ -93,7 +93,7 @@ class OgrineJourneyTest extends EndToEndTest {
 
     @Test
     void clicksAtTheSameTimeSpinTheWheelOnce() throws Exception {
-        AccountId player = accountWith("joueuse", 5);
+        AccountId player = accountWith("tourneuse", 5);
 
         List<WheelSpin> spins = together(() -> wheel.spin(player));
 

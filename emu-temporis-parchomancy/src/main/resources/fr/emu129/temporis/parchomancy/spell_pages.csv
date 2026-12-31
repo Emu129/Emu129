@@ -1,8 +1,9 @@
 # Pages cryptées : noms et raretés vus en vidéo. Tous les monstres en donnent ; elles se lisent dans la Tour des défis.
 # Une page donne un sort de sa rareté. Les taux, en pour cent par monstre, sont inventés ; page-drop-<rarity> les change
 # dans la configuration du serveur. item : son objet, dans season_items.csv.
-rarity;item;name;drop_percent
-common;20500;Page cryptée de Parchomancie : Commun;4
-rare;20501;Page cryptée de Parchomancie : Rare;1.5
-epic;20502;Page cryptée de Parchomancie : Épique;0.5
-legendary;20503;Page cryptée de Parchomancie : Légendaire;0.05
+# worth : ce que vaut une page entre joueurs, en kamas, inventé ; page-worth-<rarity> le change. Identifiée, elle en vaut le double.
+rarity;item;name;drop_percent;worth
+common;20500;Page cryptée de Parchomancie : Commun;4;500
+rare;20501;Page cryptée de Parchomancie : Rare;1.5;1500
+epic;20502;Page cryptée de Parchomancie : Épique;0.5;5000
+legendary;20503;Page cryptée de Parchomancie : Légendaire;0.05;50000

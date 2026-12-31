@@ -919,6 +919,11 @@ class ChallengeTowerTest {
         }
 
         @Override
+        public void addWorth(int itemId, long kamas) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void addUseRule(int itemId, UseRule rule) {
             assertThat(rules.put(itemId, rule)).isNull();
         }

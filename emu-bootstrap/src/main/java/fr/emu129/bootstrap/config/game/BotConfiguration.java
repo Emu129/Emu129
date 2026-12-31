@@ -40,14 +40,17 @@ import fr.emu129.application.service.bot.BotRefusals;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
 import fr.emu129.application.service.bot.BotStalls;
+import fr.emu129.application.service.bot.BotStudies;
 import fr.emu129.application.service.bot.BotSupplies;
 import fr.emu129.application.service.bot.BotTrader;
 import fr.emu129.application.service.bot.BotWorld;
 import fr.emu129.application.service.bot.ManageBotsService;
 import fr.emu129.application.service.bot.StandingBots;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
@@ -132,11 +135,17 @@ class BotConfiguration {
     }
 
     @Bean
+    BotStudies botStudies(ItemTemplateRepository templates, ExtensionWorld season, Inventories inventories,
+                          Spellbooks spellbooks, PresenceRegistry presence, RandomSource randoms) {
+        return new BotStudies(templates, season, inventories, spellbooks, presence, randoms.forUser(BotStudies.class));
+    }
+
+    @Bean
     BotTrader botTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
-                        Inventories inventories, PresenceRegistry presence, BotSupplies supplies, Clock clock,
-                        RandomSource randoms) {
-        return new BotTrader(auctions, houses, listings, inventories, presence, supplies, clock.withZone(ZONE),
-                randoms.forUser(BotTrader.class));
+                        Inventories inventories, PresenceRegistry presence, BotSupplies supplies,
+                        BotStudies studies, Clock clock, RandomSource randoms) {
+        return new BotTrader(auctions, houses, listings, inventories, presence, supplies, studies,
+                clock.withZone(ZONE), randoms.forUser(BotTrader.class));
     }
 
     @Bean

@@ -198,6 +198,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             }
 
             @Override
+            public void addWorth(int itemId, long kamas) {
+                extensionWorld.addWorth(itemId, kamas);
+            }
+
+            @Override
             public void addUseRule(int itemId, UseRule rule) {
                 extensionWorld.addUseRule(itemId, rule);
             }

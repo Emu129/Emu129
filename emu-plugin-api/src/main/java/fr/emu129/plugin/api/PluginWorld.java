@@ -31,6 +31,9 @@ public interface PluginWorld {
     /** @param useActions ce que fait l'objet quand on l'utilise ; vide s'il ne s'utilise pas */
     void addItem(ItemTemplate item, List<UseAction> useActions);
 
+    /** Ce que vaut un de ces objets entre joueurs. Les bots s'y fient ; sans valeur, ils n'en font pas commerce. */
+    void addWorth(int itemId, long kamas);
+
     /** Dit où s'utilise un objet, du plugin ou du jeu, et ce qu'on répond au joueur qui n'en fait rien. */
     void addUseRule(int itemId, UseRule rule);
 

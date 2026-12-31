@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -55,6 +56,7 @@ public final class ExtensionWorld {
 
     private final Map<Integer, ItemTemplate> items = new ConcurrentHashMap<>();
     private final Map<Integer, List<UseAction>> useActions = new ConcurrentHashMap<>();
+    private final Map<Integer, Long> worths = new ConcurrentHashMap<>();
     private final Map<Integer, UseRule> useRules = new ConcurrentHashMap<>();
     private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
     private final List<NpcSpawn> spawns = new CopyOnWriteArrayList<>();
@@ -74,6 +76,24 @@ public final class ExtensionWorld {
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
         add(items, item.id(), item, "Item");
         useActions.put(item.id(), List.copyOf(itsUseActions));
+    }
+
+    /** Ce que vaut un de ces objets entre joueurs, en kamas. */
+    public void addWorth(int itemId, long kamas) {
+        if (kamas <= 0) {
+            throw new IllegalArgumentException("Item " + itemId + " cannot be worth " + kamas);
+        }
+        add(worths, itemId, kamas, "Worth of item");
+    }
+
+    public OptionalLong worthOf(int itemId) {
+        Long worth = worths.get(itemId);
+        return worth == null ? OptionalLong.empty() : OptionalLong.of(worth);
+    }
+
+    /** Vrai si cet objet vient d'un module, et non du jeu. */
+    public boolean addsItem(int itemId) {
+        return items.containsKey(itemId);
     }
 
     public void addUseRule(int itemId, UseRule rule) {

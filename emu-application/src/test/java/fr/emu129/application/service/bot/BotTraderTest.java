@@ -8,11 +8,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryAuctionRepository;
 import fr.emu129.application.fake.InMemoryBankRepository;
@@ -24,13 +27,16 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.out.AuctionHouseRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.ExchangeService;
+import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.vitality.Lives;
@@ -58,6 +64,7 @@ import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
@@ -72,6 +79,15 @@ class BotTraderTest {
     private static final ItemTemplate BIG_HAT = new ItemTemplate(8244, "Haute coiffe", 16, ItemSuperType.HAT, 60, 5, 1000,
             List.of());
     private static final ItemTemplate BREAD = new ItemTemplate(468, "Pain", 33, ItemSuperType.CONSUMABLE, 1, 1, 10, List.of());
+    private static final ItemTemplate PAGE = new ItemTemplate(20500, "Page cryptée", 57, ItemSuperType.CONSUMABLE, 1, 0, 0,
+            List.of());
+    private static final int SPELL = 2001;
+    private static final int PAGE_WORTH = 500;
+    private static final ItemTemplate SCROLL = new ItemTemplate(20600, "Parchemin", 57, ItemSuperType.CONSUMABLE, 5, 0, 0,
+            List.of());
+    private static final ItemTemplate HARD_SCROLL = new ItemTemplate(20601, "Haut parchemin", 57, ItemSuperType.CONSUMABLE, 60,
+            0, 0, List.of());
+    private static final ItemTemplate KEY = new ItemTemplate(20504, "Clé", 57, ItemSuperType.CONSUMABLE, 1, 0, 0, List.of());
     private static final AuctionHouse HOUSE = new AuctionHouse(MARKET, 546, Set.of(57, 16, 33), 5, 35, 5,
             Duration.ofHours(72));
     private static final BotHabits SELLING = BotHabits.DEFAULT.trading(true, false, 0);
@@ -88,7 +104,8 @@ class BotTraderTest {
             new Lives(characters, presence, clock));
     private final InMemoryAuctionRepository listings = new InMemoryAuctionRepository();
     private final InMemoryBankRepository banks = new InMemoryBankRepository();
-    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(WOOL, HAT, BIG_HAT, BREAD);
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(WOOL, HAT, BIG_HAT, BREAD, PAGE,
+            SCROLL, HARD_SCROLL, KEY);
     private final AuctionHouseRepository houses = new AuctionHouseRepository() {
         @Override
         public Optional<AuctionHouse> findOnMap(int mapId) {
@@ -121,9 +138,25 @@ class BotTraderTest {
             return wanted;
         }
     };
-    private final BotTrader trader = new BotTrader(auctions, houses, listings, inventories, presence, supplies, clock,
-            new SplittableRandom(3));
+    private final Spellbooks spellbooks = new Spellbooks(
+            new BotAwareSpellbookRepository(new InMemorySpellbookRepository(), roster), new FixedBreeds());
+    private final ExtensionWorld season = season();
+    private final BotTrader trader = new BotTrader(auctions, houses, listings, inventories, presence, supplies,
+            new BotStudies(season.over(templates), season, inventories, spellbooks, presence, new SplittableRandom(5)),
+            clock, new SplittableRandom(3));
     private final CharacterId bot = newBot("Marchande", 5_000);
+
+    private static ExtensionWorld season() {
+        ExtensionWorld world = new ExtensionWorld();
+        world.addItem(PAGE, List.of(new UseAction.GiveOneOf(Map.of(SCROLL.id(), 1))));
+        world.addItem(SCROLL, List.of(new UseAction.LearnSpell(SPELL, 3)));
+        world.addItem(HARD_SCROLL, List.of(new UseAction.LearnSpell(SPELL + 1, 3)));
+        world.addItem(KEY, List.of());
+        world.addWorth(PAGE.id(), PAGE_WORTH);
+        world.addWorth(SCROLL.id(), PAGE_WORTH * 2);
+        world.addWorth(HARD_SCROLL.id(), PAGE_WORTH * 2);
+        return world;
+    }
 
     private CharacterId newBot(String name, long kamas) {
         CharacterId id = roster.newCharacterId();
@@ -170,6 +203,69 @@ class BotTraderTest {
         assertThat(items.load(bot).owned(WOOL.id())).as("too few to sell").isEqualTo(3);
         assertThat(kamas(bot)).isEqualTo(5_000 - HOUSE.taxOn(sold.price()));
         assertThat(kamas(bot)).isEqualTo(presence.find(bot).orElseThrow().character().kamas().amount());
+    }
+
+    @Test
+    void itPlaysTheSeasonBeforeSellingWhatItHasLeft() {
+        give(bot, PAGE, 100);
+        visit(bot, SELLING, 20);
+        assertThat(spellbooks.load(bot).find(SPELL)).hasValueSatisfying(slot -> assertThat(slot.level()).isEqualTo(3));
+        assertThat(items.load(bot).owned(PAGE.id())).isLessThan(100);
+        assertThat(onSale(PAGE)).hasSizeBetween(1, 3).allMatch(listing -> listing.lot() == LotSize.ONE
+                && listing.price() >= PAGE_WORTH / 3 && listing.price() <= PAGE_WORTH * 11 / 10);
+        assertThat(onSale(SCROLL)).as("it knows that spell by heart").hasSizeBetween(1, 3)
+                .allMatch(listing -> listing.price() >= PAGE_WORTH * 2 / 3);
+        give(bot, WOOL, 10);
+        assertThat(trader.pricesOf(bot, clock.instant())).as("nothing of the season on its stand").hasSize(1);
+    }
+
+    @Test
+    void theSeasonItemsOfABotNeverFloodTheMarket() {
+        for (int day = 0; day < 2; day++) {
+            int sold = 0;
+            for (int visit = 0; visit < 50; visit++) {
+                give(bot, PAGE, 20);
+                visit(bot, SELLING, 1);
+                List<AuctionListing> added = Stream.concat(onSale(PAGE).stream(), onSale(SCROLL).stream()).toList();
+                sold += added.size();
+                added.forEach(listing -> listings.delete(listing.id()));
+            }
+            assertThat(sold).isEqualTo(30);
+            clock.advance(Duration.ofDays(1));
+        }
+    }
+
+    @Test
+    void itNeverSellsASeasonItemNobodyPriced() {
+        give(bot, KEY, 10);
+        visit(bot, SELLING, 3);
+        assertThat(onSale(KEY)).isEmpty();
+        assertThat(items.load(bot).owned(KEY.id())).isEqualTo(10);
+    }
+
+    @Test
+    void itTakesBackTheSeasonItemsItSoldOffAndLeavesThoseOfPlayers() {
+        AccountId self = new AccountId(bot.value());
+        offer(self, KEY, LotSize.TEN, 70);
+        offer(self, PAGE, LotSize.TEN, 70);
+        AuctionListing fair = offer(self, PAGE, LotSize.ONE, PAGE_WORTH);
+        AuctionListing playersOwn = offer(PLAYER, PAGE, LotSize.TEN, 70);
+        visit(bot, BotHabits.DEFAULT.trading(false, false, 0), 1);
+        assertThat(onSale(KEY)).isEmpty();
+        assertThat(onSale(PAGE)).containsExactlyInAnyOrder(playersOwn, fair);
+        assertThat(items.load(bot).owned(KEY.id())).isEqualTo(10);
+    }
+
+    @Test
+    void itBuysAndReadsTheScrollItCanLearn() {
+        offer(PLAYER, SCROLL, LotSize.TEN, 100);
+        offer(PLAYER, HARD_SCROLL, LotSize.ONE, 100);
+        AuctionListing scroll = offer(PLAYER, SCROLL, LotSize.ONE, 400);
+        visit(bot, BUYING, 1);
+        assertThat(onSale(SCROLL)).hasSize(1).doesNotContain(scroll);
+        assertThat(onSale(HARD_SCROLL)).as("too high a level for it").hasSize(1);
+        assertThat(spellbooks.load(bot).find(SPELL)).isPresent();
+        assertThat(kamas(bot)).isEqualTo(4_600);
     }
 
     @Test
@@ -257,7 +353,7 @@ class BotTraderTest {
 
     @Test
     void accomplicesCannotSetThePriceOfAnItem() {
-        BotPrices prices = new BotPrices(listings);
+        BotPrices prices = new BotPrices(listings, template -> OptionalLong.empty());
         long usual = BotPrices.usualPrice(WOOL);
         listings.recordSale(offer(PLAYER, WOOL, LotSize.ONE, usual * 2), clock.instant());
         assertThat(prices.fairPrice(HOUSE, WOOL, clock.instant())).isEqualTo(usual * 2);

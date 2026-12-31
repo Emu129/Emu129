@@ -133,6 +133,11 @@ class SeasonItemsTest {
         }
 
         @Override
+        public void addWorth(int itemId, long kamas) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void addUseRule(int itemId, UseRule rule) {
             throw new UnsupportedOperationException();
         }

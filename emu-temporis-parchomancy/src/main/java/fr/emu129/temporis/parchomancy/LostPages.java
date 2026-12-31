@@ -24,6 +24,10 @@ final class LostPages {
 
     /** Réglage du serveur : {@code page-drop-common}, {@code page-drop-legendary}… en pour cent par monstre. */
     private static final String DROP_SETTING = "page-drop-";
+    /** {@code page-worth-common}… en kamas. */
+    private static final String WORTH_SETTING = "page-worth-";
+    /** On sait quel sort elle donne. */
+    private static final int IDENTIFIED = 2;
 
     private final List<Map<String, String>> pages = SeasonTable.read(LostPages.class, "spell_pages.csv");
     private final SpellScrolls scrolls;
@@ -36,6 +40,16 @@ final class LostPages {
         pages.forEach(page -> monsters.addDropToAll(new MonsterLoot.Drop(itemOf(page),
                 settings.decimal(DROP_SETTING + page.get("rarity"),
                         Double.parseDouble(page.get("drop_percent"))), 0, 0)));
+    }
+
+    /** Ce que valent les pages et les parchemins qu'elles cachent, selon leur rareté. */
+    void price(PluginWorld world, PluginSettings settings) {
+        pages.forEach(page -> {
+            String rarity = page.get("rarity");
+            int worth = Math.max(1, settings.integer(WORTH_SETTING + rarity, Integer.parseInt(page.get("worth"))));
+            world.addWorth(itemOf(page), worth);
+            scrolls.ofRarity(rarity).forEach(scroll -> world.addWorth(scroll, (long) worth * IDENTIFIED));
+        });
     }
 
     /** Mord prend une page de cette rareté et donne au hasard un des parchemins qu'elle peut cacher, à chances égales. */

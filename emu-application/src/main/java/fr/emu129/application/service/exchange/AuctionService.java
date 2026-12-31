@@ -160,13 +160,30 @@ public final class AuctionService implements AuctionUseCase {
             if (listing.isEmpty()) {
                 return WithdrawalOutcome.UNKNOWN_LISTING;
             }
-            exchanges.atomically(List.of(characterId), () -> {
-                auctions.delete(listingId);
-                receive(characterId, listing.get());
-            });
-            showGone(listing.get());
+            takeBack(characterId, listing.get());
             return WithdrawalOutcome.WITHDRAWN;
         }
+    }
+
+    /** Le même retrait, sans la fenêtre du client : les bots n'en ont pas. */
+    public WithdrawalOutcome withdrawListing(CharacterId characterId, long listingId) {
+        synchronized (exchanges) {
+            AccountId owner = accountOf(presence.find(characterId).orElseThrow());
+            Optional<AuctionListing> listing = auctions.findById(listingId).filter(found -> found.seller().equals(owner));
+            if (listing.isEmpty()) {
+                return WithdrawalOutcome.UNKNOWN_LISTING;
+            }
+            takeBack(characterId, listing.get());
+            return WithdrawalOutcome.WITHDRAWN;
+        }
+    }
+
+    private void takeBack(CharacterId owner, AuctionListing listing) {
+        exchanges.atomically(List.of(owner), () -> {
+            auctions.delete(listing.id());
+            receive(owner, listing);
+        });
+        showGone(listing);
     }
 
     // ------------------------------------------------------------------ acheter

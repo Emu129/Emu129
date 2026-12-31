@@ -695,7 +695,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   porte ce qu'il a trouvé de mieux, met jusqu'à trois lots en vente dans son hôtel de vente habituel, puis achète de quoi s'habiller
   et manger, avec les seuls kamas qu'il a gagnés. Il se fie au prix moyen des trente derniers jours, borné selon le niveau de
   l'objet, et ne paie jamais plus de 120 % de ce prix. Ventes (`selling`), achats (`buying`) et nombre d'achats par jour pour tous les
-  bots (`dailyPurchases`, compté en mémoire) se règlent. Un bot n'a pas de banque : ses ventes et ses invendus lui reviennent en
+  bots (`dailyPurchases`, compté en mémoire) se règlent. Sur un serveur de saison, il en joue les objets (`BotStudies`) : il
+  identifie presque toutes ses pages, apprend et monte les sorts des parchemins de son niveau, et s'en sert en combat ; barre
+  pleine, un nouveau sort prend la place d'un autre, jamais d'un sort de sa classe. Il ne vend que le surplus, au prix que le module
+  donne (`PluginWorld.addWorth`) : à la pièce, trois exemplaires au plus par objet et par hôtel, trente ventes par jour pour tous
+  les bots, et rien sur un étal. Un objet de saison sans prix ne se vend jamais. Il achète aussi les parchemins qu'il peut
+  apprendre. Un bot n'a pas de banque : ses ventes et ses invendus lui reviennent en
   main propre. Ceux dont l'activité est « Métier » (`BotArtisan`) apprennent un métier de récolte praticable dans leur zone, puis un
   métier de fabrication au niveau 30, et progressent en pratiquant comme un joueur (table `bot_jobs`) : ils coupent, fauchent ou
   minent les ressources de leur niveau avec le geste visible, sans toucher à celles près desquelles se tient un joueur, qui
@@ -1088,6 +1093,7 @@ emu:
           settings:
             parchomancy:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
+              page-worth-common: 500  # prix d'une page aux yeux des bots, en kamas ; de même -rare (1 500), -epic (5 000) et -legendary (50 000). Son parchemin vaut le double
               pods-per-level: 10      # pods en plus à chaque niveau
               key-reward: 100         # Parchotons à qui remet la clé d'un étage le premier (2 000 à l'époque)
               key-drop: 10            # chance, en pour cent, qu'un monstre de la zone laisse la clé d'un étage « au plus chanceux »

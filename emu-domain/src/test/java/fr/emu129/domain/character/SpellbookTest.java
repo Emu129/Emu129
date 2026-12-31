@@ -87,6 +87,20 @@ class SpellbookTest {
     }
 
     @Test
+    void anotherClassBringsItsSpellsAndKeepsTheSharedOnes() {
+        BreedProgression cra = new BreedProgression(List.of(
+                new SpellTemplate(161, "Flèche magique", List.of(1, 1, 1, 1, 1, 101)),
+                new SpellTemplate(162, "Oeil de taupe", List.of(9, 9, 9, 9, 9, 109))), BoostCosts.DEFAULT);
+        Spellbook book = new Spellbook(List.of(new SpellSlot(141, 5, 1), new SpellSlot(1908, 2, 3),
+                new SpellSlot(999, 4, 2)));
+
+        assertThat(book.changingBreed(Breed.IOP, IOP, Breed.CRA, cra, new Level(8)).slots()).containsExactly(
+                new SpellSlot(1909, 2, 3), new SpellSlot(999, 4, 2), new SpellSlot(161, 1, 1));
+        Spellbook both = new Spellbook(List.of(new SpellSlot(1908, 1, 1), new SpellSlot(1909, 1, 2)));
+        assertThat(both.changingBreed(Breed.IOP, IOP, Breed.CRA, cra, new Level(1)).find(1909)).isPresent();
+    }
+
+    @Test
     void movingIntoAnOccupiedCellTakesTheOtherSpellOutOfTheBar() {
         Spellbook book = new Spellbook(List.of(new SpellSlot(141, 1, 1), new SpellSlot(142, 1, 2)));
         assertThat(book.moveTo(141, 2).orElseThrow().slots()).containsExactly(new SpellSlot(141, 1, 2),

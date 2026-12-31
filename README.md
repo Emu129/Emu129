@@ -751,8 +751,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Nom de guilde (EMU129-427) : `GET` et `POST /api/account/characters/guilds`, pour les guildes que mène un personnage du
   compte. Les membres en jeu voient le nouveau nom aussitôt. Prix : `emu.ogrines.services.guild-name`.
 - Services sur un personnage (EMU129-350) : `GET /api/account/characters/services` donne les prix et les personnages du compte sur
-  ce serveur, `POST /api/account/characters/{nom}/services/{name|gender|colors|new-life}` (`newName`, `colors`) en achète un. Le
-  personnage doit être hors du jeu, et son nom suit les règles de la création. Prix : `emu.ogrines.services.*`, 0 retire le service.
+  ce serveur, `POST /api/account/characters/{nom}/services/{name|gender|colors|new-life|breed}` (`newName`, `colors`, `breed`) en achète
+  un. Le personnage doit être hors du jeu, et son nom suit les règles de la création. Un changement de classe (EMU129-428) rend tous
+  ses points, range son équipement dans son sac, donne les sorts de la nouvelle classe et garde parchemins, sorts communs et quêtes. Prix : `emu.ogrines.services.*`, 0 retire le service.
   `OgrineTill` débite la base des comptes avant de livrer sur le serveur de jeu, et rembourse si la livraison échoue.
 - Objets d'apparat en ogrines (EMU129-364) : les vendeurs de `emu.ogrines.cosmetics.sellers` (les six du Duty Free) vendent contre
   les ogrines du compte. Prix : `simple`, `sought` (ancien prix d'au moins 10 kamas), `rarest` (au moins 1 000), ou `per-item`.

@@ -91,6 +91,7 @@ emu:
       slot: 1000                    # un emplacement de personnage en plus sur ce serveur
       most-slots: 5                 # emplacements qu'un compte peut acheter
       guild-name: 1000              # par le meneur de la guilde
+      breed: 2000                   # changement de classe
     cosmetics:                     # vendeurs d'objets d'apparat (Duty Free), payés en ogrines ; l'achat est lié au compte
       sellers: [2012, 2013, 2014, 2015, 2016, 2017]  # vide : ils vendent en kamas
       simple: 200

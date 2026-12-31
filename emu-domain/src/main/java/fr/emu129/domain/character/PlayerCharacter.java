@@ -90,6 +90,16 @@ public record PlayerCharacter(
                 baseCharacteristics, lifeLost, energy, allegiance);
     }
 
+    /**
+     * Le même personnage dans une autre classe : il récupère tous les points de son niveau et garde les points de ses
+     * parchemins (ses sorts changent à part).
+     */
+    public PlayerCharacter ofBreed(Breed newBreed, LevelGains gains) {
+        return new PlayerCharacter(id, accountId, name, newBreed, gender, level, progress, colors, kamas, position,
+                baseCharacteristics, lifeLost, energy, allegiance)
+                .withCharacteristicsReset(gains).withSpellPointsReset(gains);
+    }
+
     public PlayerCharacter withKamas(Kamas newKamas) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position,
                 baseCharacteristics, lifeLost, energy, allegiance);

@@ -8,6 +8,7 @@ import java.util.Optional;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -44,6 +45,9 @@ public interface CharacterRepository {
     void updateName(CharacterId id, CharacterName name);
 
     void updateAppearance(CharacterId id, Gender gender, Colors colors);
+
+    /** Change sa classe ; ses points et ses sorts s'enregistrent à part. */
+    void updateBreed(CharacterId id, Breed breed);
 
     void updateKamas(CharacterId id, Kamas kamas);
 

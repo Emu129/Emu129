@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,8 @@ class CharacterServicesTest {
     private final InMemoryOgrineLedger ledger = new InMemoryOgrineLedger();
     private final CharacterServices services = new CharacterServices(characters, presence,
             new OgrineTill(ledger, Runnable::run, new TestClock()), Map.of(CharacterService.NAME, 500L,
-            CharacterService.COLORS, 300L, CharacterService.NEW_LIFE, 1000L, CharacterService.GENDER, 0L));
+            CharacterService.COLORS, 300L, CharacterService.NEW_LIFE, 1000L, CharacterService.GENDER, 0L,
+            CharacterService.BREED, 1200L), characters::updateBreed);
     private final PlayerCharacter bob = create("Bob", PLAYER);
 
     CharacterServicesTest() {
@@ -59,7 +61,7 @@ class CharacterServicesTest {
     }
 
     private ServiceReceipt buy(CharacterService service, String character, String newName) {
-        return services.buy(PLAYER, new Order(service, character, newName, NEW));
+        return services.buy(PLAYER, new Order(service, character, newName, NEW, Optional.empty()));
     }
 
     private PlayerCharacter saved() {
@@ -69,7 +71,7 @@ class CharacterServicesTest {
     @Test
     void sellsWhatHasAPrice() {
         assertThat(services.prices()).containsOnlyKeys(CharacterService.NAME, CharacterService.COLORS,
-                CharacterService.NEW_LIFE);
+                CharacterService.NEW_LIFE, CharacterService.BREED);
         assertThat(services.charactersOf(PLAYER)).containsExactly(bob);
         assertThat(buy(CharacterService.GENDER, "Bob", null)).isEqualTo(new ServiceReceipt.NotForSale());
     }
@@ -102,13 +104,27 @@ class CharacterServicesTest {
     @Test
     void theGenderAloneKeepsTheColors() {
         CharacterServices all = new CharacterServices(characters, presence,
-                new OgrineTill(ledger, Runnable::run, new TestClock()), Map.of(CharacterService.GENDER, 10L));
-        Order order = new Order(CharacterService.GENDER, "Bob", null, Colors.DEFAULT);
+                new OgrineTill(ledger, Runnable::run, new TestClock()), Map.of(CharacterService.GENDER, 10L),
+                characters::updateBreed);
+        Order order = new Order(CharacterService.GENDER, "Bob", null, Colors.DEFAULT, Optional.empty());
 
         all.buy(PLAYER, order);
         assertThat(saved()).isEqualTo(bob.redrawn(Gender.FEMALE, OLD));
         all.buy(PLAYER, order);
         assertThat(saved()).isEqualTo(bob);
+    }
+
+    @Test
+    void anotherClassIsChosenAmongTheOthers() {
+        Order same = new Order(CharacterService.BREED, "Bob", null, Colors.DEFAULT, Optional.of(Breed.IOP));
+        assertThat(services.buy(PLAYER, same)).isEqualTo(new ServiceReceipt.InvalidBreed());
+        assertThat(buy(CharacterService.BREED, "Bob", null)).isEqualTo(new ServiceReceipt.InvalidBreed());
+        assertThat(ledger.balance(PLAYER)).isEqualTo(1500);
+
+        Order other = new Order(CharacterService.BREED, "Bob", null, Colors.DEFAULT, Optional.of(Breed.CRA));
+        assertThat(services.buy(PLAYER, other)).isEqualTo(new ServiceReceipt.Done(bob.name(), 300));
+        assertThat(saved().breed()).isEqualTo(Breed.CRA);
+        assertThat(saved().colors()).isEqualTo(OLD);
     }
 
     @Test

@@ -3,6 +3,7 @@ package fr.emu129.bootstrap.web.game;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.springframework.http.CacheControl;
@@ -21,6 +22,7 @@ import fr.emu129.application.port.in.shop.ServiceReceipt;
 import fr.emu129.bootstrap.web.AccountGuard;
 import fr.emu129.bootstrap.web.ApiErrors;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -56,8 +58,11 @@ class CharacterServicesApiController {
     record Counter(Map<String, Long> prices, List<CharacterRow> characters) {
     }
 
-    /** @param colors trois couleurs, -1 pour celle de la classe */
-    record Purchase(String newName, List<Integer> colors) {
+    /**
+     * @param colors trois couleurs, -1 pour celle de la classe
+     * @param breed  numéro de la nouvelle classe
+     */
+    record Purchase(String newName, List<Integer> colors, Integer breed) {
     }
 
     record Receipt(String name, long balance) {
@@ -89,13 +94,15 @@ class CharacterServicesApiController {
         Colors colors = service.recolors()
                 ? new Colors(Color.of(wanted.get(0)), Color.of(wanted.get(1)), Color.of(wanted.get(2)))
                 : Colors.DEFAULT;
-        return switch (services.buy(account, new Order(service, name, purchase.newName(), colors))) {
+        Optional<Breed> breed = Optional.ofNullable(purchase.breed()).flatMap(Breed::fromId);
+        return switch (services.buy(account, new Order(service, name, purchase.newName(), colors, breed))) {
             case ServiceReceipt.Done done -> ResponseEntity.ok(new Receipt(done.name().value(), done.balance()));
             case ServiceReceipt.NotForSale missing -> ApiErrors.error(HttpStatus.NOT_FOUND, "not_for_sale");
             case ServiceReceipt.CharacterNotFound missing ->
                     ApiErrors.error(HttpStatus.NOT_FOUND, "character_not_found");
             case ServiceReceipt.InGame online -> ApiErrors.error(HttpStatus.CONFLICT, "character_in_game");
             case ServiceReceipt.InvalidName invalid -> ApiErrors.error(HttpStatus.BAD_REQUEST, "invalid_name");
+            case ServiceReceipt.InvalidBreed invalid -> ApiErrors.error(HttpStatus.BAD_REQUEST, "invalid_breed");
             case ServiceReceipt.NameTaken taken -> ApiErrors.error(HttpStatus.CONFLICT, "name_taken");
             case ServiceReceipt.NotEnoughOgrines poor -> ApiErrors.error(HttpStatus.CONFLICT, "not_enough_ogrines");
         };

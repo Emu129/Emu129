@@ -25,6 +25,10 @@ public sealed interface ServiceReceipt {
     record NameTaken() implements ServiceReceipt {
     }
 
+    /** Une classe inconnue, ou celle qu'il a déjà. */
+    record InvalidBreed() implements ServiceReceipt {
+    }
+
     record NotEnoughOgrines() implements ServiceReceipt {
     }
 }

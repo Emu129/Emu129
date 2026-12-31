@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 import fr.emu129.application.port.in.shop.CharacterService;
 import fr.emu129.application.port.in.shop.CharacterServicesUseCase;
@@ -15,6 +16,8 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.account.ogrine.OgrineTill;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.ogrine.OgrineReason;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -27,10 +30,15 @@ public final class CharacterServices implements CharacterServicesUseCase {
     private final PresenceRegistry presence;
     private final OgrineTill till;
     private final Map<CharacterService, Long> prices;
+    private final BiConsumer<CharacterId, Breed> breedChange;
 
-    /** @param prices en ogrines ; un service absent ou à 0 n'est pas en vente */
+    /**
+     * @param prices      en ogrines ; un service absent ou à 0 n'est pas en vente
+     * @param breedChange donne une autre classe à un personnage hors du jeu
+     */
     public CharacterServices(CharacterRepository characters, PresenceRegistry presence, OgrineTill till,
-                             Map<CharacterService, Long> prices) {
+                             Map<CharacterService, Long> prices, BiConsumer<CharacterId, Breed> breedChange) {
+        this.breedChange = Objects.requireNonNull(breedChange, "breedChange");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.till = Objects.requireNonNull(till, "till");
@@ -80,6 +88,9 @@ public final class CharacterServices implements CharacterServicesUseCase {
             }
             name = wanted.get();
         }
+        if (service.changesBreed() && order.newBreed().filter(breed -> breed != character.breed()).isEmpty()) {
+            return new ServiceReceipt.InvalidBreed();
+        }
         CharacterName finalName = name;
         boolean paid = till.sell(accountId, prices.get(service), OgrineReason.CHARACTER_SERVICE,
                 detail(service, character.name(), name), () -> apply(character, order, finalName));
@@ -92,6 +103,9 @@ public final class CharacterServices implements CharacterServicesUseCase {
             Gender gender = service.switchesGender() ? opposite(character.gender()) : character.gender();
             Colors colors = service.recolors() ? order.newColors() : character.colors();
             characters.updateAppearance(character.id(), gender, colors);
+        }
+        if (service.changesBreed()) {
+            breedChange.accept(character.id(), order.newBreed().orElseThrow());
         }
         if (service.renames()) {
             characters.updateName(character.id(), name);

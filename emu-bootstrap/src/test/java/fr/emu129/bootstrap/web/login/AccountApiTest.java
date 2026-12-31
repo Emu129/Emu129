@@ -270,7 +270,7 @@ class AccountApiTest {
         assertThat(send(player, "POST", purchase + "gender", "{}").statusCode()).isEqualTo(401);
         send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
         assertThat(send(player, "GET", services, null).body())
-                .contains("\"prices\":{\"name\":500,\"gender\":500,\"colors\":300,\"new-life\":1000}")
+                .contains("\"prices\":{\"name\":500,\"gender\":500,\"colors\":300,\"new-life\":1000,\"breed\":2000}")
                 .contains("{\"name\":\"Chrysalide\",\"breed\":8,\"gender\":0,\"colors\":[-1,-1,-1]}");
 
         ogrines.record(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
@@ -283,11 +283,15 @@ class AccountApiTest {
         assertThat(send(player, "POST", "/api/account/characters/personne/services/gender", "{}").statusCode())
                 .isEqualTo(404);
 
+        assertThat(send(player, "POST", purchase + "breed", "{\"breed\":8}").body()).contains("invalid_breed");
+        assertThat(send(player, "POST", purchase + "breed", "{\"breed\":9}").body())
+                .startsWith("{\"name\":\"Chrysalide\",\"balance\":");
+
         assertThat(send(player, "POST", purchase + "new-life",
                 "{\"newName\":\"papillon\",\"colors\":[16711680,-1,255]}").body())
                 .startsWith("{\"name\":\"Papillon\",\"balance\":");
         assertThat(send(player, "GET", services, null).body())
-                .contains("{\"name\":\"Papillon\",\"breed\":8,\"gender\":1,\"colors\":[16711680,-1,255]}")
+                .contains("{\"name\":\"Papillon\",\"breed\":9,\"gender\":1,\"colors\":[16711680,-1,255]}")
                 .doesNotContain("Chrysalide");
     }
 

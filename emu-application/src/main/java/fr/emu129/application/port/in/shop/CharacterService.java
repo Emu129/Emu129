@@ -4,14 +4,15 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Un service de la boutique sur l'apparence d'un personnage. */
+/** Un service de la boutique sur un personnage. */
 public enum CharacterService {
 
     NAME("Changement de nom", true, false, false),
     GENDER("Changement de sexe", false, true, false),
     COLORS("Changement de couleurs", false, false, true),
     /** Les trois d'un coup. */
-    NEW_LIFE("Pack Nouvelle vie", true, true, true);
+    NEW_LIFE("Pack Nouvelle vie", true, true, true),
+    BREED("Changement de classe", false, false, false);
 
     private final String label;
     private final boolean renames;
@@ -39,6 +40,10 @@ public enum CharacterService {
 
     public boolean recolors() {
         return recolors;
+    }
+
+    public boolean changesBreed() {
+        return this == BREED;
     }
 
     /** Dans les adresses de l'API : « new-life ». */

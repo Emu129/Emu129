@@ -383,13 +383,17 @@ public final class FightService implements FightUseCase {
         return reinforcements.joinFight(characterId, fightId, teamId);
     }
 
-    /** Les combats de vrais joueurs contre les monstres de cette carte où un bot peut encore donner un coup de main. */
-    public List<OpenFight> openToBotsOn(int mapId) {
-        return reinforcements.openToBotsOn(mapId);
+    /** Les combats contre des monstres où un bot peut encore donner un coup de main. */
+    public List<OpenFight> openToBots() {
+        return reinforcements.openToBots();
     }
 
-    /** @param level celui du joueur qui l'a lancé */
-    public record OpenFight(int id, long leaderId, int level) {
+    /**
+     * @param level      celui du personnage qui l'a lancé
+     * @param helpWanted il demande de l'aide
+     * @param room       combien de bots peuvent encore venir
+     */
+    public record OpenFight(int id, int mapId, long leaderId, int level, boolean helpWanted, int room) {
     }
 
     @Override

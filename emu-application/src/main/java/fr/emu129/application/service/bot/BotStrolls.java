@@ -9,11 +9,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.IntPredicate;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.bot.BotTerritories.Exit;
 import fr.emu129.application.service.bot.BotTerritories.Territory;
+import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.world.MapPosition;
 
 /** Ce que fait un bot qui se promène : quelques pas, une pause, un geste, puis plusieurs cartes d'affilée. */
@@ -48,9 +50,7 @@ final class BotStrolls {
             return Optional.empty();
         }
         int mapId = random.nextBoolean() ? pick(territory.landings()).mapId() : pick(territory.maps());
-        List<Integer> exits = territory.exitsOf(mapId).stream().map(Exit::cellId).toList();
-        return moves.placeToStand(mapId, cell -> exits.isEmpty() || moves.leadsToOneOf(mapId, cell, exits))
-                .map(cell -> new MapPosition(mapId, cell));
+        return placeOn(mapId, territory);
     }
 
     MapPosition shelterIn(Territory territory) {
@@ -77,6 +77,43 @@ final class BotStrolls {
     void moveOn(Bot bot, OnlinePlayer player, Instant now) {
         bot.travel(1);
         leaveMap(bot, player, territories.of(bot.zone()), now);
+    }
+
+    List<Integer> mapsAround(Bot bot, OnlinePlayer player) {
+        return territories.of(bot.zone()).mapsAround(player.mapId());
+    }
+
+    /** Combien de bords à passer, dans cette zone ; vide s'il n'y a pas de chemin. */
+    OptionalInt mapsBetween(BotZone zone, int from, int to) {
+        return territories.of(zone).route(from, to).map(route -> OptionalInt.of(route.size())).orElseGet(OptionalInt::empty);
+    }
+
+    /** Sans flâner, vers une autre carte de sa zone. Faux s'il ne peut pas s'en approcher. */
+    boolean headFor(Bot bot, OnlinePlayer player, int mapId, Instant now) {
+        return territories.of(bot.zone()).route(player.mapId(), mapId).filter(route -> !route.isEmpty())
+                .filter(route -> walk(bot, player, route.getFirst().cellId(), Optional.of(route.getFirst()), now))
+                .isPresent();
+    }
+
+    /** Où se tenir sur une carte voisine d'où l'on peut gagner celle-ci. */
+    Optional<MapPosition> placeNextTo(Bot bot, int mapId, IntPredicate suits) {
+        Territory territory = territories.of(bot.zone());
+        List<Integer> neighbours = new ArrayList<>(territory.maps());
+        neighbours.removeIf(map -> !suits.test(map)
+                || territory.exitsOf(map).stream().noneMatch(exit -> exit.arrival().mapId() == mapId));
+        Collections.shuffle(neighbours, random);
+        return neighbours.stream().flatMap(map -> standingPlaceOn(map, territory.exitsOf(map).stream()
+                .filter(exit -> exit.arrival().mapId() == mapId).map(Exit::cellId).toList()).stream()).findFirst();
+    }
+
+    private Optional<MapPosition> standingPlaceOn(int mapId, List<Integer> exits) {
+        return moves.placeToStand(mapId, cell -> exits.isEmpty() || moves.leadsToOneOf(mapId, cell, exits))
+                .map(cell -> new MapPosition(mapId, cell));
+    }
+
+    /** Près de celui qu'il suit, ou ailleurs dans la zone s'il n'y a pas de place. */
+    Optional<MapPosition> placeOn(int mapId, Territory territory) {
+        return standingPlaceOn(mapId, territory.exitsOf(mapId).stream().map(Exit::cellId).toList());
     }
 
     void sit(OnlinePlayer player) {
@@ -176,7 +213,11 @@ final class BotStrolls {
             bot.crossedFrom(arrived.mapId());
             moves.changeMap(arrived, exit.get().arrival());
         }
-        bot.waitUntil(now.plus(bot.isTravelling() ? pause(1, 4) : pause(3, 25)));
+        if (bot.rescue().isPresent() || bot.leader().isPresent() || bot.huntingGround().isPresent()) {
+            bot.waitUntil(now.plusSeconds(1));
+        } else {
+            bot.waitUntil(now.plus(bot.isTravelling() ? pause(1, 4) : pause(3, 25)));
+        }
     }
 
     private Duration pause(int minSeconds, int maxSeconds) {

@@ -78,7 +78,8 @@ class AdminBotsApiController {
                     Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline, Integer helpPercent,
                     Boolean selling, Boolean buying, Integer dailyPurchases, Integer messagesPerHour,
                     Map<BotTopic, List<String>> phrases, BotStallMode stalls, Boolean watching, Integer journalSize,
-                    Boolean reporting, Integer dailyReports, Boolean fromStart, Integer experiencePercent) {
+                    Boolean reporting, Integer dailyReports, Boolean fromStart, Integer experiencePercent,
+                    Integer groupPercent) {
     }
 
     /** @param ticket vide tant qu'elle n'a pas été signalée */
@@ -196,7 +197,7 @@ class AdminBotsApiController {
                 body.zones(), body.activities(), body.minLevel(), body.maxLevel(),
                 body.breeds().stream().flatMap(id -> Breed.fromId(id).stream()).collect(Collectors.toSet()),
                 body.countedOnline(),
-                toHabits(body), toWatch(body, current.watch()), toGrowth(body, current.growth()));
+                toHabits(body, current.habits()), toWatch(body, current.watch()), toGrowth(body, current.growth()));
     }
 
     /** @param usual ce qui reste en vigueur quand un site plus ancien n'en dit rien */
@@ -212,9 +213,9 @@ class AdminBotsApiController {
                 Objects.requireNonNullElse(body.experiencePercent(), usual.experiencePercent()));
     }
 
-    private static BotHabits toHabits(Settings body) {
-        BotHabits usual = BotHabits.DEFAULT;
+    private static BotHabits toHabits(Settings body, BotHabits usual) {
         return new BotHabits(Objects.requireNonNullElse(body.helpPercent(), usual.helpPercent()),
+                Objects.requireNonNullElse(body.groupPercent(), usual.groupPercent()),
                 Objects.requireNonNullElse(body.selling(), usual.selling()),
                 Objects.requireNonNullElse(body.buying(), usual.buying()),
                 Objects.requireNonNullElse(body.dailyPurchases(), usual.dailyPurchases()),
@@ -234,7 +235,7 @@ class AdminBotsApiController {
                 habits.talk().messagesPerHour(), habits.talk().phrases(), habits.stalls(),
                 settings.watch().enabled(), settings.watch().journalSize(), settings.watch().reporting(),
                 settings.watch().dailyReports(), settings.growth().fromStart(),
-                settings.growth().experiencePercent());
+                settings.growth().experiencePercent(), habits.groupPercent());
     }
 
     private static Status toBody(BotStatus status) {

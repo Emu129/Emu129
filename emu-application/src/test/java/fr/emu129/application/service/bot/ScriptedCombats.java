@@ -19,6 +19,7 @@ final class ScriptedCombats implements BotCombats {
     final List<CharacterId> abandoned = new ArrayList<>();
     final List<CharacterId> joined = new ArrayList<>();
     final List<CharacterId> recovered = new ArrayList<>();
+    final List<Plea> pleas = new ArrayList<>();
     final List<Call> calls = new ArrayList<>();
     final Map<CharacterId, Integer> health = new HashMap<>();
     final Set<Integer> coveted = new HashSet<>();
@@ -45,6 +46,11 @@ final class ScriptedCombats implements BotCombats {
     @Override
     public List<Call> callsOn(int mapId) {
         return List.copyOf(calls);
+    }
+
+    @Override
+    public List<Plea> pleas() {
+        return List.copyOf(pleas);
     }
 
     @Override

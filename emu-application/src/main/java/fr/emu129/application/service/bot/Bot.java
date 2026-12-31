@@ -41,8 +41,13 @@ final class Bot {
     private boolean standing;
     private Instant nextMarketAt = Instant.MAX;
     private Optional<Help> plannedHelp = Optional.empty();
-    /** Le dernier combat de joueur auquel il a pensé, qu'il y soit allé ou non. */
-    private int lastCall;
+    /** Les combats auxquels il a pensé, qu'il y soit allé ou non. */
+    private final Set<BotCombats.Call> heard = new HashSet<>();
+    private Optional<Rescue> rescue = Optional.empty();
+    /** La carte où il a repéré des monstres à sa mesure. */
+    private OptionalInt huntingGround = OptionalInt.empty();
+    /** Celui qu'il suit de carte en carte. */
+    private Optional<CharacterId> leader = Optional.empty();
     private final Set<CharacterId> correspondents = new HashSet<>();
     private final Deque<Answer> answers = new ArrayDeque<>();
 
@@ -75,6 +80,10 @@ final class Bot {
 
     /** Le coup de main qu'il va donner. */
     record Help(Instant at, BotCombats.Call call) {
+    }
+
+    /** Un joueur demande de l'aide sur cette carte : il y va. */
+    record Rescue(int fightId, int mapId, Instant until) {
     }
 
     /** Ce qu'il va répondre à un joueur, le temps de taper. */
@@ -199,7 +208,7 @@ final class Bot {
         return readyAt.isPresent();
     }
 
-    /** Il se bat aux côtés d'un joueur, dans le combat de celui-ci. */
+    /** Il se bat aux côtés d'un autre, dans le combat de celui-ci. */
     boolean isHelping() {
         return helping;
     }
@@ -208,6 +217,7 @@ final class Bot {
     void fightOver() {
         readyAt = Optional.empty();
         helping = false;
+        rescue = Optional.empty();
         plannedHelp = Optional.empty();
         walk = Optional.empty();
         mapsToCross = 0;
@@ -239,11 +249,35 @@ final class Bot {
     }
 
     boolean hasHeard(BotCombats.Call call) {
-        return call.fightId() <= lastCall;
+        return heard.contains(call);
     }
 
     void heard(BotCombats.Call call) {
-        lastCall = call.fightId();
+        heard.add(call);
+    }
+
+    Optional<Rescue> rescue() {
+        return rescue;
+    }
+
+    void rescues(Optional<Rescue> asked) {
+        rescue = asked;
+    }
+
+    OptionalInt huntingGround() {
+        return huntingGround;
+    }
+
+    void huntsOn(OptionalInt mapId) {
+        huntingGround = mapId;
+    }
+
+    Optional<CharacterId> leader() {
+        return leader;
+    }
+
+    void follow(Optional<CharacterId> bot) {
+        leader = bot;
     }
 
     Optional<Help> plannedHelp() {

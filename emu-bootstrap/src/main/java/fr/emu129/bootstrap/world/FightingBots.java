@@ -52,13 +52,24 @@ public final class FightingBots implements BotCombats {
 
     @Override
     public List<Call> callsOn(int mapId) {
-        return fights.openToBotsOn(mapId).stream()
-                .map(fight -> new Call(fight.id(), fight.leaderId(), fight.level())).toList();
+        return fights.openToBots().stream().filter(fight -> fight.mapId() == mapId).map(FightingBots::callOf).toList();
+    }
+
+    private static Call callOf(FightService.OpenFight fight) {
+        return new Call(fight.id(), fight.leaderId(), fight.level(), fight.helpWanted());
+    }
+
+    @Override
+    public List<Plea> pleas() {
+        return fights.openToBots().stream().filter(fight -> fight.helpWanted() && fight.leaderId() < CharacterId.FIRST_BOT)
+                .map(fight -> new Plea(fight.mapId(), callOf(fight), fight.room())).toList();
     }
 
     @Override
     public boolean join(CharacterId bot, Call call) {
-        return fights.joinFight(bot, call.fightId(), call.leaderId()) == FightUseCase.Joining.JOINED;
+        // D'autres ont pu prendre les places le temps qu'il se décide.
+        return fights.openToBots().stream().anyMatch(fight -> fight.id() == call.fightId())
+                && fights.joinFight(bot, call.fightId(), call.leaderId()) == FightUseCase.Joining.JOINED;
     }
 
     @Override

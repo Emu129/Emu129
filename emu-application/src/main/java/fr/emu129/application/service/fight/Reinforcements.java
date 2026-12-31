@@ -22,6 +22,10 @@ import fr.emu129.domain.fight.TeamOption;
 final class Reinforcements {
 
     private static final int MAX_BOTS = 2;
+    /** Quand un joueur demande de l'aide. */
+    private static final int MAX_RESCUERS = 4;
+    /** Son meneur compris. */
+    private static final int MAX_BOTS_IN_A_BAND = 3;
 
     private final PresenceRegistry presence;
     private final RunningFights fights;
@@ -96,20 +100,31 @@ final class Reinforcements {
         }
     }
 
-    /** Jamais un combat fermé, réservé à un groupe, ni une scène de quête ; et deux bots au plus par combat. */
-    List<FightService.OpenFight> openToBotsOn(int mapId) {
-        return fights.running().filter(running -> running.map().id() == mapId).flatMap(running -> {
+    /** Jamais un combat fermé, réservé à un groupe, ni une scène de quête, et jamais trop de bots à la fois. */
+    List<FightService.OpenFight> openToBots() {
+        return fights.running().flatMap(running -> {
             synchronized (running) {
                 Fight fight = running.fight();
                 Set<TeamOption> options = running.optionsOf(FightTeam.CHALLENGERS);
                 boolean open = running.active() && fight.type() == FightType.PVM && fight.group().isPresent()
                         && fight.state() == Fight.State.PLACEMENT && !options.contains(TeamOption.CLOSED)
-                        && !options.contains(TeamOption.PARTY_ONLY) && !isBot(running.initiatorId())
-                        && fight.fighters().stream().filter(fighter -> isBot(fighter.id())).count() < MAX_BOTS;
+                        && !options.contains(TeamOption.PARTY_ONLY);
+                boolean helpWanted = options.contains(TeamOption.HELP_WANTED);
                 return fight.fighter(running.initiatorId()).filter(leader -> open).stream()
-                        .map(leader -> new FightService.OpenFight(fight.id(), leader.id(), leader.level()));
+                        .map(leader -> new FightService.OpenFight(fight.id(), running.map().id(), leader.id(),
+                                leader.level(), helpWanted, roomForBots(fight, leader, helpWanted)))
+                        .filter(found -> found.room() > 0);
             }
         }).toList();
+    }
+
+    /** Le combat d'un bot garde toujours une place pour un joueur. */
+    private int roomForBots(Fight fight, Fighter leader, boolean helpWanted) {
+        boolean ledByBot = isBot(leader.id());
+        int most = ledByBot ? MAX_BOTS_IN_A_BAND : helpWanted ? MAX_RESCUERS : MAX_BOTS;
+        long bots = fight.fighters().stream().filter(fighter -> isBot(fighter.id())).count();
+        long places = monsterFightTeam.getAsInt() - playersIn(fight, FightTeam.CHALLENGERS) - (ledByBot ? 1 : 0);
+        return (int) Math.min(most - bots, Math.min(places, fight.freePlaces(FightTeam.CHALLENGERS).size()));
     }
 
     private static boolean isBot(long fighterId) {

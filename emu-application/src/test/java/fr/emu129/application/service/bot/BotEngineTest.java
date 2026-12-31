@@ -626,12 +626,12 @@ class BotEngineTest {
     @Test
     void theyHelpAPlayerOfTheirLevelIfAllowed() {
         combats.onFight = bot -> place(bot, true);
-        combats.calls.add(new BotCombats.Call(1, 1, 200));
+        combats.calls.add(new BotCombats.Call(1, 1, 200, false));
         bots.change(new BotSettings(true, asking(3).population(), asking(3).zones(), asking(3).activities(), 10, 12,
                 asking(3).breeds(), false, BotHabits.DEFAULT.helping(100)));
         live(Duration.ofMinutes(5));
         assertThat(combats.joined).as("far above their level").isEmpty();
-        combats.calls.set(0, new BotCombats.Call(2, 1, 15));
+        combats.calls.set(0, new BotCombats.Call(2, 1, 15, false));
         live(Duration.ofSeconds(1));
         assertThat(combats.joined).as("nobody is that quick").isEmpty();
         live(Duration.ofMinutes(1));
@@ -641,7 +641,7 @@ class BotEngineTest {
 
     @Test
     void theyNeverHelpWhenTheAdministratorSaysNo() {
-        combats.calls.add(new BotCombats.Call(1, 1, 20));
+        combats.calls.add(new BotCombats.Call(1, 1, 20, false));
         bots.change(fighting(3, 0));
         live(Duration.ofMinutes(5));
         assertThat(combats.joined).isEmpty();
@@ -692,7 +692,7 @@ class BotEngineTest {
     void theyWalkUpToWhatTheyHarvestAndStayUntilItIsDone() {
         work.add(new BotLabour.Spot(155, new JobSkill(6, 2, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10)));
         BotSettings asked = asking(1);
-        combats.calls.add(new BotCombats.Call(1, 1, 20));
+        combats.calls.add(new BotCombats.Call(1, 1, 20, false));
         bots.change(new BotSettings(true, asked.population(), asked.zones(), Map.of(BotActivity.JOB, 100), 10, 40,
                 asked.breeds(), false, BotHabits.DEFAULT.helping(0)));
         live(Duration.ofMinutes(19));
@@ -839,5 +839,92 @@ class BotEngineTest {
         assertThat(assiduous).isGreaterThan(regular * 1.2);
         assertThat(regular).isGreaterThan(casual * 1.4);
         assertThat(casual).as("they still show up").isPositive();
+    }
+
+    @Test
+    void theyGoStraightToMonstersTheyCanBeat() {
+        combats.onFight = bot -> place(bot, true);
+        monsters(31, 5);
+        bots.change(fighting(1, 0));
+        live(Duration.ofMinutes(3));
+        assertThat(combats.engaged).as("the next map holds the only group").hasSize(1);
+    }
+
+    private BotSettings banding(int count, int groupPercent) {
+        BotSettings asked = fighting(count, 0);
+        return new BotSettings(true, asked.population(), asked.zones(), asked.activities(), asked.minLevel(),
+                asked.maxLevel(), asked.breeds(), false, asked.habits().grouping(groupPercent));
+    }
+
+    /** Le combat d'un bot s'ouvre aux autres, comme le fait le service des combats. */
+    private void openTheFightsOfBots() {
+        combats.onFight = bot -> {
+            place(bot, true);
+            if (combats.calls.isEmpty()) {
+                combats.calls.add(new BotCombats.Call(1, bot.value(), 10, false));
+            }
+        };
+    }
+
+    @Test
+    void theyFormBandsAndFightTogether() {
+        openTheFightsOfBots();
+        bots.change(banding(3, 100));
+        live(Duration.ofMinutes(10));
+        assertThat(online()).as("the two others follow the first").hasSize(3);
+        monsters(31, 5);
+        for (int minute = 0; minute < 10 && combats.joined.size() < 2; minute++) {
+            live(Duration.ofMinutes(1));
+        }
+        assertThat(combats.engaged).as("only their leader chooses").hasSize(1);
+        assertThat(combats.joined).hasSize(2).doesNotContainAnyElementsOf(combats.engaged);
+    }
+
+    @Test
+    void togetherTheyAttackStrongerMonsters() {
+        combats.onFight = bot -> place(bot, true);
+        monsters(31, 10, 10);
+        bots.change(banding(3, 0));
+        live(Duration.ofMinutes(20));
+        assertThat(combats.engaged).as("too much for one").isEmpty();
+        bots.renew();
+        bots.change(banding(3, 100));
+        live(Duration.ofMinutes(20));
+        assertThat(combats.engaged).isNotEmpty();
+    }
+
+    @Test
+    void theyPlayAloneIfTheAdministratorSaysSo() {
+        openTheFightsOfBots();
+        monsters(31, 5);
+        bots.change(banding(5, 0));
+        live(Duration.ofMinutes(20));
+        assertThat(combats.engaged).isNotEmpty();
+        assertThat(combats.joined).isEmpty();
+    }
+
+    @Test
+    void theyRunFromTheNextMapsToAPlayerWhoAsksForHelp() {
+        combats.onFight = bot -> place(bot, true);
+        BotSettings strolling = asking(12);
+        bots.change(strolling);
+        live(Duration.ofMinutes(10));
+        BotCombats.Call call = new BotCombats.Call(1, 1, 12, true);
+        combats.pleas.add(new BotCombats.Plea(NEXT_DOOR, call, 3));
+        combats.calls.add(call);
+        live(Duration.ofSeconds(30));
+        assertThat(combats.joined).hasSizeGreaterThanOrEqualTo(3);
+    }
+
+    @Test
+    void nobodyRunsWhenHelpIsOff() {
+        bots.change(new BotSettings(true, asking(12).population(), asking(12).zones(), asking(12).activities(), 10, 40,
+                asking(12).breeds(), false, BotHabits.DEFAULT.helping(0)));
+        live(Duration.ofMinutes(10));
+        BotCombats.Call call = new BotCombats.Call(1, 1, 12, true);
+        combats.pleas.add(new BotCombats.Plea(NEXT_DOOR, call, 3));
+        combats.calls.add(call);
+        live(Duration.ofMinutes(1));
+        assertThat(combats.joined).isEmpty();
     }
 }

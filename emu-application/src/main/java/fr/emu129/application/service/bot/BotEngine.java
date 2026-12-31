@@ -62,6 +62,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotMoves moves;
     private final BotStrolls strolls;
     private final BotHunts hunts;
+    private final BotCompany company;
     private final BotHarvests harvests;
     private final BotStands stands;
     private final BotStalls stalls;
@@ -109,6 +110,7 @@ public final class BotEngine implements RunBotsUseCase {
                 watchman, random);
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
+        this.company = new BotCompany(presence, combats, strolls, moves, random);
         this.harvests = new BotHarvests(labour, moves, strolls, random);
         this.stalls = Objects.requireNonNull(stalls, "stalls");
         this.stands = new BotStands(stalls, moves, strolls, hunts, random);
@@ -132,6 +134,9 @@ public final class BotEngine implements RunBotsUseCase {
         roster.stopLearningAt(current.maxLevel());
         for (Bot bot : List.copyOf(bots.values())) {
             animate(bot, current, now);
+        }
+        if (current.habits().helpPercent() > 0) {
+            company.answerPleas(bots.values(), now);
         }
         chatter.chat(bots.values(), current.habits().talk(), now);
         if (!now.isBefore(nextTurnoverAt)) {
@@ -205,13 +210,19 @@ public final class BotEngine implements RunBotsUseCase {
         } else if (!helps(bot, player, current, now) && bot.isReady(now)
                 && !hunts.rest(bot, player, now)) {
             watchman.lookAround(bot.id(), player.mapId(), now);
+            if (company.hurries(bot, player, now)) {
+                return;
+            }
             if (bot.isMarketDay(now)) {
                 bot.nextMarketAt(nextMarket(now));
                 visitMarket(bot, affairsOf(bot, current.habits()), now);
                 return;
             }
+            if (company.follows(bot, player, bots, now) || company.waits(bot, player, bots.values(), now)) {
+                return;
+            }
             switch (bot.activity()) {
-                case FIGHT -> hunts.act(bot, player, now);
+                case FIGHT -> hunts.act(bot, player, company.companionsOf(bot, player, bots.values()), now);
                 case MERCHANT -> stands.act(bot, player, current.habits().stalls(), now);
                 case JOB -> harvests.act(bot, player, now);
                 default -> strolls.act(bot, player, now);
@@ -238,7 +249,7 @@ public final class BotEngine implements RunBotsUseCase {
     /** Au milieu d'une récolte, il ne lâche pas son outil. */
     private boolean helps(Bot bot, OnlinePlayer player, BotSettings current, Instant now) {
         return (bot.activity() != BotActivity.JOB || bot.isReady(now))
-                && hunts.help(bot, player, current.habits().helpPercent(), now);
+                && hunts.help(bot, player, current.habits(), now);
     }
 
     private Instant nextMarket(Instant now) {
@@ -348,8 +359,13 @@ public final class BotEngine implements RunBotsUseCase {
                 now.plus(Duration.ofMinutes(stay)),
                 now.plusSeconds(random.nextInt(2, 8)));
         bot.nextMarketAt(nextMarket(now));
+        Optional<Bot> leader = company.leaderFor(bot, level.value(), current.habits().groupPercent(), bots.values());
+        bot.follow(leader.map(Bot::id));
+        leader.flatMap(followed -> presence.find(followed.id()))
+                .flatMap(followed -> strolls.placeOn(followed.mapId(), territories.of(zone)))
+                .ifPresent(near -> roster.update(id, character -> character.movedTo(near)));
         bots.put(id, bot);
-        moves.appear(profile, connection);
+        moves.appear(roster.find(id).orElseThrow(), connection);
         watchman.arrived(id, bot.name(), activity.label());
     }
 

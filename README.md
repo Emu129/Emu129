@@ -700,7 +700,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   attaquent les groupes à leur mesure, sauf ceux d'un archimonstre, par les mêmes services que les joueurs (`BotCombats`) : épées
   sur la carte, 20 à 35 secondes de placement pour qu'un joueur les rejoigne, tours joués par l'intelligence des monstres, gains et
   butin gardés. Un bot au repos peut aussi rejoindre un joueur de son niveau contre des monstres (`helpPercent`), deux par combat au
-  plus, jamais si le combat est fermé ou réservé au groupe. Vaincu, il se réveille à un zaap de sa zone sans perdre d'énergie ; il
+  plus, jamais si le combat est fermé ou réservé au groupe. Si le joueur demande de l'aide, tous ceux de son
+  niveau (à vingt près) viennent à coup sûr, jusqu'à quatre, y compris depuis les cartes voisines ; ceux qui sont plus loin font le début
+  du chemin d'un coup, là où aucun joueur ne les voit (`BotCompany`). `group_percent` (60 par défaut) donne les chances qu'un bot qui se bat suive un autre
+  bot de carte en carte et rejoigne ses combats : à trois au plus, ils s'en prennent à des groupes plus forts. La limite de joueurs par
+  combat du serveur vaut pour eux, et un combat de bots garde toujours une place pour un joueur. Sans monstres à sa mesure sur sa
+  carte, un bot marche droit vers l'un des six coins les plus proches qui en ont. Vaincu, il se réveille à un zaap de sa zone sans perdre d'énergie ; il
   dépense ses points tout seul et cesse d'apprendre au niveau le plus haut des réglages. Toutes les 4 à 12 minutes, un bot fait ses affaires (`BotTrader`) : il
   porte ce qu'il a trouvé de mieux, met jusqu'à trois lots en vente dans son hôtel de vente habituel, puis achète de quoi s'habiller
   et manger, avec les seuls kamas qu'il a gagnés. Il se fie au prix moyen des trente derniers jours, borné selon le niveau de

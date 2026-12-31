@@ -8,6 +8,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.in.account.ogrine.AdministerOgrinesUseCase;
 import fr.emu129.application.port.in.bot.ManageBotsUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
@@ -42,6 +43,7 @@ import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.MerchantCommands;
 import fr.emu129.application.service.admin.ModerationCommands;
 import fr.emu129.application.service.admin.MountCommands;
+import fr.emu129.application.service.admin.OgrineCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
 import fr.emu129.application.service.admin.SeasonResets;
@@ -143,12 +145,14 @@ class AdminConsoleConfiguration {
                                                   KnownEmotes emotes, WorldEvents events,
                                                   EventWanderers wanderers, EggHunts eggs, Clock clock,
                                                   ModerationCommands moderation, RestartCountdown restart,
-                                                  SeasonResets seasons, ManageBotsUseCase bots) {
+                                                  SeasonResets seasons, ManageBotsUseCase bots,
+                                                  AdministerOgrinesUseCase ogrines) {
         MapCommands mapCommands = new MapCommands(presence, maps, populations, npcs, monsters,
                 randoms.forUser(MapCommands.class));
         return new ConsoleCommandRegistry(List.of(
                 travel,
                 new GiftCommands(gifts, progressions),
+                new OgrineCommands(ogrines, progressions),
                 new LevelCommands(progressions),
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies),
                 mapCommands,

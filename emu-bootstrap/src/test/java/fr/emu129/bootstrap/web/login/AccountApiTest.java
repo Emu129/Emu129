@@ -224,6 +224,38 @@ class AccountApiTest {
     }
 
     @Test
+    void aGameMasterGivesAndWithdrawsOgrines() throws Exception {
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        send(admin, "POST", "/api/admin/accounts",
+                "{\"username\":\"laureat\",\"password\":\"motdepasse\",\"nickname\":\"Laureat\",\"gameMasterLevel\":0}");
+        HttpClient player = browser();
+        send(player, "POST", "/api/session", "{\"username\":\"laureat\",\"password\":\"motdepasse\"}");
+        String path = "/api/admin/accounts/" + accounts.findByUsername(new Username("laureat")).orElseThrow().id()
+                .value() + "/ogrines";
+        String gift = "{\"amount\":500,\"motive\":\"Concours\"}";
+
+        assertThat(send(browser(), "POST", path, gift).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", path, gift).statusCode()).isEqualTo(403);
+        assertThat(send(player, "GET", path, null).statusCode()).isEqualTo(403);
+
+        assertThat(send(admin, "POST", path, gift).body()).isEqualTo("{\"balance\":500}");
+        assertThat(send(admin, "POST", path, "{\"amount\":-501,\"motive\":\"Erreur\"}"))
+                .satisfies(refused -> assertThat(refused.statusCode()).isEqualTo(409))
+                .satisfies(refused -> assertThat(refused.body()).contains("balance_too_low"));
+        assertThat(send(admin, "POST", path, "{\"motive\":\"Erreur\"}").body()).contains("invalid_ogrine_amount");
+        assertThat(send(admin, "POST", path, "{\"amount\":1}").body()).contains("invalid_motive");
+        assertThat(send(admin, "POST", "/api/admin/accounts/999999/ogrines", gift).statusCode()).isEqualTo(404);
+        assertThat(send(admin, "GET", "/api/admin/accounts/999999/ogrines", null).statusCode()).isEqualTo(404);
+
+        assertThat(send(admin, "GET", path, null).body()).startsWith("{\"balance\":500,")
+                .contains("\"amount\":500,\"reason\":\"ADMINISTRATION\",\"detail\":\"Concours\",\"author\":\"admin\"");
+        // le joueur voit le don, pas qui l'a fait
+        assertThat(send(player, "GET", "/api/account/ogrines", null).body()).contains("Concours")
+                .doesNotContain("author").doesNotContain("admin\"");
+    }
+
+    @Test
     void aGameMasterManagesGuildsAndCharacters() throws Exception {
         assertThat(send(browser(), "GET", "/api/admin/guilds", null).statusCode()).isEqualTo(401);
         assertThat(send(browser(), "GET", "/api/admin/characters", null).statusCode()).isEqualTo(401);

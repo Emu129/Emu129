@@ -18,6 +18,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.domain.account.ogrine.OgrineWheel;
 import fr.emu129.domain.account.ogrine.VipPlan;
 import fr.emu129.network.transport.TcpServerSettings;
 import fr.emu129.network.transport.TrustedRelays;
@@ -336,9 +337,18 @@ public record EmuProperties(
     /**
      * Les ogrines, monnaie des comptes.
      *
-     * @param vip prix de chaque durée d'abonnement VIP
+     * @param vip   prix de chaque durée d'abonnement VIP
+     * @param wheel lots de la roue du site ; le serveur refuse de démarrer si leurs chances ne font pas 100
      */
-    public record Ogrines(@Valid @DefaultValue VipPrices vip) {
+    public record Ogrines(@Valid @DefaultValue VipPrices vip, OgrineWheel wheel) {
+
+        private static final OgrineWheel DEFAULT_WHEEL = new OgrineWheel(List.of(new OgrineWheel.Prize(10, 40),
+                new OgrineWheel.Prize(20, 30), new OgrineWheel.Prize(50, 17), new OgrineWheel.Prize(100, 9),
+                new OgrineWheel.Prize(300, 3), new OgrineWheel.Prize(1000, 1)));
+
+        public Ogrines {
+            wheel = wheel == null ? DEFAULT_WHEEL : wheel;
+        }
     }
 
     /** Prix en ogrines ; 0 retire la durée de la boutique. */

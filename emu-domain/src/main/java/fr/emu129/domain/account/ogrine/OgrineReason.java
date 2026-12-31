@@ -6,5 +6,7 @@ public enum OgrineReason {
     /** Un abonnement VIP acheté à la boutique. */
     VIP,
     /** Données ou retirées par un maître du jeu. */
-    ADMINISTRATION
+    ADMINISTRATION,
+    /** Gagnées à la roue du site. */
+    WHEEL
 }

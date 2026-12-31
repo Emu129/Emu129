@@ -256,6 +256,24 @@ class AccountApiTest {
     }
 
     @Test
+    void theWheelTurnsOnceADay() throws Exception {
+        HttpClient player = browser();
+        assertThat(send(player, "GET", "/api/wheel", null).body())
+                .startsWith("{\"prizes\":[{\"ogrines\":10,\"chance\":40},").endsWith("{\"ogrines\":1000,\"chance\":1}]}");
+        assertThat(send(player, "GET", "/api/account/wheel", null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", "/api/account/wheel", null).statusCode()).isEqualTo(401);
+
+        send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        assertThat(send(player, "GET", "/api/account/wheel", null).body()).isEqualTo("{\"waitMillis\":0}");
+        assertThat(send(player, "POST", "/api/account/wheel", null).body())
+                .matches("\\{\"ogrines\":\\d+,\"balance\":\\d+,\"waitMillis\":[1-9]\\d*}");
+        assertThat(send(player, "GET", "/api/account/wheel", null).body()).doesNotContain(":0}");
+        HttpResponse<String> again = send(player, "POST", "/api/account/wheel", null);
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(again.body()).contains("already_spun");
+    }
+
+    @Test
     void aGameMasterManagesGuildsAndCharacters() throws Exception {
         assertThat(send(browser(), "GET", "/api/admin/guilds", null).statusCode()).isEqualTo(401);
         assertThat(send(browser(), "GET", "/api/admin/characters", null).statusCode()).isEqualTo(401);

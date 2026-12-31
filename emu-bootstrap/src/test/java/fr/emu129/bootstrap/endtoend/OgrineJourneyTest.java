@@ -15,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import fr.emu129.application.port.in.account.ogrine.OgrineAccountUseCase;
+import fr.emu129.application.port.in.account.ogrine.OgrineWheelUseCase;
 import fr.emu129.application.port.in.account.ogrine.VipPurchase;
 import fr.emu129.application.port.in.account.ogrine.VipShopUseCase;
+import fr.emu129.application.port.in.account.ogrine.WheelSpin;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.domain.account.AccountId;
@@ -25,7 +27,7 @@ import fr.emu129.domain.account.ogrine.OgrineMovement;
 import fr.emu129.domain.account.ogrine.OgrineReason;
 import fr.emu129.domain.account.ogrine.VipPlan;
 
-/** EMU129-349 : les ogrines d'un compte, sur la vraie base. */
+/** EMU129-349, EMU129-361 : les ogrines d'un compte, sur la vraie base. */
 class OgrineJourneyTest extends EndToEndTest {
 
     private static final int CLICKS = 4;
@@ -41,6 +43,9 @@ class OgrineJourneyTest extends EndToEndTest {
 
     @Autowired
     private VipShopUseCase vipShop;
+
+    @Autowired
+    private OgrineWheelUseCase wheel;
 
     private AccountId accountWith(String username, long balance) {
         createAccount(username, 0);
@@ -84,5 +89,20 @@ class OgrineJourneyTest extends EndToEndTest {
                 .orElseThrow();
         assertThat(expiry).isAfter(Instant.now().plus(VipPlan.WEEK.duration()).plus(VipPlan.WEEK.duration())
                 .minusSeconds(60));
+    }
+
+    @Test
+    void clicksAtTheSameTimeSpinTheWheelOnce() throws Exception {
+        AccountId player = accountWith("tourneuse", 5);
+
+        List<WheelSpin> spins = together(() -> wheel.spin(player));
+
+        assertThat(spins).filteredOn(WheelSpin.AlreadySpun.class::isInstance).hasSize(CLICKS - 1);
+        assertThat(spins).filteredOn(WheelSpin.Won.class::isInstance).singleElement()
+                .satisfies(won -> assertThat(ogrines.accountOf(player).balance())
+                        .isEqualTo(5 + ((WheelSpin.Won) won).prize().ogrines()));
+        assertThat(ogrines.accountOf(player).movements()).extracting(OgrineMovement::reason)
+                .containsExactly(OgrineReason.WHEEL, OgrineReason.VIP);
+        assertThat(wheel.nextSpinOf(player)).isPresent();
     }
 }

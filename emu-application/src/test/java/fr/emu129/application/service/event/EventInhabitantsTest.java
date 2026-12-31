@@ -64,14 +64,14 @@ class EventInhabitantsTest {
     private static final int HAUNTED_AREA = 5;
     private static final CharacterId WINNER = new CharacterId(1);
 
+    private final TestClock clock = new TestClock();
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final MapPopulations populations = new MapPopulations(npcs, monsters,
-            new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
-    private final TestClock clock = new TestClock();
+            new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)), clock);
     private final WorldEvents events = new WorldEvents(Map.of(WorldEvent.HALLOWEEN, new EventSchedule(
             EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)))), clock,
             scheduler);
@@ -79,6 +79,7 @@ class EventInhabitantsTest {
             .replace(WorldEvent.HALLOWEEN, new MonsterReplacement(HAUNTED_AREA, GOBBALL, CURSED_GOBBALL))
             .wander(WorldEvent.HALLOWEEN, JACK, List.of(HAUNTED))
             .welcome(WorldEvent.HALLOWEEN, new NpcSpawn(VISITOR, new MapPosition(HAUNTED, 200), Orientation.DEFAULT));
+    private final EventMonsters residents;
     private final EventWanderers wanderers;
     private final EggHunts hunts;
     private final RecordingConnection witness = new RecordingConnection();
@@ -89,7 +90,7 @@ class EventInhabitantsTest {
                 MonsterTemplate.DEFAULT_COLORS, List.of(5))).toList());
         monsters.saveRules(Stream.of(HAUNTED, ELSEWHERE)
                 .map(map -> new MapMonsterRules(map, List.of(new MonsterGrade(GOBBALL, 5)), 2, 4)).toList());
-        EventMonsters residents = new EventMonsters(events, repository, populations, maps, presence);
+        residents = new EventMonsters(events, repository, populations, maps, presence);
         populations.replaceMonstersWith(residents::monsterOn);
         events.onChange(residents::changed);
         npcs.saveTemplates(List.of(new NpcTemplate(VISITOR, "Félix Nowel", 30, 100, 100, 0, NpcTemplate.DEFAULT_COLOR,
@@ -160,6 +161,45 @@ class EventInhabitantsTest {
     }
 
     @Test
+    void aWandererLeavesWithItsEventAndComesBackWithTheNext() {
+        run(EventSchedule.Mode.ON);
+        run(EventSchedule.Mode.OFF);
+        assertThat(wanderers.places()).isEmpty();
+        assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
+        assertThat(scheduler.delays()).as("nobody left to look for").isEmpty();
+
+        run(EventSchedule.Mode.ON);
+        assertThat(speciesOn(HAUNTED)).containsExactly(CURSED_GOBBALL, JACK);
+    }
+
+    @Test
+    void anotherEventDoesNotDriveAWandererAway() {
+        run(EventSchedule.Mode.ON);
+        int groups = populations.ifPopulated(HAUNTED).orElseThrow().monsterGroups().size();
+
+        residents.changed(WorldEvent.HALLOWEEN);
+        assertThat(speciesOn(HAUNTED)).contains(JACK);
+        assertThat(populations.ifPopulated(HAUNTED).orElseThrow().monsterGroups()).hasSize(groups)
+                .extracting(MonsterGroup::actorId).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void aGroupBeatenByNoOneDoesNotOutliveItsEvent() {
+        run(EventSchedule.Mode.ON);
+        GameMap map = maps.findById(HAUNTED).orElseThrow();
+        MonsterGroup cursed = populations.of(map).monsterGroups().stream().filter(group -> !group.temporary())
+                .findFirst().orElseThrow();
+        populations.takeGroup(HAUNTED, cursed.actorId());
+        assertThat(populations.returnFromFight(map, cursed)).as("the event goes on").isPresent();
+
+        populations.takeGroup(HAUNTED, cursed.actorId());
+        clock.advance(Duration.ofSeconds(1));
+        run(EventSchedule.Mode.OFF);
+        assertThat(populations.returnFromFight(map, cursed)).isEmpty();
+        assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
+    }
+
+    @Test
     void aDefeatedWandererComesBackLater() {
         run(EventSchedule.Mode.ON);
         assertThat(wanderers.places()).containsExactly(Map.entry(JACK, HAUNTED));
@@ -218,6 +258,7 @@ class EventInhabitantsTest {
         scheduler.runLatest();
         assertThat(speciesOn(HAUNTED)).containsExactly(GOBBALL);
         assertThat(visitorsOn(HAUNTED)).isEmpty();
+        assertThat(wanderers.places()).isEmpty();
         assertThat(answer(commands, "LIST")).doesNotContain("lancé pour");
     }
 

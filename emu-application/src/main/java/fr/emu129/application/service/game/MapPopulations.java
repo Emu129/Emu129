@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -53,6 +54,8 @@ public final class MapPopulations {
     private final Map<Integer, MapPopulation> populations = new ConcurrentHashMap<>();
     /** Quand chaque monstre des groupes fixes vaincus revient. */
     private final Map<Integer, Instant> returns = new ConcurrentHashMap<>();
+    /** Quand chaque carte a été repeuplée pour la dernière fois. */
+    private final Map<Integer, Instant> repopulated = new ConcurrentHashMap<>();
     private volatile IntFunction<List<NpcSpawn>> visitors = mapId -> List.of();
     private volatile Substitution substitution = (mapId, monsterId) -> monsterId;
 
@@ -183,6 +186,16 @@ public final class MapPopulations {
         return returned[0];
     }
 
+    /**
+     * Rend à la carte un groupe que les joueurs n'ont pas vaincu, sauf si elle a été repeuplée pendant le combat : ses
+     * nouveaux habitants ont pris la place, et les monstres d'un événement fini ne reviennent pas.
+     */
+    public Optional<MonsterGroup> returnFromFight(GameMap map, MonsterGroup group) {
+        Instant renewal = repopulated.get(map.id());
+        return !group.temporary() && renewal != null && group.spawnedAt().isBefore(renewal)
+                ? Optional.empty() : Optional.of(returnGroup(map, group));
+    }
+
     /** Pose un groupe de plus sur la carte ; il reçoit un identifiant libre. */
     public MonsterGroup addMonsterGroup(GameMap map, int cellId, Orientation orientation,
                                         List<MonsterGroup.Member> members, boolean temporary) {
@@ -277,13 +290,33 @@ public final class MapPopulations {
      * @return l'ancienne population (vide si la carte n'était pas peuplée) et la nouvelle
      */
     public Repopulation repopulate(GameMap map) {
-        ifPopulated(map.id()).ifPresent(old -> old.monsterGroups()
+        return repopulate(map, group -> false);
+    }
+
+    /** Comme {@link #repopulate(GameMap)}, mais les groupes temporaires restent où ils sont. */
+    public Repopulation renew(GameMap map) {
+        return repopulate(map, MonsterGroup::temporary);
+    }
+
+    private Repopulation repopulate(GameMap map, Predicate<MonsterGroup> stays) {
+        ifPopulated(map.id()).ifPresent(old -> old.monsterGroups().stream().filter(stays.negate())
                 .forEach(group -> archmonsters.dismissed(map.id(), group)));
-        MapPopulation fresh = populate(map);
+        repopulated.put(map.id(), clock.instant());
         fixedGroupsOf(map.id()).stream().flatMap(group -> group.members().stream())
                 .forEach(member -> returns.remove(member.monsterId()));
-        MapPopulation previous = populations.put(map.id(), fresh);
-        return new Repopulation(previous == null ? MapPopulation.EMPTY : previous, fresh);
+        MapPopulation[] previous = {MapPopulation.EMPTY};
+        MapPopulation current = populations.compute(map.id(), (id, old) -> {
+            previous[0] = old == null ? MapPopulation.EMPTY : old;
+            List<MonsterGroup> kept = previous[0].monsterGroups().stream().filter(stays).toList();
+            MapPopulation population = populate(map, kept.stream().map(MonsterGroup::cellId).collect(Collectors.toSet()));
+            for (MonsterGroup group : kept) {
+                List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
+                groups.add(group.withActorId(nextActorId(population)));
+                population = new MapPopulation(population.npcs(), groups);
+            }
+            return population;
+        });
+        return new Repopulation(previous[0], current);
     }
 
     /**
@@ -374,6 +407,11 @@ public final class MapPopulations {
     }
 
     private MapPopulation populate(GameMap map) {
+        return populate(map, Set.of());
+    }
+
+    /** @param occupied cellules à laisser libres, sauf pour un PNJ ou un groupe fixe qui y a sa place */
+    private MapPopulation populate(GameMap map, Set<Integer> occupied) {
         List<NpcSpawn> spawns = Stream.concat(npcs.findSpawnsOn(map.id()).stream(),
                 visitors.apply(map.id()).stream()).toList();
         Optional<MapMonsterRules> rules = rulesOf(map.id());
@@ -383,7 +421,9 @@ public final class MapPopulations {
                         fixedGroups.stream().flatMap(group -> group.members().stream())
                                 .map(FixedMonsterGroup.Member::monsterId))
                 .collect(Collectors.toSet());
-        Set<Integer> reserved = new HashSet<>();
+        Set<Integer> reserved = new HashSet<>(occupied);
+        spawns.forEach(spawn -> reserved.remove(spawn.position().cellId()));
+        fixedGroups.forEach(group -> reserved.remove(group.position().cellId()));
         teleporters.findOnMap(map.id()).forEach(teleporter -> reserved.add(teleporter.location().cellId()));
         MapPopulation population = populator.populate(map, spawns,
                 spawns.isEmpty() ? Map.of()

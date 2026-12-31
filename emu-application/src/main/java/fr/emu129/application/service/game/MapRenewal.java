@@ -11,7 +11,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.GameMap;
 
-/** Remplace les habitants d'une carte sous les yeux des joueurs qui s'y trouvent. */
+/** Remplace les habitants d'une carte sous les yeux des joueurs qui s'y trouvent, sauf les groupes temporaires. */
 public final class MapRenewal {
 
     private final MapPopulations populations;
@@ -23,7 +23,7 @@ public final class MapRenewal {
     }
 
     public void renew(GameMap map) {
-        MapPopulations.Repopulation repopulation = populations.repopulate(map);
+        MapPopulations.Repopulation repopulation = populations.renew(map);
         Stream<GameNotification> gone = Stream.concat(
                         repopulation.previous().monsterGroups().stream().map(MonsterGroup::actorId),
                         repopulation.previous().npcs().stream().map(Npc::actorId))

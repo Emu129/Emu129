@@ -50,7 +50,7 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
     private static final int HIT_REMOVES_ACTION_POINTS = 101;
     private static final int HIT_REMOVES_MOVEMENT_POINTS = 127;
     private static final Set<Integer> ASSOCIATION_EFFECTS = Set.of(APPEARANCE_EFFECT,
-            MOOD_EFFECT, SKIN_EFFECT, COSMETIC_RESISTANCE_EFFECT);
+            MOOD_EFFECT, SKIN_EFFECT, COSMETIC_RESISTANCE_EFFECT, ItemEffect.ACCOUNT_BOUND);
 
     /** Modèle de l'objet d'apparat appliqué, dont l'objet prend l'apparence. */
     public OptionalInt appearance() {
@@ -109,12 +109,33 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
 
     /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction, ni chargé d'âmes, ni lié. */
     public boolean canLeaveBag() {
-        return !isEquipped() && !isFavorite() && !isCurse() && !isBound() && !SoulVessel.isVessel(this);
+        return canJoinAccountBank() && !isAccountBound();
     }
 
-    /** Lié au personnage : il peut l'utiliser ou le détruire, pas le donner. */
+    /** Comme {@link #canLeaveBag()}, ou lié au compte : la banque est au même compte. */
+    public boolean canJoinAccountBank() {
+        return !isEquipped() && !isFavorite() && !isCurse() && !hasEffect(ItemEffect.BOUND)
+                && !SoulVessel.isVessel(this);
+    }
+
+    /** Lié au personnage ou à son compte : il peut l'utiliser ou le détruire, pas le donner. */
     public boolean isBound() {
-        return effects().stream().anyMatch(effect -> effect.effectId() == ItemEffect.BOUND);
+        return hasEffect(ItemEffect.BOUND) || isAccountBound();
+    }
+
+    /** Lié au compte, ou objet qui a pris l'apparence d'un objet lié au compte. */
+    public boolean isAccountBound() {
+        return hasEffect(ItemEffect.ACCOUNT_BOUND);
+    }
+
+    private boolean hasEffect(int effectId) {
+        return effects.stream().anyMatch(effect -> effect.effectId() == effectId);
+    }
+
+    /** Ce qui suit un objet d'apparat, sur lui-même ou sur l'objet auquel il est appliqué : son usure et son lien. */
+    List<ItemEffect> cosmeticEffects() {
+        return effects.stream().filter(effect -> effect.effectId() == COSMETIC_RESISTANCE_EFFECT
+                || effect.effectId() == ItemEffect.ACCOUNT_BOUND).toList();
     }
 
     /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */

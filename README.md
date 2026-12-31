@@ -732,6 +732,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ce serveur, `POST /api/account/characters/{nom}/services/{name|gender|colors|new-life}` (`newName`, `colors`) en achète un. Le
   personnage doit être hors du jeu, et son nom suit les règles de la création. Prix : `emu.ogrines.services.*`, 0 retire le service.
   `OgrineTill` débite la base des comptes avant de livrer sur le serveur de jeu, et rembourse si la livraison échoue.
+- Objets d'apparat en ogrines (EMU129-364) : les vendeurs de `emu.ogrines.cosmetics.sellers` (les six du Duty Free) vendent contre
+  les ogrines du compte. Prix : `simple`, `sought` (ancien prix d'au moins 10 kamas), `rarest` (au moins 1 000), ou `per-item`.
+  L'objet acheté porte l'effet 3043 « Lié au compte » (`ItemEffect.ACCOUNT_BOUND`) : ni échange, ni vente, ni sol, mais la banque
+  du compte le garde pour ses autres personnages. L'objet qui en prend l'apparence est lié tant qu'il la garde. Pour le client, le
+  jeton 0 d'un étal veut dire « ogrines », et `EO<solde>` donne celles du compte.
 - Roue des ogrines (EMU129-361) : un tour par compte et par jour, qui revient à minuit, heure de Paris. `GET /api/wheel` donne les
   lots et leurs chances, `GET /api/account/wheel` le temps avant le prochain tour, `POST /api/account/wheel` joue : le serveur tire
   le lot et le crédite dans la même transaction que le tour (`ogrine_wheel_spins`, dont la clé refuse un second tour). Lots :

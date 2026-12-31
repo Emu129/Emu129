@@ -1787,6 +1787,7 @@ NOT_ENOUGHT_CRAFT_SLOT = "Vous ne pouvez faire que des recettes à %1 cases.";
 NOT_ENOUGHT_MEMBERS_IN_GUILD = "Cette fonctionnalité n'est accessible que si la guilde comporte au moins 10 membres.";
 NOT_ENOUGHT_RIGHTS_FROM_GUILD = "Tu n'as pas les droits suffisant dans ta guilde pour réaliser cette action.";
 NOT_ENOUGH_AP = "Tu n'as pas assez de points d'action.";
+NOT_ENOUGH_OGRINES = "Tu n'as pas assez d'ogrines pour cet achat. Tu en gagnes chaque jour à la roue du site.";
 NOT_ENOUGH_RICH = "Tu n'as pas assez de kamas pour réaliser cette action.";
 NOT_ENOUGH_X = "Tu n'as pas assez de %1 pour réaliser cette action.";
 NOT_ENOUGTH_BONUSPOINTS = "Tu n'as pas assez de points de bonification.";

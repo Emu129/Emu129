@@ -184,13 +184,22 @@ public final class Inventories {
      * ne l'a pas, le porte, ou l'a marqué comme favori ; dans ce dernier cas, on le lui rappelle.
      */
     public Optional<Item> findToHandOver(CharacterId owner, Inventory inventory, long itemId) {
+        return findFree(owner, inventory, itemId).filter(Item::canLeaveBag);
+    }
+
+    /** Comme {@link #findToHandOver}, pour la banque de son compte : ce qui est lié au compte y va aussi. */
+    public Optional<Item> findToBank(CharacterId owner, Inventory inventory, long itemId) {
+        return findFree(owner, inventory, itemId).filter(Item::canJoinAccountBank);
+    }
+
+    private Optional<Item> findFree(CharacterId owner, Inventory inventory, long itemId) {
         Optional<Item> carried = itemId <= 0 ? Optional.empty()
                 : inventory.find(new ItemId(itemId)).filter(item -> !item.isEquipped());
         if (carried.filter(Item::isFavorite).isPresent()) {
             presence.find(owner).ifPresent(player -> player.connection()
                     .notify(new ItemNotification.FavoriteItemKept()));
         }
-        return carried.filter(Item::canLeaveBag);
+        return carried;
     }
 
     /** Donne des objets au personnage, rangés dans son sac. */

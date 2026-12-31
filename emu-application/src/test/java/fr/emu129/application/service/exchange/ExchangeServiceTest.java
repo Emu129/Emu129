@@ -20,6 +20,7 @@ import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryOgrineLedger;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
@@ -32,11 +33,14 @@ import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.service.account.ogrine.OgrineTill;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.account.ogrine.OgrineMovement;
+import fr.emu129.domain.account.ogrine.OgrineReason;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -206,6 +210,75 @@ class ExchangeServiceTest {
         assertThat(kamasOf(buyer)).as("kamas are not asked for").isEqualTo(5_000);
         assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
                 .containsExactlyInAnyOrder(tuple(token.id(), 1), tuple(TROPHY.id(), 2));
+    }
+
+    /** EMU129-364 : le chapeau se paie en ogrines, le pain reste en kamas. */
+    private InMemoryOgrineLedger sellHatsForOgrines(long balance) {
+        InMemoryOgrineLedger ledger = new InMemoryOgrineLedger();
+        ledger.record(buyer.accountId(), new OgrineMovement(clock.instant(), balance, OgrineReason.WHEEL, ""));
+        exchange.sellForOgrinesWith(new OgrineSales() {
+            private final OgrineTill till = new OgrineTill(ledger, Runnable::run, clock);
+
+            @Override
+            public OptionalInt priceOf(int npcTemplateId, ItemTemplate item) {
+                return npcTemplateId == 100 && item.equals(HAT) ? OptionalInt.of(200) : OptionalInt.empty();
+            }
+
+            @Override
+            public long balance(AccountId accountId) {
+                return till.balance(accountId);
+            }
+
+            @Override
+            public boolean pay(AccountId accountId, long price, String detail, Runnable delivery) {
+                return till.sell(accountId, price, OgrineReason.COSMETIC, detail, delivery);
+            }
+        });
+        return ledger;
+    }
+
+    @Test
+    void aMerchantCanAskForTheOgrinesOfTheAccount() {
+        InMemoryOgrineLedger ledger = sellHatsForOgrines(500);
+
+        assertThat(exchange.openShop(buyer.id(), merchant)).isEqualTo(new ShopOpening.Opened(merchant,
+                List.of(ShopOpening.Offer.inKamas(BREAD), ShopOpening.Offer.inOgrines(HAT, 200))));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.OgrinesChanged(500));
+
+        assertThat(exchange.buy(buyer.id(), HAT.id(), 3)).isFalse();
+        assertThat(itemsOf(buyer)).isEmpty();
+        assertThat(ledger.balance(buyer.accountId())).isEqualTo(500);
+        assertThat(exchange.buy(buyer.id(), HAT.id(), 2)).isTrue();
+
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.OgrinesChanged(100));
+        assertThat(ledger.latest(buyer.accountId(), 1).getFirst().detail()).isEqualTo("Coiffe du Bouftou x 2");
+        assertThat(kamasOf(buyer)).isEqualTo(5_000);
+        assertThat(itemsOf(buyer)).singleElement().satisfies(hat -> {
+            assertThat(hat.quantity()).isEqualTo(2);
+            assertThat(hat.isAccountBound()).isTrue();
+        });
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), 1)).as("the bread is still paid in kamas").isTrue();
+        assertThat(kamasOf(buyer)).isEqualTo(4_985);
+    }
+
+    @Test
+    void whatWasPaidInOgrinesOnlyGoesToTheBankOfTheAccount() {
+        sellHatsForOgrines(200);
+        exchange.openShop(buyer.id(), merchant);
+        exchange.buy(buyer.id(), HAT.id(), 1);
+        long hat = itemsOf(buyer).getFirst().id().value();
+
+        assertThat(exchange.sell(buyer.id(), hat, 1)).as("a merchant does not take it back").isFalse();
+        exchange.leave(buyer.id());
+
+        exchange.openBank(buyer.id());
+        exchange.offerItem(buyer.id(), hat, 1);
+        assertThat(itemsOf(buyer)).isEmpty();
+        long stored = banks.load(buyer.accountId()).items().items().getFirst().id().value();
+        exchange.withdrawItem(buyer.id(), stored, 1);
+        assertThat(itemsOf(buyer)).singleElement().matches(Item::isAccountBound);
+        exchange.transferAll(buyer.id(), false, Set.of(itemsOf(buyer).getFirst().id().value()));
+        assertThat(itemsOf(buyer)).isEmpty();
     }
 
     @Test

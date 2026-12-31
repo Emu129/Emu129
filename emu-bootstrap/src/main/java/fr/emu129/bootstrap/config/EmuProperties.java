@@ -3,6 +3,7 @@ package fr.emu129.bootstrap.config;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -19,6 +20,7 @@ import jakarta.validation.constraints.Pattern;
 
 import fr.emu129.application.port.in.shop.CharacterService;
 import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.application.service.shop.CosmeticSales;
 import fr.emu129.domain.account.ogrine.OgrineWheel;
 import fr.emu129.domain.account.ogrine.VipPlan;
 import fr.emu129.network.transport.TcpServerSettings;
@@ -340,9 +342,11 @@ public record EmuProperties(
      * @param vip   prix de chaque durée d'abonnement VIP
      * @param wheel lots de la roue du site ; le serveur refuse de démarrer si leurs chances ne font pas 100
      * @param services prix des services sur un personnage
+     * @param cosmetics vendeurs d'objets d'apparat payés en ogrines
      */
     public record Ogrines(@Valid @DefaultValue VipPrices vip, OgrineWheel wheel,
-                          @Valid @DefaultValue ServicePrices services) {
+                          @Valid @DefaultValue ServicePrices services,
+                          @Valid @DefaultValue Cosmetics cosmetics) {
 
         private static final OgrineWheel DEFAULT_WHEEL = new OgrineWheel(List.of(new OgrineWheel.Prize(10, 40),
                 new OgrineWheel.Prize(20, 30), new OgrineWheel.Prize(50, 17), new OgrineWheel.Prize(100, 9),
@@ -350,6 +354,23 @@ public record EmuProperties(
 
         public Ogrines {
             wheel = wheel == null ? DEFAULT_WHEEL : wheel;
+        }
+    }
+
+    /**
+     * @param sellers modèles des PNJ qui vendent en ogrines ; les autres vendent en kamas
+     * @param simple  prix d'un objet simple
+     * @param sought  prix d'un objet recherché
+     * @param rarest  prix des plus rares
+     * @param perItem prix propre à un objet, par numéro de modèle
+     */
+    public record Cosmetics(@NotNull @DefaultValue({"2012", "2013", "2014", "2015", "2016", "2017"}) Set<Integer> sellers,
+                            @Min(1) @DefaultValue("200") int simple, @Min(1) @DefaultValue("500") int sought,
+                            @Min(1) @DefaultValue("1500") int rarest,
+                            @NotNull @DefaultValue Map<Integer, Integer> perItem) {
+
+        public CosmeticSales.Prices prices() {
+            return new CosmeticSales.Prices(simple, sought, rarest, perItem);
         }
     }
 

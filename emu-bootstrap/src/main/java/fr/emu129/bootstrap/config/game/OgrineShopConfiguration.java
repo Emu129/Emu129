@@ -10,6 +10,7 @@ import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.account.ogrine.OgrineTill;
 import fr.emu129.application.service.shop.CharacterServices;
+import fr.emu129.application.service.shop.CosmeticSales;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.LoginDatabase;
 
@@ -20,6 +21,12 @@ class OgrineShopConfiguration {
     @Bean
     OgrineTill ogrineTill(OgrineLedger ledger, LoginDatabase login, Clock clock) {
         return new OgrineTill(ledger, login.unitOfWork(), clock);
+    }
+
+    @Bean
+    CosmeticSales cosmeticSales(OgrineTill till, EmuProperties properties) {
+        EmuProperties.Cosmetics cosmetics = properties.ogrines().cosmetics();
+        return new CosmeticSales(till, cosmetics.sellers(), cosmetics.prices());
     }
 
     @Bean

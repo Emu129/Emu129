@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.exchange.ShopOpening;
@@ -418,8 +419,11 @@ final class InGameMapper {
     }
 
     static ExchangeResponse.ShopItems.ShopItem toShopItem(ShopOpening.Offer offer) {
-        return new ExchangeResponse.ShopItems.ShopItem(offer.item().id(), offer.item().effects().stream()
-                .map(InGameMapper::toEffect).toList(), offer.token(), offer.price());
+        Stream<ItemEffect> effects = offer.isInOgrines()
+                ? Stream.concat(offer.item().effects().stream(), Stream.of(ItemEffect.fixed(ItemEffect.ACCOUNT_BOUND, 0)))
+                : offer.item().effects().stream();
+        return new ExchangeResponse.ShopItems.ShopItem(offer.item().id(),
+                effects.map(InGameMapper::toEffect).toList(), offer.token(), offer.price());
     }
 
     /** Position du client : celle de l'emplacement, -1 pour le sac. */

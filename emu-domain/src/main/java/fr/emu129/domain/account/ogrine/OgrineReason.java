@@ -10,5 +10,7 @@ public enum OgrineReason {
     /** Gagnées à la roue du site. */
     WHEEL,
     /** Nom, sexe ou couleurs d'un personnage. */
-    CHARACTER_SERVICE
+    CHARACTER_SERVICE,
+    /** Un objet d'apparat, chez un vendeur du jeu. */
+    COSMETIC
 }

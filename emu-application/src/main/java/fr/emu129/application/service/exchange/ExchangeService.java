@@ -40,6 +40,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.exchange.TradeOffer;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
@@ -83,6 +84,7 @@ public final class ExchangeService implements ExchangeUseCase {
     private final Map<CharacterId, Activity> activities = new HashMap<>();
     private Clock clock = Clock.systemUTC();
     private BiPredicate<OnlinePlayer, ItemConditions> conditions = (player, asked) -> true;
+    private OgrineSales ogrines = OgrineSales.NONE;
 
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                            ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
@@ -123,6 +125,11 @@ public final class ExchangeService implements ExchangeUseCase {
         this.conditions = Objects.requireNonNull(check, "check");
     }
 
+    /** @param sales les PNJ qui vendent contre des ogrines */
+    public void sellForOgrinesWith(OgrineSales sales) {
+        this.ogrines = Objects.requireNonNull(sales, "sales");
+    }
+
     // ------------------------------------------------------------------ étals des PNJ
 
     @Override
@@ -143,11 +150,23 @@ public final class ExchangeService implements ExchangeUseCase {
             return new ShopOpening.Refused("NPC " + npc.get().template().id() + " sells nothing");
         }
         activities.put(characterId, new Shopping(offered));
+        if (offered.stream().anyMatch(ShopOpening.Offer::isInOgrines)) {
+            showOgrines(player.get().character());
+        }
         return new ShopOpening.Opened(npcActorId, offered);
     }
 
+    private void showOgrines(PlayerCharacter character) {
+        notify(character.id(), new ExchangeNotification.OgrinesChanged(ogrines.balance(character.accountId())));
+    }
+
+    private ShopOpening.Offer offerOf(int npcTemplateId, ItemTemplate item) {
+        OptionalInt price = ogrines.priceOf(npcTemplateId, item);
+        return price.isPresent() ? ShopOpening.Offer.inOgrines(item, price.getAsInt()) : ShopOpening.Offer.inKamas(item);
+    }
+
     private List<ShopOpening.Offer> offeredBy(int npcTemplateId, OnlinePlayer player) {
-        return Stream.concat(templates.findSoldBy(npcTemplateId).stream().map(ShopOpening.Offer::inKamas),
+        return Stream.concat(templates.findSoldBy(npcTemplateId).stream().map(item -> offerOf(npcTemplateId, item)),
                 templates.findTokenSalesOf(npcTemplateId).stream().filter(sale -> conditions.test(player, sale.condition()))
                         .flatMap(sale -> templates.findById(sale.itemTemplateId())
                                 .map(item -> new ShopOpening.Offer(item, sale.price(), OptionalInt.of(sale.tokenTemplateId())))
@@ -176,6 +195,9 @@ public final class ExchangeService implements ExchangeUseCase {
             return false;
         }
         long cost = (long) offer.get().price() * quantity;
+        if (offer.get().isInOgrines()) {
+            return buyForOgrines(characterId, offer.get().item(), quantity, cost);
+        }
         OptionalInt token = offer.get().token();
         long owned = token.isPresent() ? inventories.of(characterId).carried(token.getAsInt()) : kamas.get().amount();
         if (owned < cost) {
@@ -192,6 +214,23 @@ public final class ExchangeService implements ExchangeUseCase {
             inventories.apply(characterId, inventory, inventory.add(bought, quantity, bought.roll(random)));
         });
         return true;
+    }
+
+    /** L'objet est lié au compte qui l'a payé. */
+    private boolean buyForOgrines(CharacterId characterId, ItemTemplate bought, int quantity, long cost) {
+        PlayerCharacter buyer = presence.find(characterId).orElseThrow().character();
+        List<ItemEffect> effects = new ArrayList<>(bought.roll(random));
+        effects.add(ItemEffect.fixed(ItemEffect.ACCOUNT_BOUND, 0));
+        String detail = bought.name() + (quantity > 1 ? " x " + quantity : "");
+        boolean paid = ogrines.pay(buyer.accountId(), cost, detail, () -> atomically(List.of(characterId), () -> {
+            Inventory inventory = inventories.of(characterId);
+            inventories.apply(characterId, inventory, inventory.add(bought, quantity, effects));
+        }));
+        if (!paid) {
+            notify(characterId, new ChatNotification.Information("Il te manque des ogrines pour cet achat."));
+        }
+        showOgrines(buyer);
+        return paid;
     }
 
     @Override
@@ -248,7 +287,9 @@ public final class ExchangeService implements ExchangeUseCase {
     /** Dépose des exemplaires d'un objet du sac (pas porté) dans le coffre ; tous s'il en demande plus. */
     private void deposit(CharacterId characterId, Storing storing, long itemId, int quantity) {
         Inventory inventory = inventories.of(characterId);
-        Optional<Item> item = inventories.findToHandOver(characterId, inventory, itemId);
+        Optional<Item> item = storing.vault() instanceof AccountVault
+                ? inventories.findToBank(characterId, inventory, itemId)
+                : inventories.findToHandOver(characterId, inventory, itemId);
         if (item.isEmpty() || quantity <= 0 || quantity > MAX_QUANTITY) {
             return;
         }
@@ -267,7 +308,8 @@ public final class ExchangeService implements ExchangeUseCase {
         Set<Integer> stored = storing.vault().load().items().items().stream()
                 .map(item -> item.template().id()).collect(Collectors.toSet());
         List<Item> moved = inventories.of(characterId).items().stream()
-                .filter(item -> item.canLeaveBag() && itemIds.contains(item.id().value()))
+                .filter(item -> itemIds.contains(item.id().value())
+                        && (storing.vault() instanceof AccountVault ? item.canJoinAccountBank() : item.canLeaveBag()))
                 .filter(item -> !onlyStored || stored.contains(item.template().id()))
                 .toList();
         atomically(List.of(characterId), () -> moved.forEach(item -> deposit(characterId, storing, item.id().value(),

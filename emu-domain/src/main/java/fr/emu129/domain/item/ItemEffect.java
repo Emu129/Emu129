@@ -35,6 +35,8 @@ public record ItemEffect(int effectId, int min, int max, String text) {
 
     /** Lié au personnage : l'objet ne change jamais de main. Le client 1.29 n'a pas cet effet, le texte est le nôtre. */
     public static final int BOUND = 3_040;
+    /** Lié au compte, comme tout achat en ogrines : il ne passe qu'entre les personnages de ce compte, par la banque. */
+    public static final int ACCOUNT_BOUND = 3_043;
 
     public ItemEffect {
         if (effectId <= 0 || min > max) {

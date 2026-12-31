@@ -88,6 +88,12 @@ emu:
       gender: 500
       colors: 300
       new-life: 1000                # les trois d'un coup
+    cosmetics:                     # vendeurs d'objets d'apparat (Duty Free), payés en ogrines ; l'achat est lié au compte
+      sellers: [2012, 2013, 2014, 2015, 2016, 2017]  # vide : ils vendent en kamas
+      simple: 200
+      sought: 500                  # objet qui valait 10 kamas ou plus
+      rarest: 1500                 # objet qui valait 1 000 kamas ou plus
+      per-item: {}                 # prix propre à un objet, par son numéro : { 9924: 2000 }
     wheel:                         # roue du site, un tour par jour ; les chances sont en pour cent et font 100 en tout
       prizes:
         - { ogrines: 10, chance: 40 }

@@ -3,8 +3,10 @@ package fr.emu129.temporis.parchomancy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +21,7 @@ import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
+import fr.emu129.plugin.api.PluginWorld;
 
 /** Les pages tombent aux taux du serveur, et chacune cache un sort de sa rareté. */
 class LostPagesTest {
@@ -71,6 +74,25 @@ class LostPagesTest {
                 new MonsterLoot.Drop(20503, 0.05, 0, 0));
         assertThat(dropsWith(Map.of("page-drop-legendary", "2.5"))).last()
                 .isEqualTo(new MonsterLoot.Drop(20503, 2.5, 0, 0));
+    }
+
+    private Map<Integer, Long> worthsWith(Map<String, String> settings) {
+        Map<Integer, Long> worths = new HashMap<>();
+        pages.price((PluginWorld) Proxy.newProxyInstance(PluginWorld.class.getClassLoader(),
+                new Class<?>[] {PluginWorld.class}, (world, method, arguments) -> {
+                    assertThat(method.getName()).isEqualTo("addWorth");
+                    return worths.put((Integer) arguments[0], (Long) arguments[1]) == null ? null : worths;
+                }), new PluginSettings(settings));
+        return worths;
+    }
+
+    @Test
+    void theRarerThePageTheMoreItIsWorthAndAScrollIsWorthTwiceItsPage() {
+        assertThat(worthsWith(Map.of())).hasSize(4 + 83).containsEntry(COMMON_PAGE, 500L)
+                .containsEntry(20501, 1_500L).containsEntry(20502, 5_000L).containsEntry(20503, 50_000L)
+                .containsEntry(20600, 1_000L);
+        assertThat(worthsWith(Map.of("page-worth-common", "800"))).containsEntry(COMMON_PAGE, 800L)
+                .containsEntry(20600, 1_600L);
     }
 
     @Test

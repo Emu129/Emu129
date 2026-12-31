@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.IntPredicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -49,6 +48,10 @@ public final class BotTrader implements BotBusiness {
     private static final int CROWDED_LISTINGS = 6;
     /** Un objet bon marché ne se vend pas à l'unité. */
     private static final long WORTH_SELLING_ALONE = 200;
+    /** Objets de la saison que tous les bots de ce serveur mettent en vente chaque jour. */
+    private static final int SEASON_SALES_A_DAY = 30;
+    /** Exemplaires d'un même objet de la saison en vente dans un hôtel, joueurs compris, au-delà desquels il attend. */
+    private static final int SEASON_LISTINGS = 3;
     private static final int LOWEST_PERCENT = 60;
     private static final int HIGHEST_PERCENT = 120;
     /** Jamais plus de cette part de sa bourse dans un seul achat. */
@@ -73,28 +76,29 @@ public final class BotTrader implements BotBusiness {
     private final PresenceRegistry presence;
     private final BotSupplies supplies;
     private final BotPrices prices;
-    private final IntPredicate seasonal;
+    private final BotStudies studies;
     private final Clock clock;
     private final RandomGenerator random;
     private List<AuctionHouse> known = List.of();
     private LocalDate day = LocalDate.MIN;
     private int purchases;
+    private int seasonSales;
 
     /**
-     * @param seasonal les objets propres à la saison du serveur : la progression des joueurs en dépend, un bot n'en vend jamais
-     * @param clock    à l'heure du serveur : elle décide de l'heure à laquelle les achats du jour repartent de zéro
+     * @param studies ce qu'il fait des objets de la saison
+     * @param clock   à l'heure du serveur : elle décide de l'heure à laquelle les achats du jour repartent de zéro
      */
     public BotTrader(AuctionService auctions, AuctionHouseRepository houses, AuctionRepository listings,
                      Inventories inventories, PresenceRegistry presence, BotSupplies supplies,
-                     IntPredicate seasonal, Clock clock, RandomGenerator random) {
+                     BotStudies studies, Clock clock, RandomGenerator random) {
         this.auctions = Objects.requireNonNull(auctions, "auctions");
         this.houses = Objects.requireNonNull(houses, "houses");
         this.listings = Objects.requireNonNull(listings, "listings");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.supplies = Objects.requireNonNull(supplies, "supplies");
-        this.prices = new BotPrices(listings);
-        this.seasonal = Objects.requireNonNull(seasonal, "seasonal");
+        this.studies = Objects.requireNonNull(studies, "studies");
+        this.prices = new BotPrices(listings, studies::worthOf);
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
     }
@@ -116,6 +120,7 @@ public final class BotTrader implements BotBusiness {
         if (!today.equals(day)) {
             day = today;
             purchases = 0;
+            seasonSales = 0;
         }
         return purchases;
     }
@@ -128,12 +133,14 @@ public final class BotTrader implements BotBusiness {
         supplies.craft(bot);
         dressUp(bot);
         withdrawSeasonal(bot);
+        studies.study(bot);
         if (habits.selling()) {
             sellLoot(bot, now);
         }
         tidy(bot);
         if (habits.buying()) {
             buyGear(bot, habits, now);
+            buyLesson(bot, habits, now);
             buySupplies(bot, habits, now);
             if (random.nextInt(WHOLE) < HUNGER_CHANCE) {
                 eat(bot, habits, now);
@@ -183,10 +190,11 @@ public final class BotTrader implements BotBusiness {
 
     // ------------------------------------------------------------------ vendre
 
-    /** Ceux qu'un bot avait mis en vente reviennent dans son sac. */
+    /** Les objets de la saison qu'il ne vend pas, ou qu'il avait bradés, reviennent dans son sac. */
     private void withdrawSeasonal(CharacterId bot) {
         listings.findBySeller(new AccountId(bot.value())).stream()
-                .filter(listing -> seasonal.test(listing.template().id()))
+                .filter(listing -> studies.isSeasonal(listing.template())
+                        && (studies.worthOf(listing.template()).isEmpty() || prices.isGivenAway(listing)))
                 .forEach(listing -> auctions.withdrawListing(bot, listing.id()));
     }
 
@@ -194,7 +202,20 @@ public final class BotTrader implements BotBusiness {
     private Stream<Item> goodsOf(CharacterId bot) {
         Set<Integer> kept = supplies.keptBy(bot);
         return inventories.of(bot).items().stream().filter(item -> item.canLeaveBag()
-                && !kept.contains(item.template().id()) && !seasonal.test(item.template().id()));
+                && !kept.contains(item.template().id()) && isForSale(bot, item.template()));
+    }
+
+    /** De la saison, il ne vend que ce qui a une valeur et ne lui sert pas. */
+    private boolean isForSale(CharacterId bot, ItemTemplate template) {
+        return !studies.isSeasonal(template)
+                || studies.worthOf(template).isPresent() && !studies.keeps(bot, template);
+    }
+
+    /** Les joueurs doivent garder l'envie de les gagner : à la pièce, et peu à la fois. */
+    private boolean isSeasonSaleRefused(AuctionHouse house, ItemTemplate template, Instant now) {
+        purchasesToday(now);
+        return seasonSales >= SEASON_SALES_A_DAY
+                || listings.findByTemplate(house.mapId(), template.id()).size() >= SEASON_LISTINGS;
     }
 
     private void sellLoot(CharacterId bot, Instant now) {
@@ -213,8 +234,12 @@ public final class BotTrader implements BotBusiness {
     }
 
     private boolean sell(CharacterId bot, AuctionHouse house, Item item, Instant now) {
+        boolean seasonal = studies.isSeasonal(item.template());
+        if (seasonal && isSeasonSaleRefused(house, item.template(), now)) {
+            return false;
+        }
         long fair = prices.fairPrice(house, item.template(), now);
-        Optional<LotSize> lot = lotOf(item, fair);
+        Optional<LotSize> lot = seasonal ? Optional.of(LotSize.ONE) : lotOf(item, fair);
         if (lot.isEmpty()) {
             return false;
         }
@@ -224,7 +249,11 @@ public final class BotTrader implements BotBusiness {
             return false;
         }
         long price = askingPrice(item.template(), lot.get(), fair, rivals.stream().findFirst().map(AuctionListing::price));
-        return auctions.sellIn(house, bot, item.id().value(), lot.get(), price) instanceof SaleOutcome.Listed;
+        boolean listed = auctions.sellIn(house, bot, item.id().value(), lot.get(), price) instanceof SaleOutcome.Listed;
+        if (listed && seasonal) {
+            seasonSales++;
+        }
+        return listed;
     }
 
     private static Optional<LotSize> lotOf(Item item, long fair) {
@@ -238,15 +267,18 @@ public final class BotTrader implements BotBusiness {
                 ? Optional.of(LotSize.ONE) : Optional.empty();
     }
 
-    /** Ce qu'il mettrait sur un étal, au prix de l'hôtel de vente où il vendrait cet objet. */
+    /**
+     * Ce qu'il mettrait sur un étal, au prix de l'hôtel de vente où il vendrait cet objet.
+     * Rien de la saison : elle se compte.
+     */
     public synchronized Map<ItemId, Long> pricesOf(CharacterId bot, Instant now) {
         if (known.isEmpty()) {
             known = houses.findAll();
         }
-        return goodsOf(bot)
+        return goodsOf(bot).filter(item -> !studies.isSeasonal(item.template()))
                 .collect(Collectors.toMap(Item::id, item -> usualHouse(bot, item.template())
                         .map(house -> prices.fairPrice(house, item.template(), now))
-                        .orElseGet(() -> BotPrices.usualPrice(item.template()))));
+                        .orElseGet(() -> prices.worth(item.template()))));
     }
 
     /** Un peu moins cher que le voisin, sans brader ; et jamais sous ce qu'en donnerait un marchand. */
@@ -255,6 +287,9 @@ public final class BotTrader implements BotBusiness {
         long wanted = worth * random.nextInt(90, 111) / WHOLE;
         long undercut = cheapest.map(price -> Math.min(price - 1, price * random.nextInt(97, 100) / WHOLE)).orElse(wanted);
         long lowest = Math.max(worth * LOWEST_PERCENT / WHOLE, template.resalePrice(lot.quantity()) + 1);
+        if (studies.isSeasonal(template)) {
+            lowest = Math.max(lowest, prices.lowestPrice(template) * lot.quantity());
+        }
         return Math.max(lowest, Math.min(wanted, undercut));
     }
 
@@ -268,7 +303,7 @@ public final class BotTrader implements BotBusiness {
     /** Il jette ce qui l'encombre, en commençant par ce qui vaut le moins. */
     private void tidy(CharacterId bot) {
         List<Item> stock = inventories.of(bot).items().stream().filter(item -> !item.isEquipped())
-                .sorted(Comparator.comparingLong(BotTrader::worth).reversed()).toList();
+                .sorted(Comparator.comparingLong(this::worth).reversed()).toList();
         for (int rank = 0; rank < stock.size(); rank++) {
             Item item = stock.get(rank);
             int kept = rank < MAX_STACKS && !item.isBound() ? Math.min(item.quantity(), MAX_QUANTITY) : 0;
@@ -280,8 +315,8 @@ public final class BotTrader implements BotBusiness {
         }
     }
 
-    private static long worth(Item item) {
-        return BotPrices.usualPrice(item.template()) * item.quantity();
+    private long worth(Item item) {
+        return prices.worth(item.template()) * item.quantity();
     }
 
     // ------------------------------------------------------------------ acheter
@@ -295,6 +330,20 @@ public final class BotTrader implements BotBusiness {
             for (ItemTemplate template : wanted.subList(0, Math.min(LOOKS_PER_HOUSE, wanted.size()))) {
                 if (buy(bot, house, template, GEAR_BUDGET_PERCENT, habits, now)) {
                     dressUp(bot);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Un parchemin de la saison qu'il peut lire, et il le lit. */
+    private void buyLesson(CharacterId bot, BotHabits habits, Instant now) {
+        for (AuctionHouse house : shuffled(known)) {
+            List<ItemTemplate> lessons = shuffled(listings.findTemplatesOnSale(house.mapId()).stream()
+                    .filter(template -> studies.canLearn(bot, template)).toList());
+            for (ItemTemplate lesson : lessons.subList(0, Math.min(LOOKS_PER_HOUSE, lessons.size()))) {
+                if (buy(bot, house, lesson, GEAR_BUDGET_PERCENT, habits, now)) {
+                    studies.study(bot);
                     return;
                 }
             }
@@ -342,7 +391,8 @@ public final class BotTrader implements BotBusiness {
         Optional<AuctionListing> offer = listings.findByTemplate(house.mapId(), template.id()).stream()
                 .filter(listing -> listing.seller().value() != bot.value() && listing.price() <= budget
                         && listing.price() <= highest * listing.lot().quantity())
-                .filter(listing -> !template.superType().isEquipment() || listing.lot() == LotSize.ONE)
+                .filter(listing -> listing.lot() == LotSize.ONE
+                        || !template.superType().isEquipment() && !studies.isSeasonal(template))
                 .findFirst();
         if (offer.isEmpty() || auctions.buyListing(bot, offer.get().id()) != PurchaseOutcome.BOUGHT) {
             return false;

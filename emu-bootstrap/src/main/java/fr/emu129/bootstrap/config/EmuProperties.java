@@ -392,12 +392,14 @@ public record EmuProperties(
      *
      * @param slot      un emplacement de personnage en plus
      * @param mostSlots emplacements qu'un compte peut acheter sur ce serveur
+     * @param guildName un nouveau nom de guilde
      */
     public record ServicePrices(@Min(0) @DefaultValue("500") long name, @Min(0) @DefaultValue("500") long gender,
                                 @Min(0) @DefaultValue("300") long colors,
                                 @Min(0) @DefaultValue("1000") long newLife,
                                 @Min(0) @DefaultValue("1000") long slot,
-                                @Min(0) @Max(15) @DefaultValue("5") int mostSlots) {
+                                @Min(0) @Max(15) @DefaultValue("5") int mostSlots,
+                                @Min(0) @DefaultValue("1000") long guildName) {
 
         public Map<CharacterService, Long> byService() {
             return Map.of(CharacterService.NAME, name, CharacterService.GENDER, gender,

@@ -7,8 +7,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.in.guild.AdministerGuildsUseCase;
+import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.CharacterSlotStore;
+import fr.emu129.application.port.out.CharacterTransferStore;
 import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.UnitOfWork;
@@ -20,11 +22,13 @@ import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.shop.CharacterRestoration;
 import fr.emu129.application.service.shop.CharacterServices;
 import fr.emu129.application.service.shop.CharacterSlots;
+import fr.emu129.application.service.shop.CharacterTransfers;
 import fr.emu129.application.service.shop.CosmeticSales;
 import fr.emu129.application.service.shop.GuildRenaming;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.LoginDatabase;
 import fr.emu129.infrastructure.persistence.JdbcCharacterSlotStore;
+import fr.emu129.infrastructure.persistence.JdbcCharacterTransferStore;
 
 /** Ce qu'un serveur de jeu vend contre des ogrines. */
 @Configuration(proxyBeanMethods = false)
@@ -65,6 +69,20 @@ class OgrineShopConfiguration {
                                               EmuProperties properties) {
         return new CharacterRestoration(characters, deleted, slots, counts, till,
                 properties.ogrines().services().restore());
+    }
+
+    @Bean
+    JdbcCharacterTransferStore characterTransferStore(JdbcClient jdbc) {
+        return new JdbcCharacterTransferStore(jdbc);
+    }
+
+    @Bean
+    CharacterTransfers characterTransfers(CharacterRepository characters, CharacterTransferStore store,
+                                          AccountRepository accounts, PresenceRegistry presence, CharacterSlots slots,
+                                          CharacterCounts counts, OgrineTill till, UnitOfWork unitOfWork,
+                                          EmuProperties properties) {
+        return new CharacterTransfers(characters, store, accounts, presence, slots, counts, till, unitOfWork,
+                properties.ogrines().services().transfer());
     }
 
     @Bean

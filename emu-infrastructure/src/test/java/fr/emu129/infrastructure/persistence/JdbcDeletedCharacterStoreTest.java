@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.application.port.out.CharacterTransferStore.Transfer;
 import fr.emu129.application.port.out.DeletedCharacterStore.DeletedCharacter;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
@@ -99,6 +100,47 @@ class JdbcDeletedCharacterStoreTest {
         assertThat(rows("character_jobs")).isEqualTo(1);
         assertThat(new JdbcCommunitySource(jdbc).load().jobs()).isEmpty();
         assertThat(rows("mounts WHERE park_cell_id IS NULL")).as("back in the stable").isEqualTo(1);
+    }
+
+    @Test
+    void aTransferMovesTheCharacterAndEndsTheProposal() {
+        JdbcCharacterTransferStore transfers = new JdbcCharacterTransferStore(jdbc);
+        AccountId receiver = new AccountId(2);
+        transfers.propose(bob.id(), new AccountId(3));
+        transfers.propose(bob.id(), receiver);
+        transfers.propose(alice.id(), receiver);
+        assertThat(transfers.findInvolving(new AccountId(3))).isEmpty();
+        assertThat(transfers.findInvolving(PLAYER)).containsExactly(new Transfer(bob, receiver),
+                new Transfer(alice, receiver));
+
+        transfers.withdraw(alice.id());
+        transfers.complete(transfers.findInvolving(receiver).getFirst());
+
+        assertThat(characters.findByAccount(PLAYER)).containsExactly(alice);
+        assertThat(characters.findByAccount(receiver)).extracting(PlayerCharacter::name).containsExactly(bob.name());
+        assertThat(transfers.findInvolving(receiver)).isEmpty();
+
+        transfers.propose(alice.id(), receiver);
+        deleted.setAside(alice.id(), NOON);
+        assertThat(rows("character_transfers")).as("a deleted character is no longer given").isZero();
+    }
+
+    @Test
+    void anAccountBoundItemIsFoundInTheBagAndInTheBagOfTheMount() {
+        JdbcCharacterTransferStore transfers = new JdbcCharacterTransferStore(jdbc);
+        jdbc.sql("INSERT INTO character_items (id, character_id, template_id, quantity) VALUES (5, ?, 2411, 1)")
+                .param(bob.id().value()).update();
+        jdbc.sql("INSERT INTO character_item_effects VALUES (5, 0, 125, 1, 1, '')").update();
+        assertThat(transfers.carriesAccountBoundItem(bob.id())).as("an ordinary item").isFalse();
+        jdbc.sql("INSERT INTO character_item_effects VALUES (5, 1, 3043, 0, 0, '')").update();
+        assertThat(transfers.carriesAccountBoundItem(bob.id())).isTrue();
+        assertThat(transfers.carriesAccountBoundItem(alice.id())).isFalse();
+
+        jdbc.sql("INSERT INTO mounts (id, character_id, model_id, name, gender, level, place) "
+                + "VALUES (3, ?, 10, 'Dinde', 0, 1, 'EQUIPPED')").param(alice.id().value()).update();
+        jdbc.sql("INSERT INTO mount_items VALUES (7, 3, 2411, 1)").update();
+        jdbc.sql("INSERT INTO mount_item_effects VALUES (7, 0, 3043, 0, 0, '')").update();
+        assertThat(transfers.carriesAccountBoundItem(alice.id())).isTrue();
     }
 
     @Test

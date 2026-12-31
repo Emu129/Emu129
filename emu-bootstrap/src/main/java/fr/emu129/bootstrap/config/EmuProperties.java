@@ -395,6 +395,7 @@ public record EmuProperties(
      * @param breed     une autre classe
      * @param restore   le retour d'un personnage supprimé
      * @param restorableDays temps pendant lequel un personnage supprimé peut revenir
+     * @param transfer  le don d'un personnage à un autre compte, payé par celui qui le donne
      */
     public record ServicePrices(@Min(0) @DefaultValue("500") long name, @Min(0) @DefaultValue("500") long gender,
                                 @Min(0) @DefaultValue("300") long colors,
@@ -404,7 +405,8 @@ public record EmuProperties(
                                 @Min(0) @DefaultValue("1000") long guildName,
                                 @Min(0) @DefaultValue("2000") long breed,
                                 @Min(0) @DefaultValue("500") long restore,
-                                @Min(1) @Max(365) @DefaultValue("30") int restorableDays) {
+                                @Min(1) @Max(365) @DefaultValue("30") int restorableDays,
+                                @Min(0) @DefaultValue("1500") long transfer) {
 
         public Map<CharacterService, Long> byService() {
             return Map.of(CharacterService.NAME, name, CharacterService.GENDER, gender,

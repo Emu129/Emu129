@@ -20,6 +20,7 @@ public final class JdbcDeletedCharacterStore implements DeletedCharacterStore {
             "DELETE FROM marriages WHERE first_character_id = :id OR second_character_id = :id",
             "DELETE FROM hunts WHERE hunter_id = :id OR target_id = :id",
             "DELETE FROM prisoners WHERE character_id = :id",
+            "DELETE FROM character_transfers WHERE character_id = :id",
             "DELETE FROM merchant_stands WHERE character_id = :id",
             "DELETE FROM mount_park_objects WHERE owner_id = :id",
             "UPDATE mounts SET park_cell_id = NULL WHERE character_id = :id");

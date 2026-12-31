@@ -94,6 +94,7 @@ emu:
       breed: 2000                   # changement de classe
       restore: 500                  # le retour d'un personnage supprimé
       restorable-days: 30           # ensuite, il est effacé pour de bon
+      transfer: 1500                # don d'un personnage à un autre compte, payé par celui qui le donne
     cosmetics:                     # vendeurs d'objets d'apparat (Duty Free), payés en ogrines ; l'achat est lié au compte
       sellers: [2012, 2013, 2014, 2015, 2016, 2017]  # vide : ils vendent en kamas
       simple: 200

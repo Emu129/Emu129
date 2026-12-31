@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
@@ -374,6 +375,29 @@ class RetroContentDataTest {
                 + "(793, 794, 2964, 2965, 2966, 2967, 2968, 3019)", Integer.class)).as("all year round").isZero();
         assertThat(events.findWanderers(WorldEvent.HALLOWEEN)).containsOnlyKeys(3019)
                 .hasEntrySatisfying(3019, maps -> assertThat(maps).hasSizeGreaterThan(20));
+    }
+
+    /** Vaut aussi pour les événements à venir (EMU129-357). */
+    @ParameterizedTest
+    @EnumSource(WorldEvent.class)
+    void nothingOfAnEventLivesInTheWorldAllYearRound(WorldEvent event) {
+        JdbcEventRepository events = new JdbcEventRepository(jdbc);
+        Set<Integer> monsters = new HashSet<>(events.findWanderers(event).keySet());
+        events.findReplacements(event).forEach(replacement -> monsters.add(replacement.replacementId()));
+        events.findEggHunt(event).ifPresent(hunt -> {
+            monsters.add(hunt.eggId());
+            monsters.addAll(hunt.sleepers());
+        });
+
+        assertThat(monsters).as("what the event brings").isNotEmpty().allSatisfy(monster -> {
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_monster_candidates WHERE monster_id = ?",
+                    Integer.class, monster)).as("maps with monster " + monster).isZero();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fixed_monster_group_members WHERE monster_id = ?",
+                    Integer.class, monster)).as("fixed groups with monster " + monster).isZero();
+        });
+        assertThat(events.findNpcs(event)).allSatisfy(visitor ->
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM npc_placements WHERE map_id = ? AND template_id = ?",
+                        Integer.class, visitor.position().mapId(), visitor.templateId())).as(visitor.toString()).isZero());
     }
 
     @Test

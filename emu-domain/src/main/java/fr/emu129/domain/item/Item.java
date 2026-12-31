@@ -50,7 +50,7 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
     private static final int HIT_REMOVES_ACTION_POINTS = 101;
     private static final int HIT_REMOVES_MOVEMENT_POINTS = 127;
     private static final Set<Integer> ASSOCIATION_EFFECTS = Set.of(APPEARANCE_EFFECT,
-            MOOD_EFFECT, SKIN_EFFECT, COSMETIC_RESISTANCE_EFFECT, ItemEffect.ACCOUNT_BOUND);
+            MOOD_EFFECT, SKIN_EFFECT, COSMETIC_RESISTANCE_EFFECT);
 
     /** Modèle de l'objet d'apparat appliqué, dont l'objet prend l'apparence. */
     public OptionalInt appearance() {
@@ -66,7 +66,7 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
      * apparence), ou sans objet d'apparat.
      */
     public List<ItemEffect> effectsWithAppearance(OptionalInt templateId) {
-        List<ItemEffect> result = new ArrayList<>(effects.stream()
+        List<ItemEffect> result = new ArrayList<>(AccountBond.withoutLoan(effects).stream()
                 .filter(effect -> !ASSOCIATION_EFFECTS.contains(effect.effectId())).toList());
         templateId.ifPresent(id -> {
             result.add(ItemEffect.fixed(APPEARANCE_EFFECT, id));
@@ -125,17 +125,11 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
 
     /** Lié au compte, ou objet qui a pris l'apparence d'un objet lié au compte. */
     public boolean isAccountBound() {
-        return hasEffect(ItemEffect.ACCOUNT_BOUND);
+        return AccountBond.isIn(effects);
     }
 
     private boolean hasEffect(int effectId) {
         return effects.stream().anyMatch(effect -> effect.effectId() == effectId);
-    }
-
-    /** Ce qui suit un objet d'apparat, sur lui-même ou sur l'objet auquel il est appliqué : son usure et son lien. */
-    List<ItemEffect> cosmeticEffects() {
-        return effects.stream().filter(effect -> effect.effectId() == COSMETIC_RESISTANCE_EFFECT
-                || effect.effectId() == ItemEffect.ACCOUNT_BOUND).toList();
     }
 
     /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */

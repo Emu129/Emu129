@@ -1832,6 +1832,7 @@ OBJECT_CHAT_1 = "*prrrrrrr* Oups, pardon...";
 OCHRE_DOFUS = "<b>Dofus Ocre</b> \n \nCréé par Terrakourial, le Dragon de la Terre, ce Dofus concentre de grands pouvoirs à ne pas mettre entre toutes les mains... ni entre tous les pieds d'ailleurs.";
 OF = "de";
 OFFLINE = "Non connectés";
+OGRINES = "ogrines";
 OK = "Ok";
 OLD_ACCOUNT = "ATTENTION : Vous devez créer un compte ${server.name} ! \n \nPour continuer à jouer à DOFUS, vous devez créer un compte ${server.name}. Il suffit de vous rendre sur le site du serveur et d'activer votre nouveau compte ${server.name} à l'aide de vos identifiants DOFUS actuels. \n \nPour activer votre compte ${server.name} : <u><a href=\"${server.website}/account/\" target=\"_blank\">cliquez ici</a></u>";
 OLD_ACCOUNT_USE_NEW = "ATTENTION : Vous devez utilisez vos identifiants ${server.name} ! \n \nPour vous connecter à DOFUS, vous devez utiliser vos identifiants ${server.name}. Vous avez obtenu ces identifiants en créant votre compte ${server.name}. \n \nPour récupérer votre mot de passe ${server.name} : <u><a href=\"${server.website}/account/\" target=\"_blank\">cliquez ici</a></u>";

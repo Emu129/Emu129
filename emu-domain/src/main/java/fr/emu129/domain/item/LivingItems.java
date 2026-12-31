@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Ce qu'on fait d'un Obvijevan : l'associer à un objet porté, le nourrir, changer son apparence, le dissocier.
@@ -38,7 +39,8 @@ public final class LivingItems {
             return new Result.Refused(Reason.HOST_NOT_EXCHANGEABLE);
         }
         List<InventoryChange> changes = new ArrayList<>(inventory.remove(livingId, 1).orElseThrow());
-        changes.add(new InventoryChange.EffectsChanged(host.get().id(), state.associatedTo(host.get().effects())));
+        changes.add(new InventoryChange.EffectsChanged(host.get().id(),
+                AccountBond.lend(living, state.associatedTo(host.get().effects()))));
         return new Result.Changed(changes);
     }
 
@@ -60,8 +62,9 @@ public final class LivingItems {
         }
         List<InventoryChange> changes = new ArrayList<>();
         changes.add(new InventoryChange.EffectsChanged(host.get().id(),
-                LivingItem.withoutLivingEffects(host.get().effects())));
-        changes.addAll(inventory.add(template.get(), 1, state.effects()));
+                AccountBond.withoutLoan(LivingItem.withoutLivingEffects(host.get().effects()))));
+        changes.addAll(inventory.add(template.get(), 1,
+                withBond(state, AccountBond.lentTo(host.get().effects()))));
         return new Result.Changed(changes);
     }
 
@@ -122,7 +125,12 @@ public final class LivingItems {
     }
 
     private static List<ItemEffect> effectsOf(Item item, LivingItem state) {
-        return LivingItem.isLivingItem(item) ? state.effects() : state.associatedTo(item.effects());
+        return LivingItem.isLivingItem(item) ? withBond(state, AccountBond.ownOf(item.effects()))
+                : state.associatedTo(item.effects());
+    }
+
+    private static List<ItemEffect> withBond(LivingItem state, List<ItemEffect> bond) {
+        return Stream.concat(state.effects().stream(), bond.stream()).toList();
     }
 
     private static boolean exchangeable(Item item) {

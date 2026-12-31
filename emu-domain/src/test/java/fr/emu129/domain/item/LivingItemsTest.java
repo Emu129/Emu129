@@ -98,6 +98,29 @@ class LivingItemsTest {
         assertThat(after.accessories().livingHat()).contains(new Accessories.LivingLook(16, 1));
     }
 
+    /** EMU129-364 : un Obvijevan payé en ogrines ne change pas de compte sur le chapeau auquel il est associé. */
+    @Test
+    void anObvijevanLendsItsAccountLink() {
+        ItemEffect link = ItemEffect.fixed(ItemEffect.ACCOUNT_BOUND, 0);
+        List<ItemEffect> bought = new java.util.ArrayList<>(state(0, LivingItem.Mood.SATISFIED, null).effects());
+        bought.add(link);
+        Inventory inventory = new Inventory(List.of(new Item(new ItemId(1), obvijevan(1, 1).template(), 1,
+                Optional.empty(), bought), item(2, BOUFTOU_HAT, 1, EquipmentSlot.HAT, HAT_EFFECTS)));
+
+        assertThat(changes(LivingItems.changeSkin(inventory, new ItemId(1), 1, NOW)))
+                .as("kept on its own").containsExactly(new InventoryChange.EffectsChanged(new ItemId(1), bought));
+
+        Inventory associated = applied(inventory,
+                changes(LivingItems.associate(inventory, new ItemId(1), EquipmentSlot.HAT)));
+        assertThat(associated.find(new ItemId(2)).orElseThrow().isAccountBound()).isTrue();
+
+        Inventory apart = applied(associated, changes(LivingItems.dissociate(associated, new ItemId(2), NOW,
+                id -> Optional.of(obvijevan(1, 1).template()))));
+        assertThat(apart.find(new ItemId(2)).orElseThrow().effects()).isEqualTo(HAT_EFFECTS);
+        assertThat(apart.items()).filteredOn(Item::isAccountBound).singleElement()
+                .matches(LivingItem::isLivingItem);
+    }
+
     @Test
     void anObvijevanNeedsAWornItemOfTheTypeItLikes() {
         Inventory empty = new Inventory(List.of(obvijevan(1, 1)));

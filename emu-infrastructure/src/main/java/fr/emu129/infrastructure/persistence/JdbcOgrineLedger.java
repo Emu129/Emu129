@@ -33,9 +33,11 @@ public final class JdbcOgrineLedger implements OgrineLedger {
         } else if (!debit(accountId, -movement.amount())) {
             return false;
         }
-        jdbc.sql("INSERT INTO ogrine_movements (account_id, moved_at, amount, reason, detail) VALUES (?, ?, ?, ?, ?)")
+        jdbc.sql("""
+                        INSERT INTO ogrine_movements (account_id, moved_at, amount, reason, detail, author)
+                        VALUES (?, ?, ?, ?, ?, ?)""")
                 .params(accountId.value(), movement.at().toEpochMilli(), movement.amount(), movement.reason().name(),
-                        movement.detail())
+                        movement.detail(), movement.author())
                 .update();
         return true;
     }
@@ -56,12 +58,12 @@ public final class JdbcOgrineLedger implements OgrineLedger {
     @Override
     public List<OgrineMovement> latest(AccountId accountId, int limit) {
         return jdbc.sql("""
-                        SELECT moved_at, amount, reason, detail FROM ogrine_movements
+                        SELECT moved_at, amount, reason, detail, author FROM ogrine_movements
                         WHERE account_id = ? ORDER BY id DESC LIMIT ?""")
                 .params(accountId.value(), limit)
                 .query((row, index) -> new OgrineMovement(Instant.ofEpochMilli(row.getLong("moved_at")),
                         row.getLong("amount"), OgrineReason.valueOf(row.getString("reason")),
-                        row.getString("detail")))
+                        row.getString("detail"), row.getString("author")))
                 .list();
     }
 }

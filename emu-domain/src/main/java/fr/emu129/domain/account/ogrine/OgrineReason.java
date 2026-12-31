@@ -4,5 +4,7 @@ package fr.emu129.domain.account.ogrine;
 public enum OgrineReason {
 
     /** Un abonnement VIP acheté à la boutique. */
-    VIP
+    VIP,
+    /** Données ou retirées par un maître du jeu. */
+    ADMINISTRATION
 }

@@ -8,8 +8,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.VipMembershipStore;
 import fr.emu129.application.service.account.VipMemberships;
+import fr.emu129.application.service.account.ogrine.OgrineAdministration;
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.persistence.JdbcAccountConnectionStore;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
@@ -51,6 +53,13 @@ class InfrastructureConfiguration {
     @Bean
     JdbcOgrineLedger ogrineLedger(LoginDatabase login) {
         return new JdbcOgrineLedger(login.jdbc());
+    }
+
+    /** Les maîtres du jeu donnent des ogrines depuis le site et depuis la console du jeu. */
+    @Bean
+    OgrineAdministration ogrineAdministration(OgrineLedger ledger, AccountRepository accounts, LoginDatabase login,
+                                              Clock clock) {
+        return new OgrineAdministration(ledger, accounts, login.unitOfWork(), clock);
     }
 
     @Bean

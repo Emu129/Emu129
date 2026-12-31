@@ -14,7 +14,12 @@ public record ShopReceipt(Outcome outcome, long balance) {
         NOT_FOR_SALE,
         NOT_ENOUGH_OGRINES,
         /** Le compte a déjà acheté tous les emplacements en vente. */
-        NO_MORE_SLOTS
+        NO_MORE_SLOTS,
+        /** Aucun personnage du compte ne porte ce nom. */
+        CHARACTER_NOT_FOUND,
+        NOT_GUILD_LEADER,
+        INVALID_NAME,
+        NAME_TAKEN
     }
 
     public ShopReceipt {

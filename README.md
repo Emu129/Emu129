@@ -734,6 +734,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Emplacements de personnage (EMU129-426) : `GET` et `POST /api/account/characters/slots` disent combien le compte en a sur ce
   serveur et en vendent un de plus. Prix et limite : `emu.ogrines.services.slot` et `most-slots`. Une remise à zéro de saison les
   efface avec les personnages.
+- Nom de guilde (EMU129-427) : `GET` et `POST /api/account/characters/guilds`, pour les guildes que mène un personnage du
+  compte. Les membres en jeu voient le nouveau nom aussitôt. Prix : `emu.ogrines.services.guild-name`.
 - Services sur un personnage (EMU129-350) : `GET /api/account/characters/services` donne les prix et les personnages du compte sur
   ce serveur, `POST /api/account/characters/{nom}/services/{name|gender|colors|new-life}` (`newName`, `colors`) en achète un. Le
   personnage doit être hors du jeu, et son nom suit les règles de la création. Prix : `emu.ogrines.services.*`, 0 retire le service.

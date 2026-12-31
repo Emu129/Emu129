@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.in.guild.AdministerGuildsUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.CharacterSlotStore;
 import fr.emu129.application.port.out.OgrineLedger;
@@ -15,6 +16,7 @@ import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.shop.CharacterServices;
 import fr.emu129.application.service.shop.CharacterSlots;
 import fr.emu129.application.service.shop.CosmeticSales;
+import fr.emu129.application.service.shop.GuildRenaming;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.LoginDatabase;
 import fr.emu129.infrastructure.persistence.JdbcCharacterSlotStore;
@@ -44,6 +46,12 @@ class OgrineShopConfiguration {
         EmuProperties.ServicePrices prices = properties.ogrines().services();
         return new CharacterSlots(store, till, rules.characters().maxCharactersPerAccount(), prices.slot(),
                 prices.mostSlots());
+    }
+
+    @Bean
+    GuildRenaming guildRenaming(CharacterRepository characters, AdministerGuildsUseCase guilds, OgrineTill till,
+                                EmuProperties properties) {
+        return new GuildRenaming(characters, guilds, till, properties.ogrines().services().guildName());
     }
 
     @Bean

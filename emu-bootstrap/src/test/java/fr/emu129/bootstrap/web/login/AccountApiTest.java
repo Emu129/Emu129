@@ -19,6 +19,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import fr.emu129.application.port.in.guild.AdministerGuildsUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.OgrineLedger;
@@ -31,6 +32,7 @@ import fr.emu129.domain.account.ogrine.OgrineMovement;
 import fr.emu129.domain.account.ogrine.OgrineReason;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -58,6 +60,9 @@ class AccountApiTest {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private AdministerGuildsUseCase administration;
 
     @Autowired
     private AccountRepository accounts;
@@ -303,6 +308,29 @@ class AccountApiTest {
         }
         assertThat(send(player, "GET", slots, null).body()).contains("\"slots\":10,\"bought\":5");
         assertThat(send(player, "POST", slots, null).body()).contains("no_more_slots");
+    }
+
+    @Test
+    void aGuildLeaderBuysAnotherNameForItsGuild() throws Exception {
+        long leader = character("Meneuse");
+        String guilds = "/api/account/characters/guilds";
+        HttpClient player = browser();
+        assertThat(send(player, "GET", guilds, null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", guilds, "{}").statusCode()).isEqualTo(401);
+        send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        administration.found("Les Piou", new CharacterId(leader));
+        ogrines.record(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
+                new OgrineMovement(Instant.now(), 1000, OgrineReason.WHEEL, ""));
+
+        assertThat(send(player, "GET", guilds, null).body())
+                .isEqualTo("{\"price\":1000,\"guilds\":[{\"guild\":\"Les Piou\",\"leader\":\"Meneuse\"}]}");
+        assertThat(send(player, "POST", guilds, "{\"leader\":\"Personne\",\"newName\":\"Les Tofus\"}").statusCode())
+                .isEqualTo(404);
+        assertThat(send(player, "POST", guilds, "{\"leader\":\"Meneuse\",\"newName\":\"x\"}").statusCode())
+                .isEqualTo(400);
+        assertThat(send(player, "POST", guilds, "{\"leader\":\"Meneuse\",\"newName\":\"Les Tofus\"}").body())
+                .startsWith("{\"balance\":");
+        assertThat(send(player, "GET", guilds, null).body()).contains("Les Tofus");
     }
 
     @Test

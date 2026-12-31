@@ -41,7 +41,8 @@ class BotJourneyTest extends EndToEndTest {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 20, 60,
                     EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT))).isEmpty();
-            String[] bot = readUntilPrefix(player.client(), "GM|+").substring("GM|+".length()).split(";");
+            String[] bot = readUntilItComes(player, "GM|+").stream().filter(message -> message.startsWith("GM|+"))
+                    .findFirst().orElseThrow().substring("GM|+".length()).split(";");
             String id = bot[3];
             assertThat(Long.parseLong(id)).isGreaterThanOrEqualTo(1_900_000_000L);
             assertThat(bot[4]).matches("[A-Z][a-z]+(-[A-Z][a-z]+)?");
@@ -68,7 +69,7 @@ class BotJourneyTest extends EndToEndTest {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 55, 65,
                     EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT.helping(100)))).isEmpty();
-            readUntilPrefix(player.client(), "GM|+");
+            readUntilItComes(player, "GM|+");
 
             player.meet(List.of(TestPlayer.PLAYER_CELL, TestPlayer.PLAYER_CELL - 1), dummy.monsterId());
             List<String> fight = readUntilItComes(player, "GR119");
@@ -77,7 +78,10 @@ class BotJourneyTest extends EndToEndTest {
         }
     }
 
-    /** Le bot prend son temps : le joueur demande l'heure en l'attendant, pour ne pas rester muet. */
+    /**
+     * Les bots arrivent peu à peu, pas tous sur cette carte, et prennent leur temps : le joueur demande l'heure en les
+     * attendant, pour ne pas rester muet.
+     */
     private static List<String> readUntilItComes(TestPlayer player, String prefix) throws Exception {
         List<String> read = new ArrayList<>();
         for (int attempt = 0; attempt < 60; attempt++) {

@@ -11,7 +11,9 @@ import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Energy;
+import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.MapPosition;
@@ -40,6 +42,8 @@ public interface CharacterRepository {
 
     /** Change son nom ; l'appelant a vérifié qu'aucun autre personnage ne le porte. */
     void updateName(CharacterId id, CharacterName name);
+
+    void updateAppearance(CharacterId id, Gender gender, Colors colors);
 
     void updateKamas(CharacterId id, Kamas kamas);
 

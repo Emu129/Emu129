@@ -8,5 +8,7 @@ public enum OgrineReason {
     /** Données ou retirées par un maître du jeu. */
     ADMINISTRATION,
     /** Gagnées à la roue du site. */
-    WHEEL
+    WHEEL,
+    /** Nom, sexe ou couleurs d'un personnage. */
+    CHARACTER_SERVICE
 }

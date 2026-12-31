@@ -17,6 +17,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
+import fr.emu129.application.port.in.shop.CharacterService;
 import fr.emu129.domain.calendar.EventSchedule;
 import fr.emu129.domain.account.ogrine.OgrineWheel;
 import fr.emu129.domain.account.ogrine.VipPlan;
@@ -338,8 +339,10 @@ public record EmuProperties(
      *
      * @param vip   prix de chaque durée d'abonnement VIP
      * @param wheel lots de la roue du site ; le serveur refuse de démarrer si leurs chances ne font pas 100
+     * @param services prix des services sur un personnage
      */
-    public record Ogrines(@Valid @DefaultValue VipPrices vip, OgrineWheel wheel) {
+    public record Ogrines(@Valid @DefaultValue VipPrices vip, OgrineWheel wheel,
+                          @Valid @DefaultValue ServicePrices services) {
 
         private static final OgrineWheel DEFAULT_WHEEL = new OgrineWheel(List.of(new OgrineWheel.Prize(10, 40),
                 new OgrineWheel.Prize(20, 30), new OgrineWheel.Prize(50, 17), new OgrineWheel.Prize(100, 9),
@@ -347,6 +350,17 @@ public record EmuProperties(
 
         public Ogrines {
             wheel = wheel == null ? DEFAULT_WHEEL : wheel;
+        }
+    }
+
+    /** Prix en ogrines ; 0 retire le service de la boutique. */
+    public record ServicePrices(@Min(0) @DefaultValue("500") long name, @Min(0) @DefaultValue("500") long gender,
+                                @Min(0) @DefaultValue("300") long colors,
+                                @Min(0) @DefaultValue("1000") long newLife) {
+
+        public Map<CharacterService, Long> byService() {
+            return Map.of(CharacterService.NAME, name, CharacterService.GENDER, gender,
+                    CharacterService.COLORS, colors, CharacterService.NEW_LIFE, newLife);
         }
     }
 

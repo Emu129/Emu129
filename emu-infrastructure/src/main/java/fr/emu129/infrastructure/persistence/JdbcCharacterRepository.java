@@ -3,6 +3,7 @@ package fr.emu129.infrastructure.persistence;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -136,6 +137,13 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     @Override
     public void updateName(CharacterId id, CharacterName name) {
         jdbc.sql("UPDATE characters SET name = ? WHERE id = ?").params(name.value(), id.value()).update();
+    }
+
+    @Override
+    public void updateAppearance(CharacterId id, Gender gender, Colors colors) {
+        jdbc.sql("UPDATE characters SET gender = ?, color_1 = ?, color_2 = ?, color_3 = ? WHERE id = ?")
+                .params(Arrays.asList(gender.id(), toColumn(colors.primary()), toColumn(colors.secondary()),
+                        toColumn(colors.tertiary()), id.value())).update();
     }
 
     @Override

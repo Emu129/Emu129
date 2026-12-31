@@ -19,6 +19,7 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
     private final String serverName;
     private final Function<MessageSink, ConnectionSession> sessionFactory;
     private final TrustedRelays trustedRelays;
+    private final SlowMessages slowMessages;
     private ChannelMessageSink sink;
     private boolean firstMessage = true;
     private ConnectionSession session;
@@ -28,10 +29,11 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
     /** Incident qui a mis fin à la connexion ; vide si l'un des deux bouts l'a fermée normalement. */
     private String incident = "";
 
-    SessionChannelHandler(String serverName, TrustedRelays trustedRelays,
+    SessionChannelHandler(String serverName, TrustedRelays trustedRelays, SlowMessages slowMessages,
                           Function<MessageSink, ConnectionSession> sessionFactory) {
         this.serverName = serverName;
         this.trustedRelays = trustedRelays;
+        this.slowMessages = slowMessages;
         this.sessionFactory = sessionFactory;
     }
 
@@ -56,7 +58,7 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
         lastMessage = message;
         PacketLog.received(serverName, sink.remoteAddress(), message);
         try {
-            session.onMessage(message);
+            slowMessages.time(serverName, sink.remoteAddress(), message, () -> session.onMessage(message));
         } catch (RuntimeException failure) {
             LOGGER.error("[{}] {} failed to handle '{}'", serverName, sink.remoteAddress(),
                     PacketSecrets.maskReceived(message), failure);

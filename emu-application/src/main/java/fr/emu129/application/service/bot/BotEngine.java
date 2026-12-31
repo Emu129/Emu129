@@ -73,7 +73,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotCombats combats;
     private final BotBusiness business;
     private final BotChatter chatter;
-    private final BotRefusals refusals;
+    private final BotRelations relations;
     private final BotWatchman watchman;
     private final BotLog log;
     private final Clock clock;
@@ -87,7 +87,7 @@ public final class BotEngine implements RunBotsUseCase {
 
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                     BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
+                     BotRelations relations, BotCombats combats, BotLabour labour, BotBusiness business,
                      BotStalls stalls, BotChatter chatter, BotWatchman watchman, BotLog log,
                      Clock clock, RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -101,7 +101,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.combats = Objects.requireNonNull(combats, "combats");
         this.business = Objects.requireNonNull(business, "business");
         this.chatter = Objects.requireNonNull(chatter, "chatter");
-        this.refusals = Objects.requireNonNull(refusals, "refusals");
+        this.relations = Objects.requireNonNull(relations, "relations");
         this.watchman = Objects.requireNonNull(watchman, "watchman");
         this.log = Objects.requireNonNull(log, "log");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -113,7 +113,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
         this.company = new BotCompany(presence, combats, strolls, moves, random);
-        this.escorts = new BotEscorts(presence, combats, moves, territories, random);
+        this.escorts = new BotEscorts(world, combats, relations, moves, territories, random);
         this.harvests = new BotHarvests(labour, moves, strolls, random);
         this.stalls = Objects.requireNonNull(stalls, "stalls");
         this.stands = new BotStands(stalls, moves, strolls, hunts, random);
@@ -291,7 +291,7 @@ public final class BotEngine implements RunBotsUseCase {
                 });
     }
 
-    /** Il répond à qui lui écrit et décline ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
+    /** Il répond à qui lui écrit et à ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
     private boolean answer(Bot bot, BotSettings current, Instant now) {
         List<BotConnection.Request> requests = new ArrayList<>(bot.connection().takeRequests());
         if (requests.contains(new BotConnection.Request.Expulsion())) {
@@ -311,20 +311,28 @@ public final class BotEngine implements RunBotsUseCase {
         });
         chatter.answer(bot, current.habits().talk(), now);
         if (!requests.isEmpty()) {
-            bot.refusal().ifPresent(pending -> refuse(bot, pending));
-            bot.refuseLater(new Bot.Refusal(now.plusMillis(random.nextLong(1_000, 3_000)), requests));
+            bot.reply().ifPresent(pending -> reply(bot, pending, current, now));
+            bot.replyLater(new Bot.Reply(now.plusMillis(random.nextLong(1_000, 3_000)), requests));
         }
-        bot.refusal().filter(refusal -> !now.isBefore(refusal.at())).ifPresent(refusal -> refuse(bot, refusal));
+        bot.reply().filter(reply -> !now.isBefore(reply.at())).ifPresent(reply -> reply(bot, reply, current, now));
         return true;
     }
 
-    private void refuse(Bot bot, Bot.Refusal refusal) {
-        bot.refused();
-        for (BotConnection.Request request : refusal.requests()) {
+    /** Il entre dans le groupe d'un joueur qui lui convient ; tout le reste, il le décline. */
+    private void reply(Bot bot, Bot.Reply reply, BotSettings current, Instant now) {
+        List<BotConnection.Request> declined = reply.requests().stream()
+                .filter(request -> !(request instanceof BotConnection.Request.Party(String inviter))
+                        || !escorts.joins(bot, inviter, bots.values(), current.habits().followers(), now)).toList();
+        decline(bot, new Bot.Reply(reply.at(), declined));
+    }
+
+    private void decline(Bot bot, Bot.Reply reply) {
+        bot.replied();
+        for (BotConnection.Request request : reply.requests()) {
             if (request instanceof BotConnection.Request.Challenge challenge) {
-                refusals.refuseChallenge(bot.id(), challenge.challenger());
+                relations.refuseChallenge(bot.id(), challenge.challenger());
             } else {
-                refusals.refuseInvitations(bot.id());
+                relations.refuseInvitations(bot.id());
             }
         }
     }
@@ -335,8 +343,9 @@ public final class BotEngine implements RunBotsUseCase {
             if (bot.isStanding()) {
                 stalls.close(bot.id());
             }
-            bot.refusal().ifPresent(pending -> refuse(bot, pending));
-            refusals.refuseInvitations(bot.id());
+            bot.reply().ifPresent(pending -> decline(bot, pending));
+            relations.refuseInvitations(bot.id());
+            relations.leaveParty(bot.id());
             if (presence.find(bot.id()).filter(OnlinePlayer::fighting).isPresent()) {
                 combats.abandon(bot.id());
             }

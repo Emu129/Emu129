@@ -33,7 +33,7 @@ final class Bot {
     private int mapsToCross;
     private OptionalInt previousMap = OptionalInt.empty();
     private int failedDepartures;
-    private Optional<Refusal> refusal = Optional.empty();
+    private Optional<Reply> reply = Optional.empty();
     /** Quand il se dira prêt ; vide hors combat. */
     private Optional<Instant> readyAt = Optional.empty();
     private boolean helping;
@@ -85,11 +85,18 @@ final class Bot {
     record Help(Instant at, BotCombats.Call call) {
     }
 
-    /** @param arrived il l'a déjà rejoint une fois */
-    record Escort(CharacterId player, Instant until, boolean arrived) {
+    /**
+     * @param arrived il l'a déjà rejoint une fois
+     * @param grouped il est dans son groupe, et le suit jusque dans les donjons
+     */
+    record Escort(CharacterId player, Instant until, boolean arrived, boolean grouped) {
 
         Escort onceArrived() {
-            return new Escort(player, until, true);
+            return new Escort(player, until, true, grouped);
+        }
+
+        Escort lasting(Instant longer) {
+            return new Escort(player, longer, arrived, grouped);
         }
     }
 
@@ -101,8 +108,8 @@ final class Bot {
     record Answer(Instant at, CharacterId to) {
     }
 
-    /** Ce qu'il va décliner, le temps de lire. */
-    record Refusal(Instant at, List<BotConnection.Request> requests) {
+    /** Ce qu'on lui propose, et quand il répondra, le temps de lire. */
+    record Reply(Instant at, List<BotConnection.Request> requests) {
     }
 
     CharacterId id() {
@@ -180,16 +187,16 @@ final class Bot {
         return failedDepartures >= LOST_AFTER;
     }
 
-    Optional<Refusal> refusal() {
-        return refusal;
+    Optional<Reply> reply() {
+        return reply;
     }
 
-    void refuseLater(Refusal planned) {
-        refusal = Optional.of(planned);
+    void replyLater(Reply planned) {
+        reply = Optional.of(planned);
     }
 
-    void refused() {
-        refusal = Optional.empty();
+    void replied() {
+        reply = Optional.empty();
     }
 
     /** @return si c'est la première fois que ce joueur lui écrit */

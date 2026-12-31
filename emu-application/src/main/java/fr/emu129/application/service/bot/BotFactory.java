@@ -12,6 +12,7 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotNames;
 import fr.emu129.domain.bot.BotProfile;
+import fr.emu129.domain.bot.BotRole;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.Breed;
@@ -74,8 +75,11 @@ public final class BotFactory {
         CharacterId id = roster.newCharacterId();
         Breed breed = pick(List.copyOf(settings.breeds()));
         BreedProgression progression = breeds.progressionOf(breed);
+        Characteristic any = pick(BotTraining.MAIN);
         BaseCharacteristics characteristics = BaseCharacteristics.of(Map.of(
-                pick(BotTraining.MAIN), level.value() * MAIN_POINTS, Characteristic.VITALITY, level.value() * VITALITY_POINTS));
+                // Les soins ne tiennent qu'à l'intelligence.
+                BotRole.of(breed) == BotRole.HEALER ? Characteristic.INTELLIGENCE : any, level.value() * MAIN_POINTS,
+                Characteristic.VITALITY, level.value() * VITALITY_POINTS));
         PlayerCharacter character = new PlayerCharacter(id, new AccountId(id.value()), freeName(), breed,
                 pick(List.of(Gender.values())), level, new Progress(experience.load().floorOf(level), 0, 0), colors(),
                 Kamas.ZERO, position, characteristics);

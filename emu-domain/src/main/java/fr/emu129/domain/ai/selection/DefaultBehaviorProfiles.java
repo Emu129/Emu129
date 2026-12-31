@@ -9,6 +9,7 @@ import java.util.Objects;
 import fr.emu129.domain.ai.behavior.BehaviorKind;
 import fr.emu129.domain.ai.behavior.Behaviors;
 import fr.emu129.domain.ai.core.SpellRole;
+import fr.emu129.domain.bot.BotRole;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.spell.SpellLevel;
@@ -21,6 +22,7 @@ import fr.emu129.domain.spell.SpellLevel;
  *     <li>ni attaque ni affaiblissement, mais des soins ou des bonus : soutien ;</li>
  *     <li>que des attaques qui portent loin (ou pas au contact) : distance, sinon mêlée.</li>
  * </ul>
+ * Un personnage joué par l'IA suit d'abord le rôle de sa classe : soigneur ou gardien.
  */
 public final class DefaultBehaviorProfiles implements BehaviorProfiles {
 
@@ -52,7 +54,18 @@ public final class DefaultBehaviorProfiles implements BehaviorProfiles {
         if (fighter.combatant() instanceof Combatant.Monster monster && known.containsKey(monster.monster().id())) {
             return known.get(monster.monster().id());
         }
-        return inferred(fighter.spells().values());
+        BehaviorProfile inferred = inferred(fighter.spells().values());
+        return fighter.combatant() instanceof Combatant.Player player && player.role().isEmpty()
+                ? played(BotRole.of(player.character().breed()), fighter.spells().values(), inferred) : inferred;
+    }
+
+    /** Un personnage joué par l'IA tient le rôle de sa classe, s'il en a déjà les sorts. */
+    private static BehaviorProfile played(BotRole role, Collection<SpellLevel> spells, BehaviorProfile otherwise) {
+        return switch (role) {
+            case HEALER -> has(spells, SpellRole.HEAL) ? BehaviorProfile.always(BehaviorKind.HEALER) : otherwise;
+            case TANK -> BehaviorProfile.always(BehaviorKind.GUARDIAN);
+            case DAMAGE -> otherwise;
+        };
     }
 
     private static Map<Integer, BehaviorProfile> known() {

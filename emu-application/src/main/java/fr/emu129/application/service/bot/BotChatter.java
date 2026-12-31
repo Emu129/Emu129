@@ -17,6 +17,7 @@ import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotRole;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
 import fr.emu129.domain.bot.WeightedChoice;
@@ -134,8 +135,10 @@ public final class BotChatter {
     }
 
     private String filled(String phrase, Bot bot) {
-        int level = presence.find(bot.id()).map(player -> player.character().level().value()).orElse(1);
-        return phrase.replace("{level}", String.valueOf(level)).replace("{zone}", bot.zone().label());
+        String said = phrase.replace("{zone}", bot.zone().label());
+        return presence.find(bot.id()).map(OnlinePlayer::character).map(self -> said
+                .replace("{level}", String.valueOf(self.level().value()))
+                .replace("{role}", BotRole.of(self.breed()).label())).orElse(said);
     }
 
     /** Il rejoint un joueur, qui l'attendait : ce mot-là ne compte pas parmi ceux de l'heure. */

@@ -28,6 +28,7 @@ import fr.emu129.application.fake.InMemoryBotAnomalies;
 import fr.emu129.application.fake.InMemoryBotSettings;
 import fr.emu129.application.fake.InMemoryBots;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryDungeonRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
@@ -46,6 +47,7 @@ import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.FightFlagNotification;
 import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotActivity;
@@ -85,6 +87,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.DungeonRoom;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
@@ -108,6 +111,7 @@ class BotEngineTest {
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final InMemoryZaapRepository zaaps = new InMemoryZaapRepository();
+    private final InMemoryDungeonRepository dungeons = new InMemoryDungeonRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository players = new InMemoryCharacterRepository();
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates();
@@ -116,6 +120,7 @@ class BotEngineTest {
     private final BotRoster roster = new BotRoster(population);
     private final BotAwareCharacterRepository characters = new BotAwareCharacterRepository(players, roster);
     private final BotSettingsStore store = new BotSettingsStore(saved);
+    private final Set<CharacterId> party = new HashSet<>();
     private final List<String> refused = new ArrayList<>();
     private final List<String> logged = new ArrayList<>();
     private final List<BotBusiness.Offer> offers = new ArrayList<>();
@@ -224,7 +229,7 @@ class BotEngineTest {
         templates.saveSet(new ItemSet(2, "Minotot", List.of(20, 21, 22)));
         populations = new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(),
                 teleporters, new MapPopulator(new SplittableRandom(1)), clock);
-        BotRefusals refusals = new BotRefusals() {
+        BotRelations relations = new BotRelations() {
             @Override
             public void refuseInvitations(CharacterId bot) {
                 refused.add("invitation");
@@ -233,6 +238,21 @@ class BotEngineTest {
             @Override
             public void refuseChallenge(CharacterId bot, CharacterId challenger) {
                 refused.add("challenge of " + challenger.value());
+            }
+
+            @Override
+            public void joinParty(CharacterId bot) {
+                party.add(bot);
+            }
+
+            @Override
+            public void leaveParty(CharacterId bot) {
+                party.remove(bot);
+            }
+
+            @Override
+            public boolean areTogether(CharacterId bot, CharacterId player) {
+                return player.equals(CALLER) && party.contains(bot);
             }
         };
         BotLog log = new BotLog() {
@@ -256,9 +276,9 @@ class BotEngineTest {
                 throw failure;
             }
         };
-        engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
+        engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, dungeons, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
-                        new SplittableRandom(5)), refusals, combats, labour, business, stalls,
+                        new SplittableRandom(5)), relations, combats, labour, business, stalls,
                 new BotChatter(command -> {
                     said.add(command);
                     return new SpeakResult.Sent(1);
@@ -1024,5 +1044,95 @@ class BotEngineTest {
         live(Duration.ofSeconds(40));
         assertThat(escortsOn(OTHER_AREA)).extracting(bot -> bot.character().id())
                 .containsExactly(chosen.character().id());
+    }
+
+    private static final int DUNGEON = 50;
+    private static final int NEXT_ROOM = 51;
+
+    private void digADungeon() {
+        for (int room : List.of(DUNGEON, NEXT_ROOM)) {
+            place(room, 40, BotZone.AMAKNA.areaId());
+            dungeons.save(new DungeonRoom(room, List.of(new MapPosition(NEXT_ROOM, 200))));
+        }
+    }
+
+    private void invite(OnlinePlayer bot) {
+        bot.connection().notify(new PartyNotification.PartyInvited("Joueur", bot.character().name().value()));
+    }
+
+    @Test
+    void whoIsInvitedInAPartyFollowsIntoTheDungeonFromRoomToRoom() {
+        digADungeon();
+        callFromElsewhere(asking(8), "venez 2");
+        List<OnlinePlayer> called = escortsOn(OTHER_AREA);
+        invite(called.getFirst());
+        live(Duration.ofSeconds(5));
+        assertThat(party).containsExactly(called.getFirst().character().id());
+
+        enter(1, "Joueur", DUNGEON);
+        live(Duration.ofSeconds(10));
+        assertThat(escortsOn(DUNGEON)).as("the other one is not in the party").extracting(bot -> bot.character().id())
+                .containsExactlyElementsOf(party);
+        live(Duration.ofHours(1));
+        enter(1, "Joueur", NEXT_ROOM);
+        live(Duration.ofSeconds(10));
+        assertThat(escortsOn(NEXT_ROOM)).as("as long as it takes").hasSize(1);
+
+        enter(1, "Joueur", OTHER_AREA);
+        live(Duration.ofMinutes(4));
+        assertThat(escortsOn(OTHER_AREA)).as("time for another one").hasSize(1);
+        live(Duration.ofMinutes(2));
+        assertThat(escortsOn(OTHER_AREA)).isEmpty();
+        assertThat(party).isEmpty();
+    }
+
+    @Test
+    void whoIsPutOutOfThePartyNeverStaysInTheDungeon() {
+        digADungeon();
+        bots.change(asking(4));
+        live(Duration.ofMinutes(5));
+        enter(1, "Joueur", DUNGEON);
+        invite(online().getFirst());
+        live(Duration.ofSeconds(40));
+        assertThat(escortsOn(DUNGEON)).hasSize(1);
+        party.clear();
+        live(Duration.ofSeconds(5));
+        assertThat(escortsOn(DUNGEON)).isEmpty();
+        live(Duration.ofMinutes(30));
+        assertThat(online()).hasSize(4).allMatch(bot -> bot.mapId() == ASTRUB_ZAAP || bot.mapId() == NEXT_DOOR);
+    }
+
+    @Test
+    void aBotOnlyJoinsAPartyOfItsLevelAndIfAllowed() {
+        BotSettings strong = asking(4);
+        bots.change(new BotSettings(true, strong.population(), strong.zones(), strong.activities(), 30, 40, strong.breeds(),
+                false, BotHabits.DEFAULT));
+        live(Duration.ofMinutes(5));
+        enter(1, "Joueur", OTHER_AREA);
+        refused.clear();
+        invite(online().getFirst());
+        live(Duration.ofSeconds(5));
+        assertThat(party).as("too strong for him").isEmpty();
+        assertThat(refused).contains("invitation");
+
+        bots.change(new BotSettings(true, strong.population(), strong.zones(), strong.activities(), 1, 10, strong.breeds(),
+                false, BotHabits.DEFAULT.escorting(0)));
+        live(Duration.ofMinutes(40));
+        invite(online().getFirst());
+        live(Duration.ofSeconds(5));
+        assertThat(party).as("the administrator says no").isEmpty();
+    }
+
+    @Test
+    void aPlayerAsksForTheRolesHeNeeds() {
+        BotSettings asked = asking(30);
+        callFromElsewhere(new BotSettings(true, asked.population(), asked.zones(), asked.activities(), 10, 20,
+                EnumSet.of(Breed.IOP, Breed.ENIRIPSA, Breed.FECA), false, BotHabits.DEFAULT), "cherche un tank et un soin");
+        assertThat(escortsOn(OTHER_AREA)).extracting(bot -> bot.character().breed())
+                .containsExactlyInAnyOrder(Breed.FECA, Breed.ENIRIPSA);
+        engine.hear(CALLER, "venez 1 dps");
+        live(Duration.ofSeconds(20));
+        assertThat(escortsOn(OTHER_AREA)).extracting(bot -> bot.character().breed())
+                .containsExactlyInAnyOrder(Breed.FECA, Breed.ENIRIPSA, Breed.IOP);
     }
 }

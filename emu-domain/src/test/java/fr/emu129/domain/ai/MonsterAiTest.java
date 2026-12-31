@@ -517,4 +517,37 @@ class MonsterAiTest {
 
         assertThat(fight.fighter(-2).orElseThrow().alive()).isTrue();
     }
+
+    /** Un personnage joué par l'IA, face à une larve inoffensive. */
+    private static Fighter hero(long id, Breed breed, int cell, int life, int initiative, Map<Integer, SpellLevel> spells) {
+        PlayerCharacter character = new PlayerCharacter(new CharacterId(id), new AccountId(id), new CharacterName("Compagnon"),
+                breed, Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, cell));
+        return new Fighter(id, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE), 1, cell, life, 50,
+                6, 3, initiative, Resistances.NONE, FighterStats.NONE, spells, true, false);
+    }
+
+    @Test
+    void aHealerCaresForTheOthersBeforeItIsSerious() {
+        Map<Integer, SpellLevel> spells = Map.of(778, CARE, 779, ARROW);
+        for (Breed breed : List.of(Breed.ENIRIPSA, Breed.CRA)) {
+            Fight fight = fight(hero(1, breed, cell(5, 0), 50, 100, spells), hero(2, Breed.IOP, cell(5, 1), 35, 0, Map.of()),
+                    fighter(-2, FightTeam.DEFENDERS, cell(8, 0), 30, 30, 3, Map.of()));
+            new MonsterAi().play(fight, GRID, 1, new SplittableRandom(1));
+            if (breed == Breed.ENIRIPSA) {
+                assertThat(lifeOf(fight, 2)).isGreaterThan(35);
+            } else {
+                assertThat(lifeOf(fight, 2)).as("others strike as long as nobody is in danger").isEqualTo(35);
+            }
+        }
+    }
+
+    @Test
+    void aTankGoesToTheEnemyEvenWhenItStrikesFromAfar() {
+        Fight fight = fight(hero(1, Breed.FECA, cell(5, 0), 50, 100, Map.of(777, BITE)),
+                fighter(-2, FightTeam.DEFENDERS, cell(8, 0), 30, 30, 3, Map.of()));
+        MonsterAi.Turn turn = new MonsterAi().playTurn(fight, GRID, 1, new SplittableRandom(1));
+        assertThat(turn.behavior()).isEqualTo(BehaviorKind.GUARDIAN);
+        assertThat(GRID.distance(cellOf(fight, 1), cellOf(fight, -2))).isEqualTo(1);
+        assertThat(lifeOf(fight, -2)).isLessThan(30);
+    }
 }

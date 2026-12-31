@@ -1501,6 +1501,10 @@ class FightServiceTest {
         assertThat(fights.joinFight(bot("Trois"), open.id(), open.leaderId())).isEqualTo(FightUseCase.Joining.JOINED);
         fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
         assertThat(fights.placementOf(player.id())).as("he wants nobody").isEmpty();
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+        fights.toggleTeamOption(player.id(), TeamOption.PARTY_ONLY);
+        assertThat(fights.placementOf(player.id())).as("his party may come").isPresent();
+        assertThat(fights.openToBots()).isEmpty();
     }
 
     @Test

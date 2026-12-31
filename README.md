@@ -709,7 +709,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   un nombre s'il veut (« venez 2 »), ou « viens » en privé à l'un d'eux. Les plus proches de son niveau arrivent en quelques
   secondes par un bord de sa carte, dans n'importe quelle zone en plein air, le suivent de carte en carte et entrent dans ses combats
   sans attendre qu'il demande de l'aide. Ils s'en vont s'il écrit « partez », s'il se déconnecte ou au bout de trente minutes sans
-  nouvel appel. `followers` (3 par défaut, 0 pour aucun) borne leur nombre par joueur. Sans monstres à sa mesure sur sa
+  nouvel appel. `followers` (3 par défaut, 0 pour aucun) borne leur nombre par joueur. Chacun
+  tient le rôle de sa classe (`BotRole`) : l'Eniripsa soigne dès qu'un allié passe sous 80 % de sa vie et reste à l'abri, le Féca, le
+  Sacrieur et le Pandawa protègent puis vont au contact, les autres frappent ; « cherche un tank et un soin » fait venir ces
+  rôles-là. Invité dans un groupe, un bot accepte s'il suit déjà le joueur ou si leurs niveaux sont à vingt près au plus, dans la limite de
+  `followers`. Il suit alors partout, donjons compris, sans clef à lui, et enchaîne les salles ; il quitte le groupe si on l'en sort, si
+  le joueur se déconnecte, ou cinq minutes après la sortie du donjon. Il garde sa part d'expérience et de butin, comme un joueur.
+  Sans monstres à sa mesure sur sa
   carte, un bot marche droit vers l'un des six coins les plus proches qui en ont. Vaincu, il se réveille à un zaap de sa zone sans perdre d'énergie ; il
   dépense ses points tout seul et cesse d'apprendre au niveau le plus haut des réglages. Toutes les 4 à 12 minutes, un bot fait ses affaires (`BotTrader`) : il
   porte ce qu'il a trouvé de mieux, met jusqu'à trois lots en vente dans son hôtel de vente habituel, puis achète de quoi s'habiller
@@ -734,7 +740,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Brâkmar garde son butin puis tient un étal près d'un zaap jusqu'à son départ (`StandingBots`) : deux bots au plus par carte, qui
   s'en vont dès qu'un vrai marchand veut leur cellule ou la dernière place. Leur magasin est leur sac (`BotAwareMerchantRepository`), au
   prix de l'hôtel de vente. Le réglage `stalls` décide : `SHOWCASE` (par défaut, rien ne s'achète), `SELLING` (vraie vente) ou `OFF`. Ils
-  déclinent échanges, groupes, guildes et défis,
+  déclinent échanges, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
 - Bots qui cherchent les bugs (EMU129-159), éteint par défaut : « Surveiller » (`watch`) tient en mémoire le journal de chaque bot

@@ -21,6 +21,9 @@ public final class Behaviors {
     /** Un allié sous cette part de sa vie mérite un soin. */
     public static final int HEAL_BELOW_PERCENT = 50;
 
+    /** Celui dont c'est le rôle n'attend pas que ce soit grave. */
+    public static final int CARE_BELOW_PERCENT = 80;
+
     private Behaviors() {
     }
 
@@ -34,6 +37,12 @@ public final class Behaviors {
             case SUPPORT -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT),
                     ApproachAction.toHealPosition(HEAL_BELOW_PERCENT), new BoostAction(), new SummonAction(),
                     new HinderAction(), new AttackAction(), ApproachAction.toAttackPosition()));
+            case HEALER -> new Behavior(kind, List.of(new HealAction(CARE_BELOW_PERCENT),
+                    ApproachAction.toHealPosition(CARE_BELOW_PERCENT), new BoostAction(), new HinderAction(),
+                    new AttackAction(), new SummonAction(), ApproachAction.toAttackPosition().unless(AiTurn::hasAttacked),
+                    new KeepDistanceAction()));
+            case GUARDIAN -> new Behavior(kind, List.of(new BoostAction(), new CloseInAction(),
+                    ApproachAction.toContact(), new AttackAction(), new HinderAction(), new SummonAction()));
             case SUMMONER -> new Behavior(kind, List.of(new SummonAction(), new BoostAction(),
                     new KeepDistanceAction()));
             case HIT_AND_RUN -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT), new SummonAction(),

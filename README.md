@@ -727,12 +727,19 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   commentaire par jour. Il lui faut sur chaque serveur de jeu `EMU_BOTS_JIRA_URL`, `EMU_BOTS_JIRA_EMAIL` et `EMU_BOTS_JIRA_TOKEN`
   (`emu.bots.jira`) ; sans jeton, rien ne part. Les bots ne voient pas ce que dessine le client : un défaut d'affichage leur échappe.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table
-  `account_vip` (`expires_at`, en millisecondes) de la base des comptes. Rien ne la remplit encore : la boutique du site montre
-  les offres sans les vendre. Le serveur annonce le temps restant par `Av<millisecondes>` (`-1` sans limite, `0` sans
+  `account_vip` (`expires_at`, en millisecondes) de la base des comptes, que la boutique du site prolonge contre des ogrines.
+  Le serveur annonce le temps restant par `Av<millisecondes>` (`-1` sans limite, `0` sans
   abonnement) juste avant `AxK` et `ALK`. La durée de ces deux messages (`emu.login.subscription-millis`) reste la même pour
   tous : à 0, le client fermerait des classes et des serveurs aux joueurs. Un VIP a le titre 903
   « VIP » (bleu clair), qu'il choisit dans la fenêtre Titres et perd avec son abonnement. Tout le monde lit le canal VIP
   (`&`), seuls les VIP y écrivent (`/v`).
+- Ogrines (EMU129-349) : la monnaie du compte, la même sur tous les serveurs de jeu, qui ne s'achète pas, ne s'échange pas et ne
+  se change pas en kamas. Le solde (`ogrine_balances`, jamais sous zéro) et chaque mouvement (`ogrine_movements`) sont dans la
+  base des comptes ; `OgrineLedger` est le seul à y écrire, dans la même transaction que ce qui est acheté. `GET /api/shop`
+  donne les offres et leurs prix à tout le monde, `GET /api/account/ogrines` le solde, l'abonnement et les cent derniers
+  mouvements du compte connecté, `POST /api/shop/vip/{week|month|quarter|half-year|year}` achète un abonnement, ou prolonge celui en cours.
+  Prix : `emu.ogrines.vip.week`, `month`, `quarter`, `half-year` et `year` (`EMU_OGRINES_VIP_HALFYEAR`…) ; 0 retire la durée de la
+  boutique.
 - Banque et zaaps depuis n'importe où, pour les VIP (EMU129-375) : `VB` ouvre sa banque (`/banque`), `VZ` la liste des
   zaaps (`/zaap`), aux mêmes prix que devant le banquier ou le zaap, et seulement vers les zaaps connus. Refusés en combat,
   mort, en donjon, en prison et pendant un échange (`VipPerks`) ; les zaaps le sont aussi sur une carte qui interdit la

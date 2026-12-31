@@ -6,14 +6,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryAccountRepository;
-import fr.emu129.application.port.out.VipMembershipStore;
+import fr.emu129.application.fake.InMemoryVipMemberships;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
@@ -25,14 +22,10 @@ class VipMembershipsTest {
 
     private static final Instant NOW = Instant.parse("2026-12-29T14:00:00Z");
 
-    private final Map<AccountId, Instant> expiries = new HashMap<>();
+    private final InMemoryVipMemberships expiries = new InMemoryVipMemberships();
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
-    private final VipMemberships memberships = new VipMemberships(new VipMembershipStore() {
-        @Override
-        public Optional<Instant> findExpiry(AccountId accountId) {
-            return Optional.ofNullable(expiries.get(accountId));
-        }
-    }, accounts, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final VipMemberships memberships = new VipMemberships(expiries, accounts,
+            Clock.fixed(NOW, ZoneOffset.UTC));
 
     private AccountId account(String name, int gameMasterLevel) {
         return accounts.add(new AccountDraft(new Username(name), new PasswordHash("x"), name,
@@ -42,7 +35,7 @@ class VipMembershipsTest {
     @Test
     void aGameMasterIsVipWithoutLimit() {
         AccountId admin = account("admin", 1);
-        expiries.put(admin, NOW.minusSeconds(1));
+        expiries.expireAt(admin, NOW.minusSeconds(1));
 
         assertThat(memberships.membershipOf(admin)).isEqualTo(VipMembership.UNLIMITED);
         assertThat(VipMembership.UNLIMITED.isActive()).isTrue();
@@ -53,14 +46,14 @@ class VipMembershipsTest {
         AccountId player = account("player", 0);
         assertThat(memberships.membershipOf(player)).isEqualTo(VipMembership.NONE);
 
-        expiries.put(player, NOW.plus(Duration.ofDays(7)));
+        expiries.expireAt(player, NOW.plus(Duration.ofDays(7)));
         assertThat(memberships.membershipOf(player)).isEqualTo(new VipMembership(Duration.ofDays(7).toMillis()));
         assertThat(memberships.membershipOf(player).isActive()).isTrue();
 
-        expiries.put(player, NOW.plusNanos(10));
+        expiries.expireAt(player, NOW.plusNanos(10));
         assertThat(memberships.membershipOf(player).remainingMillis()).as("never 0 before the end").isEqualTo(1);
 
-        expiries.put(player, NOW);
+        expiries.expireAt(player, NOW);
         assertThat(memberships.membershipOf(player).isActive()).isFalse();
     }
 }

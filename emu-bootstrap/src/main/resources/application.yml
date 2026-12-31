@@ -76,6 +76,13 @@ emu:
   zaaps:
     kamas-per-map: 10              # prix d'un trajet en zaap, par carte de distance (0 : gratuit)
     known-from-start: false        # true : tous les zaaps sont connus sans les avoir découverts
+  ogrines:                         # monnaie des comptes, gagnée sur le site et dépensée à la boutique
+    vip:                           # prix de l'abonnement VIP, en ogrines (0 : cette durée n'est pas en vente)
+      week: 300
+      month: 1000
+      quarter: 2700
+      half-year: 5000
+      year: 9000
   duty-free:
     enabled: true                  # false : le Duty Free est fermé, !shop n'y mène plus
   events:

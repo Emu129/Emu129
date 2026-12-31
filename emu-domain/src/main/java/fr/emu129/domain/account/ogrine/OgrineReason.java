@@ -1,0 +1,8 @@
+package fr.emu129.domain.account.ogrine;
+
+/** Pourquoi le solde d'ogrines d'un compte a changé. Le nom est gardé dans la base. */
+public enum OgrineReason {
+
+    /** Un abonnement VIP acheté à la boutique. */
+    VIP
+}

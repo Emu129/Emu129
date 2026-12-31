@@ -15,6 +15,7 @@ import fr.emu129.infrastructure.persistence.JdbcAccountConnectionStore;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterCountStore;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
+import fr.emu129.infrastructure.persistence.JdbcOgrineLedger;
 import fr.emu129.infrastructure.persistence.JdbcVipMembershipStore;
 import fr.emu129.infrastructure.persistence.TransactionalUnitOfWork;
 
@@ -45,6 +46,11 @@ class InfrastructureConfiguration {
     @Bean
     VipMemberships vipMemberships(VipMembershipStore store, AccountRepository accounts, Clock clock) {
         return new VipMemberships(store, accounts, clock);
+    }
+
+    @Bean
+    JdbcOgrineLedger ogrineLedger(LoginDatabase login) {
+        return new JdbcOgrineLedger(login.jdbc());
     }
 
     @Bean

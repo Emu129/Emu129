@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
@@ -20,8 +21,14 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.account.ogrine.OgrineMovement;
+import fr.emu129.domain.account.ogrine.OgrineReason;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
@@ -60,6 +67,9 @@ class AccountApiTest {
 
     @Autowired
     private PasswordHasher passwordHasher;
+
+    @Autowired
+    private OgrineLedger ogrines;
 
     private HttpClient browser() {
         return HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
@@ -150,6 +160,33 @@ class AccountApiTest {
         assertThat(first.body()).contains("\"username\":\"admin\"").containsPattern("\"token\":\"~[a-z0-9]{24}\"");
         // chaque appel donne un nouveau jeton
         assertThat(send(player, "POST", "/api/session/play-token", null).body()).isNotEqualTo(first.body());
+    }
+
+    @Test
+    void aPlayerBuysTheVipSubscriptionWithOgrines() throws Exception {
+        assertThat(send(browser(), "GET", "/api/shop", null).body())
+                .startsWith("{\"vip\":[{\"id\":\"week\",\"label\":\"1 semaine\",\"price\":300}")
+                .contains("{\"id\":\"half-year\",\"label\":\"6 mois\",\"price\":5000}");
+        assertThat(send(browser(), "GET", "/api/account/ogrines", null).statusCode()).isEqualTo(401);
+        assertThat(send(browser(), "POST", "/api/shop/vip/week", null).statusCode()).isEqualTo(401);
+
+        AccountId id = accounts.add(new AccountDraft(new Username("abonnee"), passwordHasher.hash("abonnee"), "Abonnee",
+                new SecretChallenge("", ""), 0)).id();
+        HttpClient player = browser();
+        send(player, "POST", "/api/session", "{\"username\":\"abonnee\",\"password\":\"abonnee\"}");
+        assertThat(send(player, "GET", "/api/account/ogrines", null).body()).isEqualTo(
+                "{\"balance\":0,\"vip\":{\"active\":false,\"remainingMillis\":0},\"movements\":[]}");
+        assertThat(send(player, "POST", "/api/shop/vip/week", null).body()).contains("not_enough_ogrines");
+
+        ogrines.record(id, new OgrineMovement(Instant.now(), 350, OgrineReason.VIP, "Départ"));
+        assertThat(send(player, "POST", "/api/shop/vip/decade", null).body()).contains("not_for_sale");
+        assertThat(send(player, "POST", "/api/shop/vip/week", null).body()).startsWith("{\"balance\":50,\"expiresAt\":\"");
+        assertThat(send(player, "GET", "/api/account/ogrines", null).body()).contains("\"balance\":50")
+                .contains("\"active\":true").contains("\"amount\":-300,\"reason\":\"VIP\",\"detail\":\"1 semaine\"");
+
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        assertThat(send(admin, "POST", "/api/shop/vip/week", null).body()).contains("already_unlimited");
     }
 
     @Test

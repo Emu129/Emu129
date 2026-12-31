@@ -32,6 +32,7 @@ import fr.emu129.domain.calendar.GiftMission;
 import fr.emu129.domain.calendar.StolenCrate;
 import fr.emu129.domain.calendar.EggHunt;
 import fr.emu129.domain.calendar.WorldEvent;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.mount.BreedingItem;
@@ -62,6 +63,14 @@ class RetroContentDataTest {
     @Test
     void everythingAMigrationCitesExists() {
         assertThat(jdbc.queryForList("PRAGMA foreign_key_check")).isEmpty();
+    }
+
+    @Test
+    void everyTempleTeachesTheDoppleSpellOfItsClass() {
+        assertThat(jdbc.queryForList("SELECT breed_id, spell_id FROM dialog_answer_breed_spells"))
+                .hasSize(Breed.values().length).allSatisfy(row ->
+                        assertThat(Breed.fromId((int) row.get("breed_id")).orElseThrow().doppleSpellId())
+                                .isEqualTo(row.get("spell_id")));
     }
 
     @ParameterizedTest

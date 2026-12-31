@@ -82,6 +82,21 @@ public final class Spellbook {
     }
 
     /**
+     * Remplace les sorts d'une classe par ceux d'une autre, au niveau 1. Les sorts communs à toutes les classes restent ;
+     * l'Invocation de Dopeul devient celle de la nouvelle classe.
+     */
+    public Spellbook changingBreed(Breed former, BreedProgression formerSpells, Breed next, BreedProgression nextSpells,
+                                   Level level) {
+        List<SpellSlot> kept = slots.stream()
+                .filter(slot -> formerSpells.spell(slot.spellId()).isEmpty() && slot.spellId() != next.doppleSpellId())
+                .map(slot -> slot.spellId() == former.doppleSpellId()
+                        ? new SpellSlot(next.doppleSpellId(), slot.level(), slot.position())
+                        : slot)
+                .toList();
+        return new Spellbook(kept).learnAvailable(nextSpells, level).spellbook();
+    }
+
+    /**
      * Monte un sort d'un niveau : passer du niveau n au niveau n + 1 coûte n points de sorts.
      *
      * @param spellPoints points de sorts disponibles

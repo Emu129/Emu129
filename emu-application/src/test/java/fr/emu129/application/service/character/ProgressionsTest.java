@@ -3,6 +3,7 @@ package fr.emu129.application.service.character;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,7 @@ import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
@@ -38,6 +40,11 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.SpellTemplate;
+import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPosition;
@@ -52,7 +59,8 @@ class ProgressionsTest {
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final Lives lives = new Lives(characters, presence, new TestClock());
-    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+    private final InMemoryInventoryRepository items = new InMemoryInventoryRepository();
+    private final Inventories inventories = new Inventories(items, characters, presence,
             new FixedExperience(), lives);
     private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
@@ -221,6 +229,32 @@ class ProgressionsTest {
         assertThat(progressions.resetCharacteristics(player.id())).isPresent();
         assertThat(received(ItemNotification.PodsChanged.class)).hasSize(1);
         assertThat(progressions.resetCharacteristics(NOBODY)).isEmpty();
+    }
+
+    /** Hors du jeu, avec une coiffe équipée, un point investi, un point de parchemin et le sort du temple Iop. */
+    @Test
+    void anotherClassKeepsWhatTheCharacterEarned() {
+        progressions.changeLevel(absent.id(), new Level(10));
+        progressions.save(saved(absent).boost(Characteristic.STRENGTH, new FixedBreeds().progressionOf(Breed.IOP).costs())
+                .orElseThrow().gainingCharacteristic(Characteristic.STRENGTH, 1));
+        spellbooks.save(absent.id(), new Spellbook(List.of(new SpellSlot(FixedBreeds.PRESSION, 4, 1),
+                new SpellSlot(Breed.IOP.doppleSpellId(), 1, 2))));
+        inventories.give(absent.id(), new ItemTemplate(2411, "Coiffe", 16, ItemSuperType.HAT, 1, 10, 100, List.of()), 1,
+                List.of());
+        items.move(inventories.of(absent.id()).items().getFirst().id(), Optional.of(EquipmentSlot.HAT));
+
+        progressions.changeBreed(absent.id(), Breed.CRA);
+
+        PlayerCharacter cra = saved(absent);
+        assertThat(cra.breed()).isEqualTo(Breed.CRA);
+        assertThat(cra.level()).isEqualTo(new Level(10));
+        assertThat(cra.progress().characteristicPoints()).isEqualTo(45);
+        assertThat(cra.progress().spellPoints()).isEqualTo(9);
+        assertThat(cra.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(1);
+        assertThat(spellbooks.load(absent.id()).find(Breed.CRA.doppleSpellId())).isPresent();
+        assertThat(spellbooks.load(absent.id()).find(Breed.IOP.doppleSpellId())).isEmpty();
+        assertThat(spellbooks.load(absent.id()).find(FixedBreeds.PRESSION).orElseThrow().level()).isEqualTo(1);
+        assertThat(inventories.of(absent.id()).items()).hasSize(1).noneMatch(Item::isEquipped);
     }
 
     @Test

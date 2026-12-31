@@ -33,6 +33,11 @@ public enum Breed {
         return id * 10 + gender.id();
     }
 
+    /** « Invocation de Dopeul » : le sort que le temple de la classe apprend contre un doploon, propre à chaque classe. */
+    public int doppleSpellId() {
+        return 1900 + id;
+    }
+
     public static Optional<Breed> fromId(int id) {
         return Arrays.stream(values()).filter(breed -> breed.id == id).findFirst();
     }

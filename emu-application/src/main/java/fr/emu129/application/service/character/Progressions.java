@@ -14,6 +14,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.deed.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.achievement.Deed;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
@@ -203,6 +204,21 @@ public final class Progressions {
             showSheet(player);
         });
         return Optional.of(after);
+    }
+
+    /**
+     * Change la classe d'un personnage hors du jeu. Il garde son niveau, ses objets, qui retournent tous dans son sac, et
+     * les points de ses parchemins. Il récupère tous ses points et prend les sorts de sa nouvelle classe.
+     */
+    public void changeBreed(CharacterId id, Breed breed) {
+        PlayerCharacter before = characters.findById(id).orElseThrow();
+        PlayerCharacter after = before.ofBreed(breed, gains);
+        Inventory inventory = inventories.of(id);
+        inventories.apply(id, inventory, inventory.unequipAll());
+        spellbooks.save(id, spellbooks.load(id).changingBreed(before.breed(), spellbooks.progressionOf(before), breed,
+                spellbooks.progressionOf(after), after.level()));
+        characters.updateBreed(id, breed);
+        characters.updateProgression(after);
     }
 
     /**

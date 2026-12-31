@@ -11,6 +11,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.bot.BotProfile;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -102,6 +103,12 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
         } else {
             players.updateAppearance(id, gender, colors);
         }
+    }
+
+    /** Un bot ne change jamais de classe. */
+    @Override
+    public void updateBreed(CharacterId id, Breed breed) {
+        players.updateBreed(id, breed);
     }
 
     @Override

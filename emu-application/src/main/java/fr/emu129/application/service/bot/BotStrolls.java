@@ -2,9 +2,13 @@ package fr.emu129.application.service.bot;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -130,31 +134,33 @@ final class BotStrolls {
         return true;
     }
 
-    /** Par un bord au hasard, sans revenir sur ses pas s'il y a mieux. */
+    /** Par un bord au hasard ; il ne revient sur ses pas que s'il ne peut pas aller ailleurs. */
     private void leaveMap(Bot bot, OnlinePlayer player, Territory territory, Instant now) {
-        List<Exit> exits = territory.exitsOf(player.mapId());
-        List<Exit> ahead = exits.stream().filter(exit ->
-                bot.previousMap().isEmpty() || exit.arrival().mapId() != bot.previousMap().getAsInt()).toList();
-        List<Exit> choice = ahead.isEmpty() ? exits : ahead;
-        if (choice.isEmpty()) {
+        List<Exit> exits = new ArrayList<>(territory.exitsOf(player.mapId()));
+        Collections.shuffle(exits, random);
+        exits.sort(Comparator.comparing(exit -> bot.previousMap().equals(OptionalInt.of(exit.arrival().mapId()))));
+        boolean leaving = exits.stream().anyMatch(exit -> walk(bot, player, exit.cellId(), Optional.of(exit), now));
+        moves.watchman().soughtExit(bot.id(), leaving);
+        if (!leaving) {
+            bot.lost();
             bot.travel(0);
-            return;
-        }
-        int neighbour = pick(choice).arrival().mapId();
-        List<Exit> border = choice.stream().filter(exit -> exit.arrival().mapId() == neighbour).toList();
-        Exit exit = pick(border);
-        if (!walk(bot, player, exit.cellId(), Optional.of(exit), now)) {
-            bot.travel(0);
+            if (bot.isLost()) {
+                // Comme un joueur coincé, il rentre au zaap.
+                moves.changeMap(player, shelterIn(territory));
+                bot.found();
+            }
+        } else {
+            bot.found();
         }
     }
 
     private boolean walk(Bot bot, OnlinePlayer player, int cellId, Optional<Exit> exit, Instant now) {
-        if (cellId == player.cellId() && exit.isPresent()) {
-            bot.walking(new Bot.Walk(now, exit));
-            return true;
-        }
-        Optional<Duration> duration = moves.walkTo(player, cellId);
-        duration.ifPresent(time -> bot.walking(new Bot.Walk(now.plus(time), exit)));
+        Optional<Duration> duration = cellId == player.cellId() && exit.isPresent() ? Optional.of(Duration.ZERO)
+                : moves.walkTo(player, cellId);
+        duration.ifPresent(time -> {
+            moves.watchman().walked(bot.id(), "vers la cellule " + cellId, true);
+            bot.walking(new Bot.Walk(now.plus(time), exit));
+        });
         return duration.isPresent();
     }
 

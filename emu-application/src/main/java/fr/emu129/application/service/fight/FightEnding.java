@@ -62,7 +62,7 @@ final class FightEnding {
     }
 
     void finishWith(RunningFight running, FightTeam winner) {
-        FightSteps.attempt("results", () -> results.share(running, winner));
+        fights.attempt(running, "results", () -> results.share(running, winner));
         close(running, Optional.of(winner));
     }
 
@@ -77,7 +77,7 @@ final class FightEnding {
         Fight fight = running.fight();
         fight.finish();
         running.deactivate();
-        FightSteps.attempt("flags", () -> flags.removeFlags(running));
+        fights.attempt(running, "flags", () -> flags.removeFlags(running));
         // Victoire dans une salle de donjon : les vainqueurs passent ensemble à la salle suivante.
         Optional<MapPosition> nextRoom = fight.type() == FightType.PVM
                 && winner.filter(team -> team == FightTeam.CHALLENGERS).isPresent()
@@ -86,15 +86,15 @@ final class FightEnding {
         for (Fighter fighter : fight.fighters()) {
             if (fighter.isPlayer() && !fight.isSummon(fighter.id()) && !running.departed(fighter.id())) {
                 fights.leave(new CharacterId(fighter.id()), running);
-                FightSteps.attempt("return of fighter " + fighter.id(),
+                fights.attempt(running, "return of fighter " + fighter.id(),
                         () -> sendBack(running, fighter, winner,
                                 nextRoom.or(() -> originOf(running, fighter.id())), nextRoom.isPresent()));
                 if (RoleSpells.playsARole(fighter)) {
-                    roleListeners.forEach(listener -> FightSteps.attempt("own spells of fighter " + fighter.id(),
+                    roleListeners.forEach(listener -> fights.attempt(running, "own spells of fighter " + fighter.id(),
                             () -> listener.accept(new CharacterId(fighter.id()))));
                 }
                 losses.fought(fight, new CharacterId(fighter.id()));
-                returnListeners.forEach(listener -> FightSteps.attempt("way out of fighter " + fighter.id(),
+                returnListeners.forEach(listener -> fights.attempt(running, "way out of fighter " + fighter.id(),
                         () -> listener.accept(new CharacterId(fighter.id()))));
             }
         }

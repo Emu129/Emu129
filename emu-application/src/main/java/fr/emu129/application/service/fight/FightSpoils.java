@@ -52,6 +52,7 @@ import fr.emu129.domain.monster.MonsterLoot;
 final class FightSpoils {
 
     private final PresenceRegistry presence;
+    private final RunningFights fights;
     private final CombatDataRepository combatData;
     private final Inventories inventories;
     private final Progressions progressions;
@@ -79,10 +80,11 @@ final class FightSpoils {
      * @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent
      * @param rates           multiplicateurs du serveur
      */
-    FightSpoils(PresenceRegistry presence, CombatDataRepository combatData, Inventories inventories,
+    FightSpoils(PresenceRegistry presence, RunningFights fights, CombatDataRepository combatData, Inventories inventories,
                 Progressions progressions, Gifts gifts, RiderExperience riderExperience, RandomGenerator random,
                 FightRates rates) {
         this.presence = Objects.requireNonNull(presence, "presence");
+        this.fights = Objects.requireNonNull(fights, "fights");
         this.combatData = Objects.requireNonNull(combatData, "combatData");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
@@ -198,11 +200,11 @@ final class FightSpoils {
                 remains.loot(), rates, bonusOf(running),
                 (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop),
                 winner -> zoneBonus.percentFor(new CharacterId(winner.id())), random);
-        FightSteps.attempt("mount capture", () -> hunt(fight, winners, defeatedSpecies.keySet(), rewards));
+        fights.attempt(running, "mount capture", () -> hunt(fight, winners, defeatedSpecies.keySet(), rewards));
         Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
-        chests.forEach(chest -> FightSteps.attempt("loot of chest " + chest.id(),
+        chests.forEach(chest -> fights.attempt(running, "loot of chest " + chest.id(),
                 () -> give(new CharacterId(chest.ownerId()), rewards.get(chest.id()))));
-        winners.forEach(winner -> FightSteps.attempt("reward of fighter " + winner.id(), () -> {
+        winners.forEach(winner -> fights.attempt(running, "reward of fighter " + winner.id(), () -> {
             long fighterId = winner.id();
             FightRewards.Reward reward = rewards.get(fighterId);
             CharacterId id = new CharacterId(fighterId);
@@ -219,16 +221,16 @@ final class FightSpoils {
         }));
         List<SoulStone.Soul> souls = remains.defeated().stream()
                 .map(defeated -> new SoulStone.Soul(defeated.monsterId(), defeated.level())).toList();
-        FightSteps.attempt("soul capture", () -> captureSouls(running, winners, souls, shown));
+        fights.attempt(running, "soul capture", () -> captureSouls(running, winners, souls, shown));
         if (!SoulStone.isArena(running.map().id())) {
-            winners.forEach(winner -> soulListeners.forEach(listener -> FightSteps.attempt(
+            winners.forEach(winner -> soulListeners.forEach(listener -> fights.attempt(running, 
                     "souls freed by fighter " + winner.id(),
                     () -> listener.accept(new CharacterId(winner.id()), souls))));
         }
-        winners.forEach(winner -> victoryListeners.forEach(listener -> FightSteps.attempt(
+        winners.forEach(winner -> victoryListeners.forEach(listener -> fights.attempt(running, 
                 "victory of fighter " + winner.id(),
                 () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));
-        winners.forEach(winner -> FightSteps.attempt("deed of fighter " + winner.id(), () -> {
+        winners.forEach(winner -> fights.attempt(running, "deed of fighter " + winner.id(), () -> {
             CharacterId id = new CharacterId(winner.id());
             deeds.announce(id, new Deed.MonstersDefeated(defeatedSpecies, running.map().coordinates().subAreaId(),
                     running.challenges().map(found -> found.succeeded().size()).orElse(0),

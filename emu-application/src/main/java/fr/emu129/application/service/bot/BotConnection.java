@@ -5,12 +5,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.port.out.JobNotification;
@@ -46,14 +48,21 @@ final class BotConnection implements PlayerConnection {
     }
 
     private final CharacterId bot;
+    private final Consumer<FightNotification> fights;
     private final Queue<Request> requests = new ConcurrentLinkedQueue<>();
 
-    BotConnection(CharacterId bot) {
+    /** @param fights qui suit ses combats */
+    BotConnection(CharacterId bot, Consumer<FightNotification> fights) {
         this.bot = Objects.requireNonNull(bot, "bot");
+        this.fights = Objects.requireNonNull(fights, "fights");
     }
 
     @Override
     public void notify(GameNotification notification) {
+        if (notification instanceof FightNotification news) {
+            fights.accept(news);
+            return;
+        }
         requestIn(notification).filter(request -> !requests.contains(request)).ifPresent(requests::add);
     }
 

@@ -99,6 +99,12 @@ emu:
         kamas: 1000000
   community:
     show-game-masters: true        # false : les maîtres du jeu ne sont ni au ladder, ni sur les pages du site
+  bots:                            # tout le reste se règle sur le site, dans Administration > Bots
+    jira:                          # où ils ouvrent un ticket quand ils trouvent un bug ; sans jeton, ils n'en ouvrent pas
+      url: ""                      # ex. https://exemple.atlassian.net
+      email: ""                    # compte Atlassian qui ouvre les tickets
+      token: ""                    # variable EMU_BOTS_JIRA_TOKEN plutôt qu'en clair ici
+      project: EMU129
   web:
     oidc:                          # connexion au site par Authelia (OpenID Connect), puis au jeu navigateur via /play
       enabled: false

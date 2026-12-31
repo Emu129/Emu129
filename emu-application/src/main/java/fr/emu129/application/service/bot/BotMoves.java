@@ -50,16 +50,23 @@ final class BotMoves {
     private final TeleporterRepository teleporters;
     private final MapPopulations populations;
     private final CharacterRepository characters;
+    private final BotWatchman watchman;
     private final RandomGenerator random;
 
     BotMoves(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
-             MapPopulations populations, CharacterRepository characters, RandomGenerator random) {
+             MapPopulations populations, CharacterRepository characters, BotWatchman watchman, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.characters = Objects.requireNonNull(characters, "characters");
+        this.watchman = Objects.requireNonNull(watchman, "watchman");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** Qui regarde ce que fait chaque bot. */
+    BotWatchman watchman() {
+        return watchman;
     }
 
     void appear(BotProfile profile, BotConnection connection) {
@@ -82,9 +89,16 @@ final class BotMoves {
     }
 
     void changeMap(OnlinePlayer bot, MapPosition arrival) {
+        MapPosition departure = bot.character().position();
         disappear(bot.character().id());
         characters.updatePosition(bot.character().id(), arrival);
         show(bot.standingAt(arrival, bot.orientation()));
+        watchman.changedMap(bot.character().id(), departure, arrival, canStandAt(arrival));
+    }
+
+    private boolean canStandAt(MapPosition place) {
+        return maps.findById(place.mapId()).map(MapLayout::of)
+                .filter(layout -> layout.isWalkable(place.cellId())).isPresent();
     }
 
     /** Le temps qu'il lui faudra pour y arriver ; rien si aucun chemin n'y mène. */
@@ -104,10 +118,13 @@ final class BotMoves {
         if (layout.areNeighbours(bot.cellId(), cellId)) {
             return Optional.of(Duration.ZERO);
         }
-        return Arrays.stream(Orientation.values()).map(side -> side.neighbourOf(cellId, layout.width()))
+        Optional<Duration> time = Arrays.stream(Orientation.values())
+                .map(side -> side.neighbourOf(cellId, layout.width()))
                 .filter(cell -> layout.areNeighbours(cellId, cell))
                 .sorted(Comparator.comparingDouble(cell -> layout.distance(bot.cellId(), cell)))
                 .map(cell -> walkTo(bot, cell)).flatMap(Optional::stream).findFirst();
+        watchman.walked(bot.character().id(), "près de la cellule " + cellId, time.isPresent());
+        return time;
     }
 
     private Duration start(OnlinePlayer bot, MovementPath path, MapLayout layout) {

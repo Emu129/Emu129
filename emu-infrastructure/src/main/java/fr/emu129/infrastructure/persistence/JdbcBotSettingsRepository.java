@@ -23,6 +23,7 @@ import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
+import fr.emu129.domain.bot.BotWatch;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
 
@@ -94,6 +95,10 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("daily_purchases", String.valueOf(settings.habits().dailyPurchases()));
         rows.put("stalls", settings.habits().stalls().name());
         rows.put("messages_per_hour", String.valueOf(settings.habits().talk().messagesPerHour()));
+        rows.put("watch", String.valueOf(settings.watch().enabled()));
+        rows.put("journal_size", String.valueOf(settings.watch().journalSize()));
+        rows.put("reporting", String.valueOf(settings.watch().reporting()));
+        rows.put("daily_reports", String.valueOf(settings.watch().dailyReports()));
         settings.habits().talk().phrases().forEach((topic, phrases) -> rows.put(phrasesRow(topic), String.join("\n", phrases)));
         return rows;
     }
@@ -111,7 +116,9 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         return new BotSettings(Boolean.parseBoolean(rows.get("enabled")), population,
                 weights(BotZone.class, rows.get("zones")), weights(BotActivity.class, rows.get("activities")),
                 number(rows, "min_level"), number(rows, "max_level"), breeds,
-                Boolean.parseBoolean(rows.get("counted_online")), habits(rows));
+                Boolean.parseBoolean(rows.get("counted_online")), habits(rows),
+                new BotWatch(Boolean.parseBoolean(rows.get("watch")), number(rows, "journal_size"),
+                        Boolean.parseBoolean(rows.get("reporting")), number(rows, "daily_reports")));
     }
 
     private static BotHabits habits(Map<String, String> rows) {

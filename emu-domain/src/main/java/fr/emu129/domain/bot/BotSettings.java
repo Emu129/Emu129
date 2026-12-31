@@ -18,10 +18,11 @@ import fr.emu129.domain.character.Level;
  * @param activities    ce qu'ils y font, et le poids de chaque occupation
  * @param countedOnline comptés, ou non, dans le nombre de joueurs en ligne
  * @param habits        leur conduite avec les joueurs et dans leur économie
+ * @param watch         ce qu'on relève de leurs actions pour trouver des bugs
  */
 public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone, Integer> zones,
                           Map<BotActivity, Integer> activities, int minLevel, int maxLevel, Set<Breed> breeds,
-                          boolean countedOnline, BotHabits habits) {
+                          boolean countedOnline, BotHabits habits, BotWatch watch) {
 
     public static final int MAX_WEIGHT = 100;
 
@@ -42,6 +43,7 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         INVALID_TRADE,
         INVALID_FREQUENCY,
         INVALID_PHRASE,
+        INVALID_WATCH,
         NO_ZONE,
         NO_ACTIVITY,
         NO_BREED
@@ -51,6 +53,7 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
     public BotSettings {
         Objects.requireNonNull(population, "population");
         Objects.requireNonNull(habits, "habits");
+        Objects.requireNonNull(watch, "watch");
         zones = chosen(BotZone.class, zones);
         activities = chosen(BotActivity.class, activities);
         breeds = breeds.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(breeds));
@@ -66,9 +69,20 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         return Collections.unmodifiableMap(chosen);
     }
 
+    public BotSettings(boolean enabled, BotPopulation population, Map<BotZone, Integer> zones,
+                       Map<BotActivity, Integer> activities, int minLevel, int maxLevel, Set<Breed> breeds,
+                       boolean countedOnline, BotHabits habits) {
+        this(enabled, population, zones, activities, minLevel, maxLevel, breeds, countedOnline, habits, BotWatch.DEFAULT);
+    }
+
+    public BotSettings watched(BotWatch wanted) {
+        return new BotSettings(enabled, population, zones, activities, minLevel, maxLevel, breeds, countedOnline, habits,
+                wanted);
+    }
+
     public BotSettings switched(boolean on) {
         return new BotSettings(on, population, zones, activities, minLevel, maxLevel, breeds, countedOnline,
-                habits);
+                habits, watch);
     }
 
     /** Tout ce qui empêche de les garder. Coupés, ils peuvent rester incomplets. */
@@ -97,6 +111,9 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
         }
         if (!habits.talk().hasValidPhrases()) {
             problems.add(Problem.INVALID_PHRASE);
+        }
+        if (!watch.isValid()) {
+            problems.add(Problem.INVALID_WATCH);
         }
         if (enabled && zones.isEmpty()) {
             problems.add(Problem.NO_ZONE);

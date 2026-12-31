@@ -11,14 +11,18 @@ import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
+import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.out.AuctionHouseRepository;
 import fr.emu129.application.port.out.AuctionRepository;
+import fr.emu129.application.port.out.BotAnomalyRepository;
 import fr.emu129.application.port.out.BotLog;
 import fr.emu129.application.port.out.BotRepository;
 import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.application.port.out.BreedRepository;
+import fr.emu129.application.port.out.BugTracker;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
@@ -28,6 +32,7 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
+import fr.emu129.application.service.bot.BotAnomalies;
 import fr.emu129.application.service.bot.BotArtisan;
 import fr.emu129.application.service.bot.BotAwareMerchantRepository;
 import fr.emu129.application.service.bot.BotBusiness;
@@ -35,14 +40,17 @@ import fr.emu129.application.service.bot.BotChatter;
 import fr.emu129.application.service.bot.BotCombats;
 import fr.emu129.application.service.bot.BotEngine;
 import fr.emu129.application.service.bot.BotFactory;
+import fr.emu129.application.service.bot.BotInspector;
 import fr.emu129.application.service.bot.BotLabour;
 import fr.emu129.application.service.bot.BotRefusals;
+import fr.emu129.application.service.bot.BotReporter;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
 import fr.emu129.application.service.bot.BotStalls;
 import fr.emu129.application.service.bot.BotStudies;
 import fr.emu129.application.service.bot.BotSupplies;
 import fr.emu129.application.service.bot.BotTrader;
+import fr.emu129.application.service.bot.BotWatchman;
 import fr.emu129.application.service.bot.BotWorld;
 import fr.emu129.application.service.bot.ManageBotsService;
 import fr.emu129.application.service.bot.StandingBots;
@@ -56,11 +64,15 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.vitality.Lives;
+import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.RandomSource;
+import fr.emu129.bootstrap.world.CuriousBots;
 import fr.emu129.bootstrap.world.FightingBots;
+import fr.emu129.bootstrap.world.JiraBugTracker;
 import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.infrastructure.bot.Slf4jBotLog;
+import fr.emu129.infrastructure.persistence.JdbcBotAnomalyRepository;
 import fr.emu129.infrastructure.persistence.JdbcBotRepository;
 import fr.emu129.infrastructure.persistence.JdbcBotSettingsRepository;
 
@@ -169,9 +181,48 @@ class BotConfiguration {
     @Bean
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
                         BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
-                        BotStalls stalls, BotChatter chatter, BotLog log, Clock clock, RandomSource randoms) {
-        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, stalls, chatter, log,
-                clock.withZone(ZONE), randoms.forUser(BotEngine.class));
+                        BotStalls stalls, BotChatter chatter, BotWatchman watchman, BotLog log,
+                        Clock clock, RandomSource randoms) {
+        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, stalls, chatter,
+                watchman, log, clock.withZone(ZONE), randoms.forUser(BotEngine.class));
+    }
+
+    @Bean
+    JdbcBotAnomalyRepository botAnomalyRepository(JdbcClient jdbc) {
+        return new JdbcBotAnomalyRepository(jdbc);
+    }
+
+    @Bean
+    BotAnomalies botAnomalies(BotAnomalyRepository repository) {
+        return new BotAnomalies(repository);
+    }
+
+    @Bean
+    CuriousBots botInspector(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                             ZaapRepository zaaps, TalkToNpcUseCase dialogs, UseZaapUseCase travels) {
+        return new CuriousBots(presence, maps, populations, zaaps, dialogs, travels);
+    }
+
+    @Bean
+    BotWatchman botWatchman(PresenceRegistry presence, BotInspector inspector, BotAnomalies anomalies, FightService fights,
+                            Clock clock) {
+        BotWatchman watchman = new BotWatchman(presence, inspector, anomalies, clock);
+        fights.watchFailuresWith((players, step, failure) -> players.stream().filter(CharacterId::isBot).findFirst()
+                .ifPresent(bot -> watchman.failed(bot, step, failure)));
+        return watchman;
+    }
+
+    @Bean
+    JiraBugTracker bugTracker(EmuProperties properties) {
+        EmuProperties.Jira jira = properties.bots().jira();
+        return new JiraBugTracker(new JiraBugTracker.Access(jira.url(), jira.email(), jira.token(), jira.project()));
+    }
+
+    @Bean
+    BotReporter botReporter(BotSettingsStore settings, BotAnomalies anomalies, BotWatchman watchman, BugTracker tracker,
+                            BotLog log, EmuProperties properties, Clock clock) {
+        return new BotReporter(settings, anomalies, watchman, tracker, log, properties.server().name(),
+                clock.withZone(ZONE));
     }
 
     @Bean

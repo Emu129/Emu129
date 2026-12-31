@@ -717,6 +717,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déclinent échanges, groupes, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
+- Bots qui cherchent les bugs (EMU129-159), éteint par défaut : « Surveiller » (`watch`) tient en mémoire le journal de chaque bot
+  en jeu (`BotWatchman` : ses `journal_size` dernières actions, avec l'heure, la carte et la cellule) et relève sept sortes
+  d'anomalies : bot bloqué (8 départs ratés d'affilée ; au dixième il rentre au zaap), combat figé (3 minutes sans rien), combat sans fin (100 tours), sort qui n'a
+  jamais d'effet, gains incohérents, erreur du serveur, et PNJ, zaap ou passage qui ne répond pas (un bot les essaie toutes les
+  6 heures sur chaque carte). La même anomalie n'est notée qu'une fois, avec son nombre de fois et l'extrait du journal
+  (table `bot_anomalies`). « Signaler » (`reporting`) ouvre en plus un Bug dans Jira (`JiraBugTracker`), `daily_reports` par jour au
+  plus ; l'étiquette `bot-…` du ticket évite les doublons, même entre serveurs, et une anomalie qui revient n'ajoute qu'un
+  commentaire par jour. Il lui faut sur chaque serveur de jeu `EMU_BOTS_JIRA_URL`, `EMU_BOTS_JIRA_EMAIL` et `EMU_BOTS_JIRA_TOKEN`
+  (`emu.bots.jira`) ; sans jeton, rien ne part. Les bots ne voient pas ce que dessine le client : un défaut d'affichage leur échappe.
 - Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table
   `account_vip` (`expires_at`, en millisecondes) de la base des comptes. Rien ne la remplit encore : la boutique du site montre
   les offres sans les vendre. Le serveur annonce le temps restant par `Av<millisecondes>` (`-1` sans limite, `0` sans
@@ -760,6 +769,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `GET/POST /api/admin/guilds`, `DELETE /api/admin/guilds/{id}`, `POST …/{id}/name`, `…/level`, `…/size-waiver`,
   `…/members`, `DELETE /api/admin/guilds/members/{personnage}`, `POST …/rank`, `…/rights`,
   `GET/POST /api/admin/bots`, `POST /api/admin/bots/switch`, `POST /api/admin/bots/renew`,
+  `GET /api/admin/bots/anomalies`, `POST /api/admin/bots/anomalies/forget`, `GET /api/admin/bots/journal?name=`,
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
 - Classements sur le site : `GET /api/ladder/characters?breed=&page=`, `…/guilds`, `…/jobs`, `…/jobs/{id}` et

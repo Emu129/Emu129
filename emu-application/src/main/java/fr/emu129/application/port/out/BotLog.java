@@ -11,4 +11,7 @@ public interface BotLog {
 
     /** Ce bot a échoué dans ce qu'il faisait : il quitte le jeu. */
     void failed(String botName, RuntimeException failure);
+
+    /** L'outil de suivi des bugs n'a pas répondu : les anomalies attendent. */
+    void reportFailed(RuntimeException failure);
 }

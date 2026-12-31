@@ -103,7 +103,7 @@ final class FightTurns {
     private void givePassives(RunningFight running) {
         Fight fight = running.fight();
         for (Fighter fighter : fight.fighters()) {
-            FightSteps.attempt("passives of fighter " + fighter.id(), () -> {
+            fights.attempt(running, "passives of fighter " + fighter.id(), () -> {
                 List<SpellCasting.Event> given = SpellCasting.applyPassives(fight, running.grid(), fighter.id(),
                         passives.apply(fighter), random);
                 if (!given.isEmpty()) {
@@ -120,7 +120,7 @@ final class FightTurns {
             return;
         }
         int turn = fight.turnCount();
-        if (!FightSteps.attempt("turn of fighter " + next.get().id(), () -> playTurn(running, next.get(), turn))) {
+        if (!fights.attempt(running, "turn of fighter " + next.get().id(), () -> playTurn(running, next.get(), turn))) {
             // Le combat ne doit pas rester figé : ce tour est écourté et la main passe au suivant.
             endTurnAfter(FightService.MONSTER_TURN_TIME, running, turn);
         }
@@ -238,7 +238,7 @@ final class FightTurns {
 
     void endTurn(RunningFight running) {
         running.fight().current().ifPresent(fighter ->
-                FightSteps.attempt("end of turn of fighter " + fighter.id(), () -> closeTurn(running, fighter)));
+                fights.attempt(running, "end of turn of fighter " + fighter.id(), () -> closeTurn(running, fighter)));
         if (running.active()) {
             beginTurn(running);
         }

@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.domain.bot.BotAction;
 
 /** Un bot au travail : il va d'une ressource à l'autre, et change de carte quand il n'y a plus rien pour lui. */
 final class BotHarvests {
@@ -45,7 +46,10 @@ final class BotHarvests {
     }
 
     private void harvest(Bot bot, BotLabour.Spot spot, Instant now) {
-        bot.waitUntil(now.plus(labour.harvest(bot.id(), spot)).plus(pause()));
+        Duration work = labour.harvest(bot.id(), spot);
+        moves.watchman().note(bot.id(), BotAction.Kind.HARVEST, "cellule " + spot.cellId(),
+                work.isZero() ? "devancé" : "récolté");
+        bot.waitUntil(now.plus(work).plus(pause()));
     }
 
     private Duration pause() {

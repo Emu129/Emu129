@@ -52,7 +52,8 @@ public record EmuProperties(
         @Valid @DefaultValue Events events,
         @Valid @DefaultValue Plugins plugins,
         @Valid @DefaultValue Community community,
-        @Valid @DefaultValue Web web) {
+        @Valid @DefaultValue Web web,
+        @Valid @DefaultValue Bots bots) {
 
     private static final String MONTH_DAY = "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$";
     private static final String SCHEMA = "[a-z_][a-z0-9_]{0,62}";
@@ -350,6 +351,30 @@ public record EmuProperties(
      * @param showGameMasters faux pour que les personnages des maîtres du jeu n'y soient nulle part
      */
     public record Community(@DefaultValue("true") boolean showGameMasters) {
+    }
+
+    /** Les bots se règlent sur le site ; ici, seulement ce qu'il faut garder secret. */
+    public record Bots(@Valid @DefaultValue Jira jira) {
+    }
+
+    /**
+     * Où les bots ouvrent un ticket quand ils trouvent un bug. Sans jeton, ils n'en ouvrent pas.
+     *
+     * @param url     site Jira, sans / final : https://exemple.atlassian.net
+     * @param email   compte Atlassian qui ouvre les tickets
+     * @param token   jeton d'API de ce compte (id.atlassian.com, Sécurité, Jetons d'API)
+     * @param project clé du projet
+     */
+    public record Jira(
+            @NotNull @Pattern(regexp = "^(https?://\\S*[^/\\s])?$") @DefaultValue("") String url,
+            @NotNull @DefaultValue("") String email,
+            @NotNull @DefaultValue("") String token,
+            @NotNull @Pattern(regexp = "^[A-Z][A-Z0-9_]*$") @DefaultValue("EMU129") String project) {
+
+        @Override
+        public String toString() {
+            return "Jira[url=" + url + ", project=" + project + ", token=***]";
+        }
     }
 
     /** Le site : connexion par un fournisseur d'identité (Authelia) en plus des identifiants du jeu. */

@@ -108,6 +108,13 @@ final class BotMoves {
                         .map(path -> start(bot, path, layout)));
     }
 
+    /** Un chemin existe-t-il sans compter ce qui le barre pour l'instant : une ressource qui repousse, un monstre ? */
+    boolean couldReach(OnlinePlayer bot, List<Integer> cells) {
+        return maps.findById(bot.mapId()).map(MapLayout::of).map(Pathfinder::new).filter(paths -> cells.stream()
+                .anyMatch(cell -> cell == bot.cellId() || paths.find(bot.cellId(), cell, obstacle -> false).isPresent()))
+                .isPresent();
+    }
+
     List<MonsterGroup> monstersOn(int mapId) {
         return maps.findById(mapId).map(map -> populations.of(map).monsterGroups()).orElse(List.of());
     }

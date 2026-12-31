@@ -140,7 +140,8 @@ final class BotStrolls {
         Collections.shuffle(exits, random);
         exits.sort(Comparator.comparing(exit -> bot.previousMap().equals(OptionalInt.of(exit.arrival().mapId()))));
         boolean leaving = exits.stream().anyMatch(exit -> walk(bot, player, exit.cellId(), Optional.of(exit), now));
-        moves.watchman().soughtExit(bot.id(), leaving);
+        moves.watchman().soughtExit(bot.id(), leaving,
+                leaving || moves.couldReach(player, exits.stream().map(Exit::cellId).toList()));
         if (!leaving) {
             bot.lost();
             bot.travel(0);

@@ -140,8 +140,11 @@ public final class BotWatchman {
         note(bot, BotAction.Kind.WALK, target, found ? "en route" : "aucun chemin");
     }
 
-    /** @param found faux si aucun bord de la carte n'est à sa portée */
-    void soughtExit(CharacterId bot, boolean found) {
+    /**
+     * @param found  faux si aucun bord de la carte n'est à sa portée
+     * @param exists vrai si seul un obstacle de passage l'en sépare, comme le blé qui repousse autour de lui
+     */
+    void soughtExit(CharacterId bot, boolean found, boolean exists) {
         if (!found) {
             walked(bot, "vers une autre carte", false);
         }
@@ -149,7 +152,7 @@ public final class BotWatchman {
         if (watched == null) {
             return;
         }
-        watched.failedDepartures = found ? 0 : watched.failedDepartures + 1;
+        watched.failedDepartures = exists ? 0 : watched.failedDepartures + 1;
         if (watched.failedDepartures == STUCK_TRIES) {
             watched.failedDepartures = 0;
             MapPosition place = watched.lastPlace;

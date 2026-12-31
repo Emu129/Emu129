@@ -128,7 +128,7 @@ class BotWatchmanTest {
         watchman.obey(BotWatch.DEFAULT);
         assertThat(watchman.journalOf("Curieuse")).isEmpty();
         for (int time = 0; time < 20; time++) {
-            watchman.soughtExit(BOT, false);
+            watchman.soughtExit(BOT, false, false);
         }
         startFight();
         watchman.lookAround(BOT, MAP, clock.instant());
@@ -143,12 +143,12 @@ class BotWatchmanTest {
     @Test
     void aBotThatFindsNoWayOutIsStuck() {
         for (int time = 1; time < BotWatchman.STUCK_TRIES; time++) {
-            watchman.soughtExit(BOT, false);
+            watchman.soughtExit(BOT, false, false);
         }
-        watchman.soughtExit(BOT, true);
-        assertThat(anomalies.all()).as("it left in the end").isEmpty();
+        watchman.soughtExit(BOT, false, true);
+        assertThat(anomalies.all()).as("only wheat growing back around it").isEmpty();
         for (int time = 0; time < BotWatchman.STUCK_TRIES; time++) {
-            watchman.soughtExit(BOT, false);
+            watchman.soughtExit(BOT, false, false);
         }
         assertThat(anomalies.all()).singleElement().satisfies(anomaly -> {
             assertThat(anomaly.kind()).isEqualTo(BotAnomaly.Kind.STUCK);

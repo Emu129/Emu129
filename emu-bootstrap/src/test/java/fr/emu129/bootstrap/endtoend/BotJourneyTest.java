@@ -86,7 +86,7 @@ class BotJourneyTest extends EndToEndTest {
         List<String> read = new ArrayList<>();
         for (int attempt = 0; attempt < 60; attempt++) {
             player.client().send("BD");
-            read.addAll(player.readThrough("BT"));
+            read.addAll(player.readThrough("BD"));
             if (read.stream().anyMatch(message -> message.startsWith(prefix))) {
                 return read;
             }

@@ -14,6 +14,9 @@ public interface ExchangeUseCase {
     /** @param npcActorId identifiant du PNJ sur la carte du joueur */
     ShopOpening openShop(CharacterId characterId, int npcActorId);
 
+    /** Envoie au joueur les ogrines de son compte, qui ont pu changer sur le site. */
+    void showOgrines(CharacterId characterId);
+
     /** Achète des exemplaires neufs d'un objet de l'étal ouvert. */
     boolean buy(CharacterId characterId, int templateId, int quantity);
 

@@ -565,6 +565,11 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public void showOgrines(CharacterId characterId) {
+                        exchanges.add("ogrines");
+                    }
+
+                    @Override
                     public boolean buy(CharacterId characterId, int templateId, int quantity) {
                         exchanges.add("buy " + templateId + "x" + quantity);
                         return templateId == BREAD.id();
@@ -1422,9 +1427,13 @@ class GameSessionTest {
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
         session.onMessage("ATgood");
+        session.onMessage("EO");
         session.onMessage("AS9");
         session.onMessage("GC1");
 
+        assertThat(exchanges).as("no character yet").isEmpty();
+        session.onMessage("EO");
+        assertThat(exchanges).containsExactly("ogrines");
         session.onMessage("ER0|-1");
         assertThat(sink.sent()).endsWith("ECK0|-1", "EL2025;|8243;7d#1#1e#0#1d30+0");
         session.onMessage("ER0|-7");
@@ -1460,7 +1469,7 @@ class GameSessionTest {
         connection.notify(new ExchangeNotification.ExchangeClosed(true));
         assertThat(sink.sent()).endsWith("EMKO+30|2", "EmKO+30|1|8243|7d#14#0#0#0d0+20", "EmKO-30", "EMKG150",
                 "EmKG20", "EK04", "EVa");
-        assertThat(exchanges).containsExactly("buy 2025x3", "buy 8243x1", "sell 12x2", "leave", "offer 12x2",
+        assertThat(exchanges).containsExactly("ogrines", "buy 2025x3", "buy 8243x1", "sell 12x2", "leave", "offer 12x2",
                 "withdraw 12x1", "kamas 150");
 
         session.onDisconnected();

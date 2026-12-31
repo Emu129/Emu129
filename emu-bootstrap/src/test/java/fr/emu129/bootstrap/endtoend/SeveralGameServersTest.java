@@ -428,6 +428,9 @@ class SeveralGameServersTest {
         for (ConfigurableApplicationContext server : List.of(classic, heroic)) {
             boolean canPay = server == classic;
             try (TestPlayer player = play(server, account, "Coquette")) {
+                player.client().send("EO");
+                assertThat(readUntilPrefix(player.client(), "EO")).as("asked by the inventory")
+                        .isEqualTo(canPay ? "EO300" : "EO100");
                 player.client().send("BM*|!shop|");
                 readUntilPrefix(player.client(), "GDM|");
                 player.client().send("GI");

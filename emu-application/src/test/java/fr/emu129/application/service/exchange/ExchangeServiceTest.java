@@ -238,6 +238,15 @@ class ExchangeServiceTest {
     }
 
     @Test
+    void aPlayerSeesTheOgrinesOfTheAccount() {
+        sellHatsForOgrines(500);
+
+        exchange.showOgrines(buyer.id());
+
+        assertThat(buyerConnection.received()).containsExactly(new ExchangeNotification.OgrinesChanged(500));
+    }
+
+    @Test
     void aMerchantCanAskForTheOgrinesOfTheAccount() {
         InMemoryOgrineLedger ledger = sellHatsForOgrines(500);
 

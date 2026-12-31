@@ -156,6 +156,11 @@ public final class ExchangeService implements ExchangeUseCase {
         return new ShopOpening.Opened(npcActorId, offered);
     }
 
+    @Override
+    public void showOgrines(CharacterId characterId) {
+        presence.find(characterId).ifPresent(player -> showOgrines(player.character()));
+    }
+
     private void showOgrines(PlayerCharacter character) {
         notify(character.id(), new ExchangeNotification.OgrinesChanged(ogrines.balance(character.accountId())));
     }

@@ -217,6 +217,7 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "quantity is not a number"));
             case "EB" -> parseShopBuy(raw, body);
             case "ES" -> parseShopSell(raw, body);
+            case "EO" -> new GameRequest.OgrineBalance();
             case "Eq" -> new GameRequest.MerchantQuote();
             case "EQ" -> new GameRequest.MerchantStart();
             case "EH" -> AuctionMessageParser.parse(raw, body);

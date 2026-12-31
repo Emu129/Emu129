@@ -3,6 +3,7 @@ package fr.emu129.application.port.in.bot;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -17,10 +18,11 @@ import fr.emu129.domain.world.MapCoordinates;
  * @param target      combien les réglages en demandent à cette heure
  * @param realPlayers les vrais joueurs en jeu, maîtres du jeu compris
  * @param population  tous ceux que le serveur connaît, en jeu ou non : ils se relaient
+ * @param levels      combien d'entre eux dans chaque dizaine de niveaux, par la première : 1, 11, 21…
  * @param economy     ce qu'ils possèdent et achètent
  */
-public record BotStatus(boolean enabled, int target, int realPlayers, int population, Economy economy,
-                        List<OnlineBot> bots) {
+public record BotStatus(boolean enabled, int target, int realPlayers, int population, SortedMap<Integer, Long> levels,
+                        Economy economy, List<OnlineBot> bots) {
 
     /**
      * @param kamas          la somme de leurs bourses

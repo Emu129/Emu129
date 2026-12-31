@@ -558,6 +558,21 @@ class FightServiceTest {
     }
 
     @Test
+    void someLearnSlowerForTheSameLoot() {
+        combatData.save(new MonsterLoot(31, 10, 10, List.of()));
+        startOnStoredPlaces();
+        fights.paceExperienceWith(id -> id.equals(player.id()) ? 40 : 100);
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        FightRewards.Reward reward = received(connection, FightNotification.FightEnded.class).getFirst().results()
+                .getFirst().reward();
+        assertThat(reward.experience()).isBetween(4L, 9L);
+        assertThat(reward.kamas()).isEqualTo(20);
+        assertThat(characters.findById(player.id()).orElseThrow().progress().experience())
+                .isEqualTo(reward.experience());
+    }
+
+    @Test
     void winnersEarnExperienceKamasAndItemsAndTheMonstersComeBack() {
         combatData.save(new MonsterLoot(31, 10, 10, List.of(new MonsterLoot.Drop(500, 100, 0, 1))));
         startOnStoredPlaces();

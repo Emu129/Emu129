@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.TreeMap;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -56,7 +57,7 @@ class BotCommandsTest {
 
         @Override
         public BotStatus status() {
-            return new BotStatus(true, 5, 2, 10, new BotStatus.Economy(0, 0),
+            return new BotStatus(true, 5, 2, 10, new TreeMap<>(), new BotStatus.Economy(0, 0),
                     List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)));
         }
     });

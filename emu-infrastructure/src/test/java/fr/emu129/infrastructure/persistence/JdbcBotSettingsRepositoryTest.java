@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotGrowth;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
@@ -55,7 +56,8 @@ class JdbcBotSettingsRepositoryTest {
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
                 Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, false, true, 7, new BotTalk(12,
                         Map.of(BotTopic.MAP, List.of("Salut, toi : ça va ?", "Yop"))),
-                        BotStallMode.SELLING), new BotWatch(true, 300, true, 9));
+                        BotStallMode.SELLING), new BotWatch(true, 300, true, 9),
+                new BotGrowth(false, 250));
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);
         assertThat(settings.load()).isEqualTo(chosen);

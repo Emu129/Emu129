@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -313,6 +314,11 @@ public final class FightService implements FightUseCase {
     /** La zone du combat change ce que gagne chaque vainqueur, selon le camp qui la tient. */
     public void enrichWith(ZoneBonus bonus) {
         spoils.enrichWith(bonus);
+    }
+
+    /** Certains progressent plus ou moins vite que les joueurs, avec le même butin. */
+    public void paceExperienceWith(ToIntFunction<CharacterId> percent) {
+        spoils.paceExperienceWith(percent);
     }
 
     /** Des vaincus peuvent finir ailleurs qu'à leur point de sauvegarde. */

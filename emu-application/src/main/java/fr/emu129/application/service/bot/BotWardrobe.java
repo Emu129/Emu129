@@ -13,6 +13,7 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -28,6 +29,8 @@ final class BotWardrobe {
     /** On hésite entre les quelques meilleures panoplies de son niveau. */
     private static final int CHOICE = 10;
     private static final int MISSING_PIECE_ONE_IN = 8;
+    /** Il change une pièce qui a autant de niveaux de retard sur lui. */
+    private static final int OUTDATED_AFTER = 6;
     /** La condition de classe : réservé à une seule d'entre elles. */
     private static final String BREED_CRITERION = "PG";
     private static final List<EquipmentSlot> VISIBLE = List.of(EquipmentSlot.HAT, EquipmentSlot.CAPE);
@@ -63,6 +66,31 @@ final class BotWardrobe {
                 .map(piece -> new Item(ids.get(), piece.getValue(), 1, Optional.of(piece.getKey()),
                         bound(piece.getValue().roll(random))))
                 .toList());
+    }
+
+    /**
+     * Ce qu'un joueur aurait changé depuis : une pièce de son niveau partout où la sienne a trop vieilli. Ce qu'il a trouvé
+     * ou acheté retourne dans son sac, ce qui lui avait été donné disparaît.
+     */
+    void freshen(BotProfile bot, BotRoster roster) {
+        int level = bot.character().level().value();
+        Inventory worn = bot.inventory();
+        for (Item piece : dress(level, roster::newItemId).items()) {
+            Optional<Item> old = worn.equippedIn(piece.slot().orElseThrow());
+            int before = old.map(item -> item.template().level()).orElse(0);
+            if (level - before < OUTDATED_AFTER || piece.template().level() <= before) {
+                continue;
+            }
+            old.ifPresent(item -> {
+                if (item.isBound()) {
+                    roster.take(item.id());
+                } else {
+                    roster.change(item.id(), found -> new Item(found.id(), found.template(), found.quantity(),
+                            Optional.empty(), found.effects()));
+                }
+            });
+            roster.give(bot.character().id(), piece);
+        }
     }
 
     /** Lié à lui : il ne pourra ni le vendre ni le donner. */

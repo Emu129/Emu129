@@ -690,7 +690,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   coupés, ils partent tous d'un coup. Ils se relaient parmi des habitués, deux fois plus nombreux que les places,
   qui gardent leur nom, leur niveau, leur bourse et leurs biens dans des tables à part (`bot_characters`, `bot_spells`, `bot_items`,
   tenues en mémoire par `BotRoster`), avec des identifiants à partir de 1 900 000 000 (`CharacterId.isBot()`) : sans compte et
-  loin des personnages des joueurs, ils sont absents des classements. Ils arrivent sans un kama, dans un équipement lié. Ils se promènent sur les
+  loin des personnages des joueurs, ils sont absents des classements. Ils arrivent sans un kama, dans un équipement lié. Les nouveaux débutent au niveau le plus
+  bas des réglages (`from_start`, sinon à un niveau au hasard), et chacun a son rythme (`BotPace`) : deux acharnés sur dix, cinq
+  réguliers et trois occasionnels, qui reviennent plus ou moins vite et restent plus ou moins longtemps ; leurs niveaux s'écartent peu à
+  peu. `experience_percent` règle l'expérience de leurs combats par rapport à celle d'un joueur, sans toucher à leur butin. À chaque
+  retour, un bot choisit une zone de son niveau (`BotZone`, bornes tirées des monstres autour des zaaps ; sans combat à mener, il peut
+  aussi flâner là où tout est devenu facile) et change les pièces qui ont six niveaux de retard sur lui. Ils se promènent sur les
   cartes en plein air autour des zaaps de chaque zone, sans passer les portes. Ceux qui se battent
   attaquent les groupes à leur mesure, sauf ceux d'un archimonstre, par les mêmes services que les joueurs (`BotCombats`) : épées
   sur la carte, 20 à 35 secondes de placement pour qu'un joueur les rejoigne, tours joués par l'intelligence des monstres, gains et

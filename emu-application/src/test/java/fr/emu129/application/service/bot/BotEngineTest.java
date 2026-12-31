@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,7 +50,9 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotAnomaly;
+import fr.emu129.domain.bot.BotGrowth;
 import fr.emu129.domain.bot.BotHabits;
+import fr.emu129.domain.bot.BotPace;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
@@ -67,6 +70,7 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
@@ -776,5 +780,64 @@ class BotEngineTest {
             engine.tick();
         });
         assertThat(Duration.ofNanos((System.nanoTime() - started) / 600)).isLessThan(Duration.ofMillis(50));
+    }
+
+    @Test
+    void newOnesStartAtTheLowestLevelUnlessAskedOtherwise() {
+        bots.change(asking(30));
+        live(Duration.ofMinutes(8));
+        assertThat(online()).isNotEmpty().allMatch(bot -> bot.character().level().value() == 10);
+        assertThat(bots.status().levels()).isEqualTo(Map.of(1, (long) roster.all().size()));
+
+        bots.renew();
+        bots.change(asking(30).growing(new BotGrowth(false, 100)));
+        live(Duration.ofMinutes(8));
+        assertThat(online().stream().map(bot -> bot.character().level()).distinct().count()).isGreaterThan(8);
+    }
+
+    @Test
+    void whoGrewUpMovesOnAndDressesBetter() {
+        BotSettings asked = asking(4);
+        BotSettings settings = new BotSettings(true, asked.population(), Map.of(BotZone.INCARNAM, 100,
+                BotZone.ASTRUB, 1), asked.activities(), 1, 200, asked.breeds(), false, BotHabits.DEFAULT);
+        maps.moveToArea(OTHER_AREA, BotZone.INCARNAM.areaId());
+        zaaps.saveAll(List.of(new Zaap(new MapPosition(ASTRUB_ZAAP, 200)), new Zaap(new MapPosition(OTHER_AREA, 200))));
+        bots.change(settings);
+        live(Duration.ofHours(4));
+        assertThat(roster.all()).hasSize(8).allSatisfy(bot ->
+                assertThat(bot.inventory().items()).as("nothing for a first level").isEmpty());
+
+        bots.switchTo(false);
+        CharacterId first = roster.all().iterator().next().character().id();
+        Item found = new Item(roster.newItemId(), piece(30, ItemSuperType.HAT, 3), 1, Optional.of(EquipmentSlot.HAT),
+                List.of());
+        roster.give(first, found);
+        roster.all().forEach(bot -> characters.updateProgression(bot.character()
+                .atLevel(new Level(160), new FixedExperience().load(), LevelGains.CLASSIC)));
+        bots.switchTo(true);
+        live(Duration.ofHours(4));
+
+        assertThat(online()).isNotEmpty().extracting(OnlinePlayer::mapId).doesNotContain(OTHER_AREA);
+        assertThat(roster.all()).extracting(bot -> bot.inventory().equippedIn(EquipmentSlot.HAT).orElseThrow()
+                .template().level()).containsOnly(5, 150);
+        assertThat(roster.find(first).orElseThrow().inventory().find(found.id()).orElseThrow().isEquipped())
+                .as("his own hat goes back to his bag").isFalse();
+    }
+
+    @Test
+    void theMostEagerPlayTheMost() {
+        bots.change(asking(20));
+        live(Duration.ofHours(3));
+        Map<BotPace, Integer> seen = new EnumMap<>(BotPace.class);
+        for (int minute = 0; minute < 24 * 60; minute += 5) {
+            live(Duration.ofMinutes(5));
+            online().forEach(bot -> seen.merge(BotPace.of(bot.character().id()), 1, Integer::sum));
+        }
+        double assiduous = seen.get(BotPace.ASSIDUOUS) / 2.0;
+        double regular = seen.get(BotPace.REGULAR) / 5.0;
+        double casual = seen.get(BotPace.CASUAL) / 3.0;
+        assertThat(assiduous).isGreaterThan(regular * 1.2);
+        assertThat(regular).isGreaterThan(casual * 1.4);
+        assertThat(casual).as("they still show up").isPositive();
     }
 }

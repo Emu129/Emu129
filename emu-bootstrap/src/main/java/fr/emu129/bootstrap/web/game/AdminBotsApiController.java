@@ -28,7 +28,9 @@ import fr.emu129.bootstrap.web.ApiErrors;
 import fr.emu129.bootstrap.web.GameMasterGuard;
 import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotAnomaly;
+import fr.emu129.domain.bot.BotGrowth;
 import fr.emu129.domain.bot.BotHabits;
+import fr.emu129.domain.bot.BotPace;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotStallMode;
@@ -63,20 +65,20 @@ class AdminBotsApiController {
     /** Ce qu'on peut choisir, et jusqu'où. */
     record Options(List<Choice> zones, List<Choice> activities, List<Choice> topics,
                    List<Choice> stalls, int maxBots, int maxPercent, int minJournal, int maxJournal, int maxDailyReports,
-                   boolean canReport) {
+                   boolean canReport, int minExperience, int maxExperience) {
     }
 
     /**
      * @param breeds      identifiants de classe, de 1 (Féca) à 12 (Pandawa)
      * @param helpPercent les suivants aussi, absents d'un site plus ancien : la valeur par défaut, ou l'actuelle
-     *                    pour ce qu'on relève de leurs actions
+     *                    pour ce qu'on relève de leurs actions et leur progression
      */
     record Settings(boolean enabled, BotPopulation.Mode mode, Integer count, Integer percent, Integer cap,
                     List<Integer> hours, Map<BotZone, Integer> zones, Map<BotActivity, Integer> activities,
                     Integer minLevel, Integer maxLevel, Set<Integer> breeds, boolean countedOnline, Integer helpPercent,
                     Boolean selling, Boolean buying, Integer dailyPurchases, Integer messagesPerHour,
                     Map<BotTopic, List<String>> phrases, BotStallMode stalls, Boolean watching, Integer journalSize,
-                    Boolean reporting, Integer dailyReports) {
+                    Boolean reporting, Integer dailyReports, Boolean fromStart, Integer experiencePercent) {
     }
 
     /** @param ticket vide tant qu'elle n'a pas été signalée */
@@ -90,13 +92,18 @@ class AdminBotsApiController {
     record Share(String id, String label, long bots) {
     }
 
-    record BotRow(String name, int breed, int level, String zone, String activity, int x, int y, boolean fighting) {
+    record BotRow(String name, int breed, int level, String zone, String activity, int x, int y, boolean fighting,
+                  String pace) {
     }
 
-    /** @param population tous ceux que le serveur connaît, en jeu ou non */
+    /** @param bots combien de bots dans ces dix niveaux, à partir de {@code from} */
+    record Levels(int from, long bots) {
+    }
+
+    /** @param population tous ceux que le serveur connaît, en jeu ou non : {@code levels} aussi */
     record Status(int online, int target, int realPlayers, int population, long kamas, int purchasesToday,
                   List<Share> zones, List<Share> activities,
-                  List<BotRow> bots) {
+                  List<Levels> levels, List<BotRow> bots) {
     }
 
     record Overview(Settings settings, Options options, Status status) {
@@ -114,14 +121,15 @@ class AdminBotsApiController {
                         Arrays.stream(BotTopic.values()).map(topic -> new Choice(topic.name(), topic.label())).toList(),
                         Arrays.stream(BotStallMode.values()).map(mode -> new Choice(mode.name(), mode.label())).toList(),
                         BotPopulation.MAX_BOTS, BotPopulation.MAX_PERCENT, BotWatch.MIN_JOURNAL, BotWatch.MAX_JOURNAL,
-                        BotWatch.MAX_DAILY_REPORTS, watch.canReport()),
+                        BotWatch.MAX_DAILY_REPORTS, watch.canReport(), BotGrowth.MIN_PERCENT,
+                        BotGrowth.MAX_PERCENT),
                 toBody(bots.status()))));
     }
 
     @PostMapping
     ResponseEntity<Object> change(@RequestBody Settings settings, HttpServletRequest request) {
         return guard.guarded(request, gameMaster -> isComplete(settings)
-                ? answer(bots.change(toSettings(settings).watched(toWatch(settings, bots.settings().watch()))))
+                ? answer(bots.change(toSettings(settings, bots.settings())))
                 : ApiErrors.error(HttpStatus.BAD_REQUEST, "invalid_request"));
     }
 
@@ -182,13 +190,13 @@ class AdminBotsApiController {
         return values != null && values.stream().noneMatch(Objects::isNull);
     }
 
-    private static BotSettings toSettings(Settings body) {
+    private static BotSettings toSettings(Settings body, BotSettings current) {
         return new BotSettings(body.enabled(),
                 new BotPopulation(body.mode(), body.count(), body.percent(), body.cap(), body.hours()),
                 body.zones(), body.activities(), body.minLevel(), body.maxLevel(),
                 body.breeds().stream().flatMap(id -> Breed.fromId(id).stream()).collect(Collectors.toSet()),
                 body.countedOnline(),
-                toHabits(body));
+                toHabits(body), toWatch(body, current.watch()), toGrowth(body, current.growth()));
     }
 
     /** @param usual ce qui reste en vigueur quand un site plus ancien n'en dit rien */
@@ -197,6 +205,11 @@ class AdminBotsApiController {
                 Objects.requireNonNullElse(body.journalSize(), usual.journalSize()),
                 Objects.requireNonNullElse(body.reporting(), usual.reporting()),
                 Objects.requireNonNullElse(body.dailyReports(), usual.dailyReports()));
+    }
+
+    private static BotGrowth toGrowth(Settings body, BotGrowth usual) {
+        return new BotGrowth(Objects.requireNonNullElse(body.fromStart(), usual.fromStart()),
+                Objects.requireNonNullElse(body.experiencePercent(), usual.experiencePercent()));
     }
 
     private static BotHabits toHabits(Settings body) {
@@ -220,7 +233,8 @@ class AdminBotsApiController {
                 settings.countedOnline(), habits.helpPercent(), habits.selling(), habits.buying(), habits.dailyPurchases(),
                 habits.talk().messagesPerHour(), habits.talk().phrases(), habits.stalls(),
                 settings.watch().enabled(), settings.watch().journalSize(), settings.watch().reporting(),
-                settings.watch().dailyReports());
+                settings.watch().dailyReports(), settings.growth().fromStart(),
+                settings.growth().experiencePercent());
     }
 
     private static Status toBody(BotStatus status) {
@@ -230,6 +244,7 @@ class AdminBotsApiController {
                         .map(zone -> new Share(zone.getKey().name(), zone.getKey().label(), zone.getValue())).toList(),
                 status.byActivity().entrySet().stream().map(activity -> new Share(activity.getKey().name(),
                         activity.getKey().label(), activity.getValue())).toList(),
+                status.levels().entrySet().stream().map(level -> new Levels(level.getKey(), level.getValue())).toList(),
                 status.bots().stream().map(AdminBotsApiController::toRow)
                         .sorted(Comparator.comparing(BotRow::name)).toList());
     }
@@ -237,6 +252,7 @@ class AdminBotsApiController {
     private static BotRow toRow(BotStatus.OnlineBot bot) {
         return new BotRow(bot.character().name().value(), bot.character().breed().id(),
                 bot.character().level().value(), bot.zone().label(), bot.activity().label(),
-                bot.coordinates().x(), bot.coordinates().y(), bot.fighting());
+                bot.coordinates().x(), bot.coordinates().y(), bot.fighting(),
+                BotPace.of(bot.character().id()).label());
     }
 }

@@ -435,8 +435,8 @@ public final class Inventory {
             return new CosmeticResult.Refused(CosmeticResult.Reason.ALREADY_APPLIED);
         }
         List<InventoryChange> changes = new ArrayList<>(remove(cosmeticId, 1).orElseThrow());
-        List<ItemEffect> dressed = new ArrayList<>(
-                host.get().effectsWithAppearance(OptionalInt.of(cosmetic.template().id())));
+        List<ItemEffect> dressed = new ArrayList<>(AccountBond.lend(cosmetic,
+                host.get().effectsWithAppearance(OptionalInt.of(cosmetic.template().id()))));
         cosmetic.cosmeticResistance().ifPresent(dressed::add);
         changes.add(new InventoryChange.EffectsChanged(host.get().id(), dressed));
         return new CosmeticResult.Applied(host.get(), changes, previous);
@@ -467,9 +467,10 @@ public final class Inventory {
                 Objects.requireNonNull(returned, "returned");
             }
 
-            /** Les effets de l'objet d'apparat rendu : son usure, s'il en a une. */
+            /** Les effets de l'objet d'apparat rendu : son usure, s'il en a une, et son lien au compte. */
             public List<ItemEffect> returnedEffects() {
-                return host.cosmeticResistance().stream().toList();
+                return Stream.concat(host.cosmeticResistance().stream(), AccountBond.lentTo(host.effects()).stream())
+                        .toList();
             }
         }
 

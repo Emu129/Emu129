@@ -66,7 +66,7 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
      * apparence), ou sans objet d'apparat.
      */
     public List<ItemEffect> effectsWithAppearance(OptionalInt templateId) {
-        List<ItemEffect> result = new ArrayList<>(effects.stream()
+        List<ItemEffect> result = new ArrayList<>(AccountBond.withoutLoan(effects).stream()
                 .filter(effect -> !ASSOCIATION_EFFECTS.contains(effect.effectId())).toList());
         templateId.ifPresent(id -> {
             result.add(ItemEffect.fixed(APPEARANCE_EFFECT, id));
@@ -109,12 +109,27 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
 
     /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction, ni chargé d'âmes, ni lié. */
     public boolean canLeaveBag() {
-        return !isEquipped() && !isFavorite() && !isCurse() && !isBound() && !SoulVessel.isVessel(this);
+        return canJoinAccountBank() && !isAccountBound();
     }
 
-    /** Lié au personnage : il peut l'utiliser ou le détruire, pas le donner. */
+    /** Comme {@link #canLeaveBag()}, ou lié au compte : la banque est au même compte. */
+    public boolean canJoinAccountBank() {
+        return !isEquipped() && !isFavorite() && !isCurse() && !hasEffect(ItemEffect.BOUND)
+                && !SoulVessel.isVessel(this);
+    }
+
+    /** Lié au personnage ou à son compte : il peut l'utiliser ou le détruire, pas le donner. */
     public boolean isBound() {
-        return effects().stream().anyMatch(effect -> effect.effectId() == ItemEffect.BOUND);
+        return hasEffect(ItemEffect.BOUND) || isAccountBound();
+    }
+
+    /** Lié au compte, ou objet qui a pris l'apparence d'un objet lié au compte. */
+    public boolean isAccountBound() {
+        return AccountBond.isIn(effects);
+    }
+
+    private boolean hasEffect(int effectId) {
+        return effects.stream().anyMatch(effect -> effect.effectId() == effectId);
     }
 
     /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */

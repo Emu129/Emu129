@@ -55,7 +55,7 @@ public sealed interface ExchangeResponse extends ServerMessage {
         }
     }
 
-    /** EL modèle;fourchettes|… : ce que vend le PNJ. Contre des jetons, EL modèle;fourchettes;jeton;prix|… */
+    /** EL modèle;fourchettes|… : ce que vend le PNJ. Contre des jetons, ;jeton;prix en plus (0 : des ogrines). */
     record ShopItems(List<ShopItem> items) implements ExchangeResponse {
 
         public ShopItems {
@@ -88,6 +88,14 @@ public sealed interface ExchangeResponse extends ServerMessage {
                 effects = List.copyOf(effects);
                 Objects.requireNonNull(token, "token");
             }
+        }
+    }
+
+    /** EO montant : les ogrines du compte, avant l'étal d'un vendeur qui en demande et après chaque achat (ajout d'Emu129). */
+    record OgrineBalance(long ogrines) implements ExchangeResponse {
+        @Override
+        public String encode() {
+            return "EO" + ogrines;
         }
     }
 

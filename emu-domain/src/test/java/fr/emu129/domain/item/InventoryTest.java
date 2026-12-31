@@ -90,6 +90,50 @@ class InventoryTest {
         assertThat(after.equipmentStats()).as("keeps its bonuses").isEqualTo(inventory.equipmentStats());
     }
 
+    /** EMU129-364 : sinon un objet d'apparat lié changerait de main sur l'objet qui en a pris l'apparence. */
+    @Test
+    void anItemTakesTheAccountLinkOfItsCosmeticAndLosesItWithIt() {
+        ItemEffect link = ItemEffect.fixed(ItemEffect.ACCOUNT_BOUND, 0);
+        Item bought = item(2, CROW_HAT, 1, null, List.of(link));
+        assertThat(bought.canLeaveBag()).isFalse();
+        assertThat(bought.isBound()).isTrue();
+        assertThat(bought.canJoinAccountBank()).isTrue();
+        assertThat(item(3, HAT, 1, null, List.of(ItemEffect.fixed(ItemEffect.BOUND, 0))).canJoinAccountBank())
+                .as("bound to one character").isFalse();
+        Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, VITALITY), bought));
+
+        Inventory.CosmeticResult.Applied applied =
+                (Inventory.CosmeticResult.Applied) inventory.applyCosmetic(new ItemId(2));
+        List<ItemEffect> dressed = ((InventoryChange.EffectsChanged) applied.changes().getLast()).effects();
+        Item host = item(1, HAT, 1, null, dressed);
+        assertThat(host.canLeaveBag()).isFalse();
+
+        Inventory.CosmeticResult.Applied removed =
+                new Inventory(List.of(host)).removeCosmetic(new ItemId(1)).orElseThrow();
+        assertThat(removed.returnedEffects()).containsExactly(link);
+        assertThat(removed.changes()).containsExactly(new InventoryChange.EffectsChanged(new ItemId(1), VITALITY));
+    }
+
+    @Test
+    void anItemBoughtForOgrinesStaysLinkedWhenItsCosmeticLeaves() {
+        ItemEffect link = ItemEffect.fixed(ItemEffect.ACCOUNT_BOUND, 0);
+        for (List<ItemEffect> cosmetic : List.of(List.of(link), List.<ItemEffect>of())) {
+            Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, List.of(link)),
+                    item(2, CROW_HAT, 1, null, cosmetic)));
+            Inventory.CosmeticResult.Applied applied =
+                    (Inventory.CosmeticResult.Applied) inventory.applyCosmetic(new ItemId(2));
+            Item host = item(1, HAT, 1, null, ((InventoryChange.EffectsChanged) applied.changes().getLast()).effects());
+
+            Inventory.CosmeticResult.Applied removed =
+                    new Inventory(List.of(host)).removeCosmetic(new ItemId(1)).orElseThrow();
+
+            assertThat(host.isAccountBound()).isTrue();
+            assertThat(removed.returnedEffects()).isEqualTo(cosmetic);
+            assertThat(removed.changes())
+                    .containsExactly(new InventoryChange.EffectsChanged(new ItemId(1), List.of(link)));
+        }
+    }
+
     @Test
     void replacingACosmeticReturnsThePreviousOne() {
         List<ItemEffect> withHorns = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924),

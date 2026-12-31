@@ -67,6 +67,10 @@ public sealed interface ExchangeNotification extends GameNotification {
     record BankKamasChanged(long kamas) implements ExchangeNotification {
     }
 
+    /** Les ogrines de son compte, qu'un vendeur lui demande. */
+    record OgrinesChanged(long balance) implements ExchangeNotification {
+    }
+
     /** Ce qu'il reste à l'étal que le joueur consulte. */
     record MerchantShopChanged(Shop shop) implements ExchangeNotification {
         public MerchantShopChanged {

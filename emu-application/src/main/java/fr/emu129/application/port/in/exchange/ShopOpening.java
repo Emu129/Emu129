@@ -19,13 +19,24 @@ public sealed interface ShopOpening {
     /**
      * Un objet de l'étal et son prix.
      *
-     * @param token objet qui sert de monnaie ; vide pour des kamas
+     * @param token objet qui sert de monnaie, {@link #OGRINES}, ou vide pour des kamas
      */
     record Offer(ItemTemplate item, int price, OptionalInt token) {
+
+        /** À la place d'un jeton : les ogrines du compte. Aucun objet n'a ce numéro. */
+        public static final int OGRINES = 0;
 
         public Offer {
             Objects.requireNonNull(item, "item");
             Objects.requireNonNull(token, "token");
+        }
+
+        public static Offer inOgrines(ItemTemplate item, int price) {
+            return new Offer(item, price, OptionalInt.of(OGRINES));
+        }
+
+        public boolean isInOgrines() {
+            return token.isPresent() && token.getAsInt() == OGRINES;
         }
 
         /** Au prix du jeu, en kamas. */

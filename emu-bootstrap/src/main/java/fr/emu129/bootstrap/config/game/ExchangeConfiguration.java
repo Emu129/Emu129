@@ -25,6 +25,7 @@ import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.exchange.OgrineSales;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.inventory.Consumables;
 import fr.emu129.application.service.inventory.PartyRallies;
@@ -51,11 +52,12 @@ class ExchangeConfiguration {
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
                                     BankRepository banks, Workshops workshops, UnitOfWork unitOfWork,
                                     FightScheduler scheduler, Clock clock, Wearers wearers, Allegiances allegiances,
-                                    Spellbooks spellbooks) {
+                                    Spellbooks spellbooks, OgrineSales ogrineSales) {
         ExchangeService created = new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
                 randoms.forUser(ExchangeService.class), Optional.of(workshops), unitOfWork, scheduler);
         created.keepTimeWith(clock);
         created.checkConditionsWith(new DialogConditions(inventories, wearers, allegiances, spellbooks)::areMetBy);
+        created.sellForOgrinesWith(ogrineSales);
         return created;
     }
 

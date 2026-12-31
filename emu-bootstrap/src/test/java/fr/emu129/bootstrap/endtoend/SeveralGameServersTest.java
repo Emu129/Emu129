@@ -15,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -40,6 +41,7 @@ import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.rules.ServerRules;
@@ -52,6 +54,8 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.account.ogrine.OgrineMovement;
+import fr.emu129.domain.account.ogrine.OgrineReason;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.npc.AnswerAction;
@@ -413,6 +417,37 @@ class SeveralGameServersTest {
             int statue = heroic.getBean(ClassPlaces.class).start(Breed.IOP).mapId();
             assertThat(readUntilPrefix(back, "GDM|")).startsWith("GDM|" + statue + '|');
         }
+    }
+
+    /** EMU129-364 : les objets d'apparat se paient avec les ogrines du compte, les mêmes sur les deux serveurs. */
+    @Test
+    void cosmeticItemsArePaidWithTheOgrinesOfTheAccount() throws Exception {
+        AccountId account = account("coquette");
+        classic.getBean(OgrineLedger.class).record(account,
+                new OgrineMovement(Instant.now(), 300, OgrineReason.WHEEL, ""));
+        for (ConfigurableApplicationContext server : List.of(classic, heroic)) {
+            boolean canPay = server == classic;
+            try (TestPlayer player = play(server, account, "Coquette")) {
+                player.client().send("BM*|!shop|");
+                readUntilPrefix(player.client(), "GDM|");
+                player.client().send("GI");
+                String seller = QuestPlaythroughTest.actorOf(2012, player.readThrough("GDK"));
+                player.client().send("ER0|" + seller);
+                assertThat(readUntilPrefix(player.client(), "EO")).isEqualTo(canPay ? "EO300" : "EO100");
+                String offer = readUntilPrefix(player.client(), "EL").substring(2).split("\\|")[0];
+                assertThat(offer).endsWith(";0;200");
+                int item = Integer.parseInt(offer.split(";")[0]);
+                player.client().send("EB" + item + "|1");
+                assertThat(readUntilPrefix(player.client(), "EB")).isEqualTo(canPay ? "EBK" : "EBE");
+                assertThat(carriedOn(server, player, item)).isEqualTo(canPay ? 1 : 0);
+                if (canPay) {
+                    long bought = itemOn(server, player, item);
+                    player.client().send("ES" + bought + "|1");
+                    assertThat(readUntilPrefix(player.client(), "ES")).as("a merchant refuses it").isEqualTo("ESE");
+                }
+            }
+        }
+        assertThat(heroic.getBean(OgrineLedger.class).balance(account)).isEqualTo(100);
     }
 
     /** EMU129-348 : chaque classe commence à sa statue. */

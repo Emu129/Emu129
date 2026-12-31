@@ -44,6 +44,8 @@ final class ExchangeNotificationTranslator {
                     sink.send(new ExchangeResponse.StorageItemChanged(InGameMapper.toItem(changed.item())));
             case ExchangeNotification.BankItemRemoved removed ->
                     sink.send(new ExchangeResponse.StorageItemRemoved(removed.itemId().value()));
+            case ExchangeNotification.OgrinesChanged changed ->
+                    sink.send(new ExchangeResponse.OgrineBalance(changed.balance()));
             case ExchangeNotification.BankKamasChanged changed ->
                     sink.send(new ExchangeResponse.StorageKamas(changed.kamas()));
         }

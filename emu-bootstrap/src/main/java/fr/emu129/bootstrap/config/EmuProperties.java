@@ -393,6 +393,8 @@ public record EmuProperties(
      * @param mostSlots emplacements qu'un compte peut acheter sur ce serveur
      * @param guildName un nouveau nom de guilde
      * @param breed     une autre classe
+     * @param restore   le retour d'un personnage supprimé
+     * @param restorableDays temps pendant lequel un personnage supprimé peut revenir
      */
     public record ServicePrices(@Min(0) @DefaultValue("500") long name, @Min(0) @DefaultValue("500") long gender,
                                 @Min(0) @DefaultValue("300") long colors,
@@ -400,7 +402,9 @@ public record EmuProperties(
                                 @Min(0) @DefaultValue("1000") long slot,
                                 @Min(0) @Max(15) @DefaultValue("5") int mostSlots,
                                 @Min(0) @DefaultValue("1000") long guildName,
-                                @Min(0) @DefaultValue("2000") long breed) {
+                                @Min(0) @DefaultValue("2000") long breed,
+                                @Min(0) @DefaultValue("500") long restore,
+                                @Min(1) @Max(365) @DefaultValue("30") int restorableDays) {
 
         public Map<CharacterService, Long> byService() {
             return Map.of(CharacterService.NAME, name, CharacterService.GENDER, gender,

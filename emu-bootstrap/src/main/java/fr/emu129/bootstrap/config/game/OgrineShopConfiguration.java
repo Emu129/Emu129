@@ -13,8 +13,11 @@ import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.UnitOfWork;
 import fr.emu129.application.service.account.ogrine.OgrineTill;
+import fr.emu129.application.service.character.CharacterCounts;
+import fr.emu129.application.service.character.DeletedCharacters;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.rules.ServerRules;
+import fr.emu129.application.service.shop.CharacterRestoration;
 import fr.emu129.application.service.shop.CharacterServices;
 import fr.emu129.application.service.shop.CharacterSlots;
 import fr.emu129.application.service.shop.CosmeticSales;
@@ -54,6 +57,14 @@ class OgrineShopConfiguration {
     GuildRenaming guildRenaming(CharacterRepository characters, AdministerGuildsUseCase guilds, OgrineTill till,
                                 EmuProperties properties) {
         return new GuildRenaming(characters, guilds, till, properties.ogrines().services().guildName());
+    }
+
+    @Bean
+    CharacterRestoration characterRestoration(CharacterRepository characters, DeletedCharacters deleted,
+                                              CharacterSlots slots, CharacterCounts counts, OgrineTill till,
+                                              EmuProperties properties) {
+        return new CharacterRestoration(characters, deleted, slots, counts, till,
+                properties.ogrines().services().restore());
     }
 
     @Bean

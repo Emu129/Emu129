@@ -24,6 +24,7 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.OgrineLedger;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.service.character.DeletedCharacters;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.SecretChallenge;
@@ -63,6 +64,9 @@ class AccountApiTest {
 
     @Autowired
     private AdministerGuildsUseCase administration;
+
+    @Autowired
+    private DeletedCharacters deletedCharacters;
 
     @Autowired
     private AccountRepository accounts;
@@ -335,6 +339,29 @@ class AccountApiTest {
         assertThat(send(player, "POST", guilds, "{\"leader\":\"Meneuse\",\"newName\":\"Les Tofus\"}").body())
                 .startsWith("{\"balance\":");
         assertThat(send(player, "GET", guilds, null).body()).contains("Les Tofus");
+    }
+
+    @Test
+    void aPlayerBringsADeletedCharacterBack() throws Exception {
+        AccountId owner = accounts.findByUsername(new Username("admin")).orElseThrow().id();
+        CharacterId id = new CharacterId(character("Revenante"));
+        String path = "/api/account/characters/deleted";
+        HttpClient player = browser();
+        assertThat(send(player, "GET", path, null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", path, "{\"id\":1}").statusCode()).isEqualTo(401);
+        send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        ogrines.record(owner, new OgrineMovement(Instant.now(), 500, OgrineReason.WHEEL, ""));
+        deletedCharacters.delete(id);
+
+        assertThat(send(player, "GET", path, null).body()).startsWith("{\"price\":500,\"characters\":[{\"id\":"
+                + id.value() + ",\"name\":\"Revenante\",\"breed\":8,\"level\":1,\"until\":\"20")
+                .contains("\"nameTaken\":false");
+        assertThat(send(player, "POST", path, "{\"id\":0}").statusCode()).isEqualTo(404);
+        assertThat(send(player, "POST", path, "{\"id\":" + id.value() + ",\"newName\":\"\"}").body())
+                .startsWith("{\"balance\":");
+        assertThat(characters.findById(id)).isPresent();
+        assertThat(send(player, "GET", path, null).body()).isEqualTo("{\"price\":500,\"characters\":[]}");
+        characters.remove(id);
     }
 
     @Test

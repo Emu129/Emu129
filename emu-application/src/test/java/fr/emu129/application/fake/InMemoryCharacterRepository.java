@@ -69,6 +69,11 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
         return character;
     }
 
+    /** Remet un personnage retiré, tel quel. */
+    public void putBack(PlayerCharacter character) {
+        characters.add(character);
+    }
+
     public PlayerCharacter addBot(CharacterDraft draft) {
         PlayerCharacter bot = draft.withId(new CharacterId(CharacterId.FIRST_BOT + nextId++));
         characters.add(bot);

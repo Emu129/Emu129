@@ -28,7 +28,7 @@ class PostgreSqlSaveUpdateTest {
     private static final int LITHINIEL = 643;
 
     /** Ce que la boutique garde sur chaque serveur. */
-    private static final List<String> SHOP_TABLES = List.of("character_slots");
+    private static final List<String> SHOP_TABLES = List.of("character_slots", "character_transfers");
 
     private static final List<String> ACCOUNTS = List.of(
             "INSERT INTO accounts (username, password_hash, nickname, game_master_level, banned) VALUES "

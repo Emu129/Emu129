@@ -19,6 +19,16 @@ public record ShopReceipt(Outcome outcome, long balance) {
         CHARACTER_NOT_FOUND,
         /** Le compte a déjà tous les personnages que ses emplacements permettent. */
         ACCOUNT_FULL,
+        /** Le personnage est en jeu. */
+        CHARACTER_IN_GAME,
+        /** Le personnage porte un objet lié au compte, qui ne peut pas le suivre. */
+        BOUND_ITEMS,
+        /** Aucun autre compte ne porte ce pseudo. */
+        RECEIVER_NOT_FOUND,
+        /** La proposition n'existe plus, ou ne concerne pas ce compte. */
+        TRANSFER_NOT_FOUND,
+        /** Le compte qui donne le personnage n'a plus assez d'ogrines. */
+        SENDER_CANNOT_PAY,
         NOT_GUILD_LEADER,
         INVALID_NAME,
         NAME_TAKEN

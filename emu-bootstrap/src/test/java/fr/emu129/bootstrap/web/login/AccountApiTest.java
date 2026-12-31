@@ -365,6 +365,36 @@ class AccountApiTest {
     }
 
     @Test
+    void aPlayerGivesACharacterToAnotherAccount() throws Exception {
+        String path = "/api/account/characters/transfers";
+        long id = character("Voyageuse");
+        HttpClient giver = browser();
+        assertThat(send(giver, "GET", path, null).statusCode()).isEqualTo(401);
+        assertThat(send(giver, "POST", path, "{}").statusCode()).isEqualTo(401);
+        assertThat(send(giver, "POST", path + "/1/accept", null).statusCode()).isEqualTo(401);
+        send(giver, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        send(giver, "POST", "/api/admin/accounts",
+                "{\"username\":\"heritier\",\"password\":\"motdepasse\",\"nickname\":\"Heritier\",\"gameMasterLevel\":0}");
+        HttpClient receiver = browser();
+        send(receiver, "POST", "/api/session", "{\"username\":\"heritier\",\"password\":\"motdepasse\"}");
+        ogrines.record(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
+                new OgrineMovement(Instant.now(), 1500, OgrineReason.WHEEL, ""));
+        String order = "{\"character\":\"Voyageuse\",\"receiver\":\"Heritier\"}";
+        String row = "{\"id\":" + id + ",\"name\":\"Voyageuse\",\"breed\":8,\"level\":1,\"other\":";
+
+        assertThat(send(giver, "POST", path, order.replace("Heritier", "Nul")).statusCode()).isEqualTo(404);
+        assertThat(send(giver, "POST", path, order).body()).startsWith("{\"balance\":");
+        assertThat(send(giver, "GET", path, null).body()).contains("\"sent\":[" + row + "\"Heritier\"}]");
+        assertThat(send(giver, "POST", path + "/" + id + "/give-up", null).statusCode()).isEqualTo(200);
+        assertThat(send(receiver, "POST", path + "/" + id + "/accept", null).statusCode()).isEqualTo(404);
+        send(giver, "POST", path, order);
+        assertThat(send(receiver, "GET", path, null).body()).startsWith("{\"price\":1500,\"characters\":[],\"sent\":[]")
+                .contains("\"received\":[" + row);
+        assertThat(send(receiver, "POST", path + "/" + id + "/accept", null).statusCode()).isEqualTo(200);
+        assertThat(send(receiver, "GET", path, null).body()).contains("\"characters\":[\"Voyageuse\"]");
+    }
+
+    @Test
     void theWheelTurnsOnceADay() throws Exception {
         HttpClient player = browser();
         assertThat(send(player, "GET", "/api/wheel", null).body())

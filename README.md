@@ -752,6 +752,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `emu.ogrines.services.restorable-days`), invisible pour tout le reste ; son nom est libre aussitôt. Il quitte sa guilde, son
   mariage, ses traques, sa prison et son étal, et garde objets, montures, métiers et quêtes. `GET` et
   `POST /api/account/characters/deleted` le rendent contre `emu.ogrines.services.restore`, s'il reste un emplacement.
+- Transfert de compte (EMU129-430), `/api/account/characters/transfers` : `POST` propose un personnage au compte d'un pseudo,
+  `POST …/{id}/accept` et `POST …/{id}/give-up` y répondent, `GET` montre les propositions. Celui qui donne paie à l'accord
+  (`emu.ogrines.services.transfer`). Refusé tant que le personnage est en jeu ou porte un objet lié au compte, ou si l'autre
+  compte n'a plus d'emplacement.
 - Nom de guilde (EMU129-427) : `GET` et `POST /api/account/characters/guilds`, pour les guildes que mène un personnage du
   compte. Les membres en jeu voient le nouveau nom aussitôt. Prix : `emu.ogrines.services.guild-name`.
 - Services sur un personnage (EMU129-350) : `GET /api/account/characters/services` donne les prix et les personnages du compte sur

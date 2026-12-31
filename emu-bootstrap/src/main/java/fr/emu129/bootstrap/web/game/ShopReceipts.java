@@ -18,7 +18,8 @@ final class ShopReceipts {
     static ResponseEntity<Object> answer(ShopReceipt receipt) {
         return switch (receipt.outcome()) {
             case DONE -> ResponseEntity.ok(Map.of("balance", receipt.balance()));
-            case NOT_FOR_SALE, CHARACTER_NOT_FOUND -> refusal(HttpStatus.NOT_FOUND, receipt);
+            case NOT_FOR_SALE, CHARACTER_NOT_FOUND, RECEIVER_NOT_FOUND, TRANSFER_NOT_FOUND ->
+                    refusal(HttpStatus.NOT_FOUND, receipt);
             case INVALID_NAME -> refusal(HttpStatus.BAD_REQUEST, receipt);
             default -> refusal(HttpStatus.CONFLICT, receipt);
         };

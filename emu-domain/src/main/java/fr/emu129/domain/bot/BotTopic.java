@@ -24,7 +24,7 @@ public enum BotTopic {
             "Salut ! Je file, bon jeu", "Pas maintenant, bon jeu à toi")),
     /** À voix haute, quand ils rejoignent un joueur qui les a appelés. */
     ESCORT("En rejoignant un joueur qui les appelle", List.of("Me voilà !", "J'arrive !", "C'est parti !", "On y va ?",
-            "Je te suis", "Niveau {level}, prêt à taper", "Ok je viens"));
+            "Je te suis", "Niveau {level}, prêt à taper", "Je m'occupe du rôle {role}", "Ok je viens"));
 
     private final String label;
     private final List<String> usualPhrases;

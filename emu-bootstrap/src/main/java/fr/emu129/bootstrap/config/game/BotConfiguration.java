@@ -24,6 +24,7 @@ import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.BugTracker;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
@@ -42,7 +43,7 @@ import fr.emu129.application.service.bot.BotEngine;
 import fr.emu129.application.service.bot.BotFactory;
 import fr.emu129.application.service.bot.BotInspector;
 import fr.emu129.application.service.bot.BotLabour;
-import fr.emu129.application.service.bot.BotRefusals;
+import fr.emu129.application.service.bot.BotRelations;
 import fr.emu129.application.service.bot.BotReporter;
 import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
@@ -123,10 +124,10 @@ class BotConfiguration {
         return new BotFactory(roster, characters, breeds, experience, templates, randoms.forUser(BotFactory.class));
     }
 
-    /** Ils refusent tout, comme le ferait un joueur : par le même chemin, avec les mêmes messages. */
+    /** Ils répondent comme un joueur : par le même chemin, avec les mêmes messages. */
     @Bean
-    BotRefusals botRefusals(ExchangeUseCase exchanges, PartyUseCase parties, GuildUseCase guilds, FightUseCase fights) {
-        return new BotRefusals() {
+    BotRelations botRelations(ExchangeUseCase exchanges, PartyUseCase parties, GuildUseCase guilds, FightUseCase fights) {
+        return new BotRelations() {
             @Override
             public void refuseInvitations(CharacterId bot) {
                 exchanges.leave(bot);
@@ -137,6 +138,21 @@ class BotConfiguration {
             @Override
             public void refuseChallenge(CharacterId bot, CharacterId challenger) {
                 fights.answerChallenge(bot, challenger, false);
+            }
+
+            @Override
+            public void joinParty(CharacterId bot) {
+                parties.accept(bot);
+            }
+
+            @Override
+            public void leaveParty(CharacterId bot) {
+                parties.leave(bot);
+            }
+
+            @Override
+            public boolean areTogether(CharacterId bot, CharacterId player) {
+                return parties.partyOf(bot).contains(player);
             }
         };
     }
@@ -171,8 +187,9 @@ class BotConfiguration {
 
     @Bean
     BotWorld botWorld(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
-                      ZaapRepository zaaps, MapPopulations populations, CharacterRepository characters) {
-        return new BotWorld(presence, maps, teleporters, zaaps, populations, characters);
+                      ZaapRepository zaaps, DungeonRepository dungeons, MapPopulations populations,
+                      CharacterRepository characters) {
+        return new BotWorld(presence, maps, teleporters, zaaps, dungeons, populations, characters);
     }
 
     @Bean
@@ -189,10 +206,10 @@ class BotConfiguration {
 
     @Bean
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
-                        BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
+                        BotRelations relations, BotCombats combats, BotLabour labour, BotBusiness business,
                         BotStalls stalls, BotChatter chatter, BotWatchman watchman, BotLog log,
                         EventSubscriptions events, Clock clock, RandomSource randoms) {
-        BotEngine engine = new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, stalls, chatter,
+        BotEngine engine = new BotEngine(settings, world, roster, factory, relations, combats, labour, business, stalls, chatter,
                 watchman, log, clock.withZone(ZONE), randoms.forUser(BotEngine.class));
         events.subscribe(ChatMessageSending.class, AFTER_PLUGINS, message -> {
             if (!message.isVetoed() && message.channel() != ChatChannel.PRIVATE) {

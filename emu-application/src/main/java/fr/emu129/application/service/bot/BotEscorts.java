@@ -2,6 +2,7 @@ package fr.emu129.application.service.bot;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -11,22 +12,27 @@ import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.bot.BotTerritories.Exit;
 import fr.emu129.domain.bot.BotAction;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotOrder;
+import fr.emu129.domain.bot.BotRole;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les bots qu'un joueur appelle dans le tchat : ils arrivent par un bord de sa carte, le suivent en plein air, se battent à
- * ses côtés, puis se déconnectent quand il les renvoie, s'en va, ou au bout d'un moment.
+ * ses côtés, puis se déconnectent quand il les renvoie, s'en va, ou au bout d'un moment. Ceux qu'il prend dans son groupe
+ * le suivent jusque dans les donjons.
  */
 final class BotEscorts {
 
     private static final Duration DURATION = Duration.ofMinutes(30);
+    /** De quoi tenter un autre donjon, une fois sortis de celui-ci. */
+    private static final Duration AFTER_DUNGEON = Duration.ofMinutes(5);
     /** Plus forts que lui de tant de niveaux au plus ; à défaut de semblables, de plus faibles viennent. */
     private static final int LEVEL_GAP = 20;
     /** Tant que les bots sont éteints, personne ne lit les appels : ils ne doivent pas s'entasser. */
@@ -36,16 +42,20 @@ final class BotEscorts {
     private static final double CLOSE = 5;
 
     private final PresenceRegistry presence;
+    private final DungeonRepository dungeons;
     private final BotCombats combats;
+    private final BotRelations relations;
     private final BotMoves moves;
     private final BotTerritories territories;
     private final RandomGenerator random;
     /** Le tchat les écrit, le fil des bots les lit. */
     private final Queue<Call> calls = new LinkedBlockingQueue<>(MAX_CALLS);
 
-    BotEscorts(PresenceRegistry presence, BotCombats combats, BotMoves moves, BotTerritories territories,
+    BotEscorts(BotWorld world, BotCombats combats, BotRelations relations, BotMoves moves, BotTerritories territories,
                RandomGenerator random) {
-        this.presence = Objects.requireNonNull(presence, "presence");
+        this.presence = world.presence();
+        this.dungeons = world.dungeons();
+        this.relations = Objects.requireNonNull(relations, "relations");
         this.combats = Objects.requireNonNull(combats, "combats");
         this.moves = Objects.requireNonNull(moves, "moves");
         this.territories = Objects.requireNonNull(territories, "territories");
@@ -79,13 +89,49 @@ final class BotEscorts {
         }
         already.forEach(bot -> promise(bot, id, now));
         int level = player.character().level().value();
-        bots.stream().filter(bot -> isAvailable(bot, player, now))
-                .sorted(Comparator.comparingInt(bot -> Math.abs(levelOf(bot) - level)))
-                .limit(Math.max(0, Math.min(most, order.count().orElse(most)) - already.size()))
-                .forEach(bot -> {
-                    promise(bot, id, now);
-                    bot.waitUntil(now.plus(seconds(2, 7)));
-                });
+        List<Bot> closest = bots.stream().filter(bot -> isAvailable(bot, player, now))
+                .sorted(Comparator.comparingInt(bot -> Math.abs(levelOf(bot) - level))).toList();
+        chosenAmong(closest, order, most - already.size(), already.size()).forEach(bot -> {
+            promise(bot, id, now);
+            bot.waitUntil(now.plus(seconds(2, 7)));
+        });
+    }
+
+    /** Un bot par rôle demandé, s'il y en a, puis n'importe qui jusqu'au nombre voulu. */
+    private List<Bot> chosenAmong(List<Bot> closest, BotOrder order, int room, int already) {
+        List<Bot> chosen = new ArrayList<>();
+        for (BotRole role : order.roles()) {
+            closest.stream().filter(bot -> !chosen.contains(bot) && roleOf(bot) == role).findFirst().ifPresent(chosen::add);
+        }
+        int others = order.roles().isEmpty() ? order.count().orElse(Integer.MAX_VALUE) - already
+                : order.count().orElse(0) - order.roles().size();
+        closest.stream().filter(bot -> !chosen.contains(bot)).limit(Math.max(0, others)).toList().forEach(chosen::add);
+        return chosen.stream().limit(Math.max(0, room)).toList();
+    }
+
+    /**
+     * Un joueur l'invite dans son groupe : il accepte s'il le suit déjà, ou si leurs niveaux sont proches.
+     *
+     * @return il est entré dans le groupe
+     */
+    boolean joins(Bot bot, String inviterName, Collection<Bot> bots, int most, Instant now) {
+        Optional<OnlinePlayer> inviter = presence.findByName(inviterName);
+        if (inviter.isEmpty() || most == 0) {
+            return false;
+        }
+        CharacterId player = inviter.get().character().id();
+        boolean suits = isEscorting(bot, player) || bot.escort().isEmpty() && !bot.isStanding()
+                && escortsOf(player, bots).size() < most
+                && Math.abs(levelOf(bot) - inviter.get().character().level().value()) <= LEVEL_GAP;
+        if (!suits) {
+            return false;
+        }
+        relations.joinParty(bot.id());
+        if (relations.areTogether(bot.id(), player)) {
+            promise(bot, player, now);
+            return true;
+        }
+        return false;
     }
 
     /** Un joueur l'a appelé en privé, lui et personne d'autre. Faux s'il ne peut pas venir. */
@@ -106,7 +152,8 @@ final class BotEscorts {
 
     private void promise(Bot bot, CharacterId player, Instant now) {
         boolean arrived = bot.escort().filter(escort -> escort.player().equals(player) && escort.arrived()).isPresent();
-        bot.accompany(Optional.of(new Bot.Escort(player, now.plus(DURATION), arrived)));
+        bot.accompany(Optional.of(new Bot.Escort(player, now.plus(DURATION), arrived,
+                relations.areTogether(bot.id(), player))));
     }
 
     private static boolean isEscorting(Bot bot, CharacterId player) {
@@ -119,6 +166,10 @@ final class BotEscorts {
 
     private int levelOf(Bot bot) {
         return presence.find(bot.id()).map(found -> found.character().level().value()).orElse(0);
+    }
+
+    private BotRole roleOf(Bot bot) {
+        return presence.find(bot.id()).map(found -> BotRole.of(found.character().breed())).orElse(BotRole.DAMAGE);
     }
 
     private boolean isAvailable(Bot bot, OnlinePlayer player, Instant now) {
@@ -142,7 +193,8 @@ final class BotEscorts {
     Step accompany(Bot bot, OnlinePlayer self, BotHabits habits, Instant now) {
         Bot.Escort escort = bot.escort().orElseThrow();
         Optional<OnlinePlayer> found = presence.find(escort.player());
-        if (found.isEmpty() || !now.isBefore(escort.until()) || habits.followers() == 0) {
+        if (found.isEmpty() || !now.isBefore(escort.until()) || habits.followers() == 0
+                || escort.grouped() && !relations.areTogether(bot.id(), escort.player())) {
             return Step.LEFT;
         }
         if (!bot.isReady(now) && !bot.isResting()) {
@@ -155,8 +207,12 @@ final class BotEscorts {
         bot.resting(false);
         OnlinePlayer player = found.get();
         bot.waitUntil(now.plus(seconds(1, 3)));
+        if (escort.grouped() && dungeons.isInDungeon(player.mapId())) {
+            escort = escort.lasting(now.plus(AFTER_DUNGEON));
+            bot.accompany(Optional.of(escort));
+        }
         if (player.mapId() != self.mapId()) {
-            return territories.isOpenAir(player.mapId()) ? join(bot, self, player, escort, now) : Step.STAYED;
+            return escort.grouped() || territories.isOpenAir(player.mapId()) ? join(bot, self, player, escort, now) : Step.STAYED;
         }
         if (player.fighting()) {
             fightWith(bot, player);
@@ -219,7 +275,9 @@ final class BotEscorts {
     private Optional<MapPosition> placeNear(OnlinePlayer player) {
         return moves.placeToStand(player.mapId(), cell -> isClose(cell, player))
                 .or(() -> moves.placeToStand(player.mapId(), cell -> true))
-                .map(cell -> new MapPosition(player.mapId(), cell));
+                .map(cell -> new MapPosition(player.mapId(), cell))
+                // Une salle si étroite qu'on s'y serre.
+                .or(() -> Optional.of(player.character().position()));
     }
 
     private boolean isClose(int cellId, OnlinePlayer player) {

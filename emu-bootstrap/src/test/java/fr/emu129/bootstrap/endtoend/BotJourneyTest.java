@@ -97,6 +97,32 @@ class BotJourneyTest extends EndToEndTest {
         }
     }
 
+    @Test
+    void aBotInvitedInAPartyFollowsIntoADungeon() throws Exception {
+        try (TestPlayer player = newPlayer("Exploratrice", 8).level(60)) {
+            assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
+                    BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 55, 65,
+                    EnumSet.of(Breed.ENIRIPSA), false, BotHabits.DEFAULT))).isEmpty();
+            for (int attempt = 0; attempt < 60 && bots.status().bots().size() < 3; attempt++) {
+                Thread.sleep(500);
+            }
+            player.client().send("BM*|cherche un soin|");
+            String[] healer = readUntilItComes(player, "cMK|19000").stream().filter(message -> message.startsWith("cMK|19000"))
+                    .findFirst().orElseThrow().split("\\|");
+            player.client().send("PI" + healer[2]);
+            readUntilItComes(player, "PCK");
+
+            player.command("DUNGEON bouftou");
+            List<String> room = new ArrayList<>();
+            for (int attempt = 0; attempt < 20 && room.stream().noneMatch(message -> message.startsWith("GM|+")
+                    && message.contains(";" + healer[1] + ";")); attempt++) {
+                room.addAll(readUntilItComes(player, "GM|+"));
+            }
+            assertThat(room).as("in the first room").anyMatch(message -> message.startsWith("GM|+")
+                    && message.contains(";" + healer[1] + ";"));
+        }
+    }
+
     /**
      * Les bots arrivent peu à peu, pas tous sur cette carte, et prennent leur temps : le joueur demande l'heure en les
      * attendant, pour ne pas rester muet.

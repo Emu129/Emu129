@@ -31,8 +31,12 @@ final class BotConnection implements PlayerConnection {
     /** Ce à quoi un bot réagit. */
     sealed interface Request {
 
-        /** Échange, artisanat, groupe ou guilde. */
+        /** Échange, artisanat ou guilde. */
         record Invitation() implements Request {
+        }
+
+        /** Ce joueur l'invite dans son groupe. */
+        record Party(String inviterName) implements Request {
         }
 
         record Challenge(CharacterId challenger) implements Request {
@@ -74,7 +78,7 @@ final class BotConnection implements PlayerConnection {
     private Optional<Request> requestIn(GameNotification notification) {
         return switch (notification) {
             case ExchangeNotification.TradeRequested ignored -> Optional.of(new Request.Invitation());
-            case PartyNotification.PartyInvited ignored -> Optional.of(new Request.Invitation());
+            case PartyNotification.PartyInvited invited -> Optional.of(new Request.Party(invited.inviterName()));
             case AllegianceNotification.GuildChanged changed when changed.event() instanceof GuildEvent.InvitationReceived
                     -> Optional.of(new Request.Invitation());
             case JobNotification.JointCraftChanged changed when changed.event() instanceof JointCraftEvent.Requested

@@ -103,23 +103,24 @@ final class Reinforcements {
 
     /** Jamais un combat fermé, réservé à un groupe, ni une scène de quête, et jamais trop de bots à la fois. */
     List<FightService.OpenFight> openToBots() {
-        return fights.running().flatMap(running -> openTo(running, fight -> true).stream())
-                .filter(open -> open.room() > 0).toList();
+        return fights.running().flatMap(running -> openTo(running, options -> !options.contains(TeamOption.PARTY_ONLY),
+                fight -> true).stream()).filter(open -> open.room() > 0).toList();
     }
 
-    /** Celui où ce joueur se place, même si d'autres bots y sont déjà nombreux. */
+    /** Celui où ce joueur se place, même réservé à son groupe ou plein de bots : ses compagnons y ont leur place. */
     Optional<FightService.OpenFight> placementOf(CharacterId player) {
-        return fights.running().flatMap(running -> openTo(running,
+        return fights.running().flatMap(running -> openTo(running, options -> true,
                 fight -> fight.fighter(player.value()).isPresent()).stream()).findFirst();
     }
 
-    private Optional<FightService.OpenFight> openTo(RunningFight running, Predicate<Fight> wanted) {
+    private Optional<FightService.OpenFight> openTo(RunningFight running, Predicate<Set<TeamOption>> allowed,
+                                                    Predicate<Fight> wanted) {
         synchronized (running) {
             Fight fight = running.fight();
             Set<TeamOption> options = running.optionsOf(FightTeam.CHALLENGERS);
             boolean open = running.active() && fight.type() == FightType.PVM && fight.group().isPresent()
                     && fight.state() == Fight.State.PLACEMENT && !options.contains(TeamOption.CLOSED)
-                    && !options.contains(TeamOption.PARTY_ONLY) && wanted.test(fight);
+                    && allowed.test(options) && wanted.test(fight);
             boolean helpWanted = options.contains(TeamOption.HELP_WANTED);
             return fight.fighter(running.initiatorId()).filter(leader -> open)
                     .map(leader -> new FightService.OpenFight(fight.id(), running.map().id(), leader.id(), leader.level(),

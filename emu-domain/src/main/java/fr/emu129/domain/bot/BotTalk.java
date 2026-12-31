@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
  *
  * @param messagesPerHour messages par heure au plus, pour tous les bots de ce serveur ; à zéro, ils se taisent,
  *                        même en privé
- * @param phrases         leurs phrases, où {item}, {price}, {level} et {zone} sont remplacés par la vérité
+ * @param phrases         leurs phrases, où {item}, {price}, {level}, {zone} et {role} sont remplacés par la vérité
  */
 public record BotTalk(int messagesPerHour, Map<BotTopic, List<String>> phrases) {
 

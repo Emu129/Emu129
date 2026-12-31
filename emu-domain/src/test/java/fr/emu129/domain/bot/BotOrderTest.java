@@ -2,6 +2,7 @@ package fr.emu129.domain.bot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,18 @@ class BotOrderTest {
         assertThat(BotOrder.saidToAll("venez 2 svp")).contains(new BotOrder(BotOrder.Kind.COME, OptionalInt.of(2)));
         assertThat(BotOrder.saidToAll("venez en -4,-32")).contains(new BotOrder(BotOrder.Kind.COME, OptionalInt.empty()));
         assertThat(BotOrder.saidToAll("venez, niveau 25")).contains(new BotOrder(BotOrder.Kind.COME, OptionalInt.empty()));
+    }
+
+    @Test
+    void heMayAskForRoles() {
+        assertThat(BotOrder.saidToAll("cherche un soigneur et 1 tank")).hasValueSatisfying(order ->
+                assertThat(order.roles()).containsExactly(BotRole.HEALER, BotRole.TANK));
+        assertThat(BotOrder.saidToAll("besoin d'un Féca !")).hasValueSatisfying(order ->
+                assertThat(order.roles()).containsExactly(BotRole.TANK));
+        assertThat(BotOrder.saidToAll("venez 2, dégâts svp")).contains(
+                new BotOrder(BotOrder.Kind.COME, OptionalInt.of(2), List.of(BotRole.DAMAGE)));
+        assertThat(BotOrder.saidToAll("la guilde recrute")).isEmpty();
+        assertThat(BotOrder.saidToAll("cherche panoplie du bouftou")).isEmpty();
     }
 
     @Test

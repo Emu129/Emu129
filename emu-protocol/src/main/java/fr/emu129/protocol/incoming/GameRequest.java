@@ -464,6 +464,10 @@ public sealed interface GameRequest extends ClientMessage {
     record PricedItemOffer(long itemId, int quantity, long price) implements GameRequest {
     }
 
+    /** EO : les ogrines du compte, demandées par l'inventaire qui s'ouvre (ajout d'Emu129). */
+    record OgrineBalance() implements GameRequest {
+    }
+
     /** Eq : ce que coûterait le mode marchand. */
     record MerchantQuote() implements GameRequest {
     }

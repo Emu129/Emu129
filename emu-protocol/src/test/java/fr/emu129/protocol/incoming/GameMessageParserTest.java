@@ -254,6 +254,7 @@ class GameMessageParserTest {
         assertThat(parser.parse("ER4|12|311")).isEqualTo(new GameRequest.ExchangeRequest(4, 12));
         assertThat(parser.parse("ER6|")).isEqualTo(new GameRequest.ExchangeRequest(6, 0));
         assertThat(parser.parse("ER15|")).isEqualTo(new GameRequest.ExchangeRequest(15, 0));
+        assertThat(parser.parse("EO")).isEqualTo(new GameRequest.OgrineBalance());
         assertThat(parser.parse("Eq")).isEqualTo(new GameRequest.MerchantQuote());
         assertThat(parser.parse("EQ")).isEqualTo(new GameRequest.MerchantStart());
         assertThat(parser.parse("ER13|12|101")).isEqualTo(new GameRequest.ExchangeRequest(13, 12, 101));

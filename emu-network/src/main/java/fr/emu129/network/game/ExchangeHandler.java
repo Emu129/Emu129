@@ -82,6 +82,11 @@ final class ExchangeHandler implements RequestHandler {
                     useCases.exchange().leave(player.id());
                 }
             }
+            case GameRequest.OgrineBalance balance -> {
+                if (player.inGame()) {
+                    useCases.exchange().showOgrines(player.id());
+                }
+            }
             case GameRequest.ShopBuy buy -> sink.send(new ExchangeResponse.ShopBought(
                     useCases.merchants().isVisiting(player.id())
                             ? useCases.merchants().buy(player.id(), buy.itemId(), buy.quantity())

@@ -57,6 +57,7 @@ class EventInhabitantsTest {
 
     private static final int GOBBALL = 101;
     private static final int CURSED_GOBBALL = 793;
+    private static final int VALENTINE_GOBBALL = 1232;
     private static final int JACK = 3019;
     private static final int VISITOR = 1232;
     private static final int HAUNTED = 1;
@@ -72,25 +73,29 @@ class EventInhabitantsTest {
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final MapPopulations populations = new MapPopulations(npcs, monsters,
             new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)), clock);
-    private final WorldEvents events = new WorldEvents(Map.of(WorldEvent.HALLOWEEN, new EventSchedule(
-            EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)))), clock,
+    private final WorldEvents events = new WorldEvents(Map.of(
+            WorldEvent.HALLOWEEN, new EventSchedule(EventSchedule.Mode.OFF,
+                    new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3))),
+            WorldEvent.VALENTINE, new EventSchedule(EventSchedule.Mode.OFF,
+                    new EventSeason(MonthDay.of(2, 14), MonthDay.of(2, 21)))), clock,
             scheduler);
     private final InMemoryEvents repository = new InMemoryEvents()
             .replace(WorldEvent.HALLOWEEN, new MonsterReplacement(HAUNTED_AREA, GOBBALL, CURSED_GOBBALL))
+            .replace(WorldEvent.VALENTINE, new MonsterReplacement(HAUNTED_AREA, GOBBALL, VALENTINE_GOBBALL))
             .wander(WorldEvent.HALLOWEEN, JACK, List.of(HAUNTED))
             .welcome(WorldEvent.HALLOWEEN, new NpcSpawn(VISITOR, new MapPosition(HAUNTED, 200), Orientation.DEFAULT));
-    private final EventMonsters residents;
     private final EventWanderers wanderers;
     private final EggHunts hunts;
     private final RecordingConnection witness = new RecordingConnection();
 
     EventInhabitantsTest() {
         maps.saveAll(List.of(map(HAUNTED, HAUNTED_AREA), map(ELSEWHERE, 6)));
-        monsters.saveMonsters(Stream.of(GOBBALL, CURSED_GOBBALL, JACK).map(id -> new MonsterTemplate(id, "M" + id, 1,
+        monsters.saveMonsters(Stream.of(GOBBALL, CURSED_GOBBALL, VALENTINE_GOBBALL, JACK)
+                .map(id -> new MonsterTemplate(id, "M" + id, 1,
                 MonsterTemplate.DEFAULT_COLORS, List.of(5))).toList());
         monsters.saveRules(Stream.of(HAUNTED, ELSEWHERE)
                 .map(map -> new MapMonsterRules(map, List.of(new MonsterGrade(GOBBALL, 5)), 2, 4)).toList());
-        residents = new EventMonsters(events, repository, populations, maps, presence);
+        EventMonsters residents = new EventMonsters(events, repository, populations, maps, presence);
         populations.replaceMonstersWith(residents::monsterOn);
         events.onChange(residents::changed);
         npcs.saveTemplates(List.of(new NpcTemplate(VISITOR, "Félix Nowel", 30, 100, 100, 0, NpcTemplate.DEFAULT_COLOR,
@@ -177,10 +182,28 @@ class EventInhabitantsTest {
         run(EventSchedule.Mode.ON);
         int groups = populations.ifPopulated(HAUNTED).orElseThrow().monsterGroups().size();
 
-        residents.changed(WorldEvent.HALLOWEEN);
+        events.launch(WorldEvent.VALENTINE, Duration.ofHours(1));
         assertThat(speciesOn(HAUNTED)).contains(JACK);
         assertThat(populations.ifPopulated(HAUNTED).orElseThrow().monsterGroups()).hasSize(groups)
                 .extracting(MonsterGroup::actorId).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void ofTwoEventsThatClaimTheSameMonsterHalloweenAlwaysWins() {
+        events.launch(WorldEvent.VALENTINE, Duration.ofHours(2));
+        assertThat(speciesOn(HAUNTED)).containsExactly(VALENTINE_GOBBALL);
+
+        events.launch(WorldEvent.HALLOWEEN, Duration.ofHours(1));
+        assertThat(speciesOn(HAUNTED)).containsExactly(CURSED_GOBBALL, JACK);
+
+        clock.advance(Duration.ofHours(1));
+        scheduler.runLatest();
+        assertThat(speciesOn(HAUNTED)).containsExactly(VALENTINE_GOBBALL);
+
+        clock.advance(Duration.ofHours(1));
+        scheduler.runLatest();
+        assertThat(speciesOn(HAUNTED)).as("nothing is left").containsExactly(GOBBALL);
+        assertThat(wanderers.places()).isEmpty();
     }
 
     @Test
@@ -232,7 +255,7 @@ class EventInhabitantsTest {
     void gameMastersSeeAndSwitchTheEvents() {
         EventCommands commands = new EventCommands(events, wanderers, hunts);
 
-        assertThat(answer(commands, "LIST")).isEqualTo("2. Halouine (HALLOWEEN) : arrêté, coupé à la main ou par les réglages.");
+        assertThat(answer(commands, "LIST")).startsWith("2. Halouine (HALLOWEEN) : arrêté, coupé à la main ou par les réglages.");
         assertThat(answer(commands, "halouine", "on")).isEqualTo(
                 "2. Halouine (HALLOWEEN) : en cours, lancé à la main ou par les réglages.\nMonstre 3019 : carte 1");
         assertThat(answer(commands, "HALLOWEEN", "AUTO")).contains("du 20/10 au 03/11");

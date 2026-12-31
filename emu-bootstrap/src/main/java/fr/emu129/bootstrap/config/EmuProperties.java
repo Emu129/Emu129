@@ -278,7 +278,7 @@ public record EmuProperties(
 
     /** Événements de l'année, chacun à ses dates. */
     public record Events(@Valid @DefaultValue Halloween halloween, @Valid @DefaultValue Christmas christmas,
-                         @Valid @DefaultValue Grozilla grozilla) {
+                         @Valid @DefaultValue Grozilla grozilla, @Valid @DefaultValue Valentine valentine) {
     }
 
     /**
@@ -315,6 +315,18 @@ public record EmuProperties(
     public record Grozilla(@NotNull @DefaultValue("auto") EventSchedule.Mode mode,
                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("08-01") String from,
                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("08-31") String to) {
+    }
+
+    /**
+     * La Sain Ballotin : Ballotin le Bouftou et sa rosissure. Ses dates sont celles du jeu officiel en 2025.
+     *
+     * @param mode auto : à ses dates ; on : tout le temps ; off : jamais
+     * @param from premier jour (mois-jour)
+     * @param to   dernier jour (mois-jour)
+     */
+    public record Valentine(@NotNull @DefaultValue("auto") EventSchedule.Mode mode,
+                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("02-14") String from,
+                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("02-21") String to) {
     }
 
     /**

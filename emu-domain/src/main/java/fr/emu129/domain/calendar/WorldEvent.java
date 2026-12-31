@@ -8,7 +8,8 @@ import java.util.Optional;
 public enum WorldEvent {
     HALLOWEEN("Halouine"),
     CHRISTMAS("Nowel"),
-    GROZILLA("Grozilla et Grasmera");
+    GROZILLA("Grozilla et Grasmera"),
+    VALENTINE("Sain Ballotin");
 
     private final String title;
 

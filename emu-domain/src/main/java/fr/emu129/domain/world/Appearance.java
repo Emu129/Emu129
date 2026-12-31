@@ -24,7 +24,9 @@ public record Appearance(OptionalInt morph, int scale, End end) {
         /** L'arme qui l'incarne, quand il l'enlève : ni potion ni malédiction ne cache l'incarnation. */
         WEAPON,
         /** La malédiction d'un monstre, au bout de quelques combats : aucune potion ne la cache. */
-        CURSE
+        CURSE,
+        /** La rosissure de Ballotin le Bouftou, de même : il garde son dessin, en rose. */
+        BLUSH
     }
 
     /** Dessin vide du client : le personnage est camouflé aux yeux des autres. */
@@ -55,7 +57,7 @@ public record Appearance(OptionalInt morph, int scale, End end) {
     }
 
     public Appearance morphedInto(int gfxId, End until) {
-        boolean kept = (incarnated() || end == End.CURSE) && until != End.LOGOUT;
+        boolean kept = (incarnated() || cursed()) && until != End.LOGOUT;
         return kept ? this : new Appearance(OptionalInt.of(gfxId), scale, until);
     }
 
@@ -69,9 +71,23 @@ public record Appearance(OptionalInt morph, int scale, End end) {
         return incarnated() ? this : new Appearance(OptionalInt.of(gfxId), scale, End.CURSE);
     }
 
+    /** L'allure de celui qui a attrapé la rosissure. */
+    public Appearance blushing() {
+        return incarnated() ? this : new Appearance(OptionalInt.empty(), scale, End.BLUSH);
+    }
+
+    /** On le voit en rose, le temps de la rosissure. */
+    public boolean isBlushing() {
+        return end == End.BLUSH;
+    }
+
     /** Son allure une fois la malédiction levée. */
     public Appearance uncursed() {
-        return end == End.CURSE ? revealed() : this;
+        return cursed() ? revealed() : this;
+    }
+
+    private boolean cursed() {
+        return end == End.CURSE || end == End.BLUSH;
     }
 
     public boolean incarnated() {
@@ -98,7 +114,7 @@ public record Appearance(OptionalInt morph, int scale, End end) {
 
     /** Son allure une fois entré en combat. */
     public Appearance afterFight() {
-        return end == End.LOGOUT || end == End.CURSE || incarnated() ? this : revealed();
+        return end == End.LOGOUT || cursed() || incarnated() ? this : revealed();
     }
 
     /** Il reprend son dessin et garde sa taille. */

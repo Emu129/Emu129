@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.ChatNotification;
@@ -22,12 +21,15 @@ import fr.emu129.domain.world.Appearance;
 
 /**
  * La malédiction des monstres d'Halouine : celui qui en vainc un sans porter la Tête de Citwouille prend son allure
- * pendant quelques combats, ou jusqu'à ce qu'il batte un autre joueur.
+ * pendant quelques combats, ou jusqu'à ce qu'il batte un autre joueur. La rosissure de Ballotin le Bouftou, elle, ne
+ * craint ni la coiffe ni les duels : elle rend rose et porte chance jusqu'à son dernier combat.
  */
 public final class MonsterCurses {
 
     /** Qui porte la Tête de Citwouille ne craint pas la malédiction. */
     static final int PROTECTIVE_HAT = 8162;
+    /** La malédiction de Ballotin le Bouftou, qui change les couleurs et non le dessin. */
+    static final int ROSINESS = 9491;
     /** Le Jack'O Lent et Terne ne se laisse approcher que des maudits. */
     static final int JACK_O_LANTERN = 3019;
 
@@ -52,20 +54,23 @@ public final class MonsterCurses {
     }
 
     public boolean isCursed(CharacterId characterId) {
-        return curseOf(characterId).isPresent();
+        return curseOf(characterId).filter(curse -> !isRosiness(curse.template().id())).isPresent();
     }
 
     /** Un joueur a vaincu ces monstres. */
     public void defeated(CharacterId winner, Map<Integer, Integer> species) {
         species.keySet().stream().filter(curseByMonster::containsKey).sorted().findFirst()
-                .filter(monster -> !inventories.of(winner).wornTemplateIds().contains(PROTECTIVE_HAT))
+                .filter(monster -> isRosiness(curseByMonster.get(monster))
+                        || !inventories.of(winner).wornTemplateIds().contains(PROTECTIVE_HAT))
                 .ifPresent(monster -> pending.put(winner, curseByMonster.get(monster)));
     }
 
     /** Battre un autre joueur lève la malédiction. */
     public void duelWon(CharacterId winner) {
-        Inventory inventory = inventories.of(winner);
-        inventories.apply(winner, inventory, inventory.endTransformation());
+        if (isCursed(winner)) {
+            Inventory inventory = inventories.of(winner);
+            inventories.apply(winner, inventory, inventory.endTransformation());
+        }
     }
 
     /** De retour sur sa carte, il prend l'allure de sa malédiction, ou retrouve la sienne. */
@@ -74,10 +79,9 @@ public final class MonsterCurses {
             Inventory inventory = inventories.of(characterId);
             inventories.apply(characterId, inventory, inventory.startTransformation(curse));
         });
-        OptionalInt look = lookOf(characterId);
         presence.find(characterId).ifPresent(player -> {
             Appearance before = player.appearance();
-            Appearance after = look.isPresent() ? before.cursedAs(look.getAsInt()) : before.uncursed();
+            Appearance after = appearanceOf(characterId, before.uncursed());
             if (!after.equals(before)) {
                 disguises.change(player, appearance -> after);
             }
@@ -86,8 +90,8 @@ public final class MonsterCurses {
 
     /** L'allure de ce personnage quand il entre en jeu, par-dessus celle-ci. */
     public Appearance appearanceOf(CharacterId characterId, Appearance own) {
-        OptionalInt look = lookOf(characterId);
-        return look.isPresent() ? own.cursedAs(look.getAsInt()) : own;
+        return curseOf(characterId).map(curse -> curse.template().id()).map(curse -> isRosiness(curse) ? own.blushing()
+                : gfxByCurse.containsKey(curse) ? own.cursedAs(gfxByCurse.get(curse)) : own).orElse(own);
     }
 
     public boolean mayAttack(CharacterId characterId, int monsterId) {
@@ -103,9 +107,8 @@ public final class MonsterCurses {
         }
     }
 
-    private OptionalInt lookOf(CharacterId characterId) {
-        return curseOf(characterId).map(curse -> gfxByCurse.get(curse.template().id()))
-                .map(OptionalInt::of).orElse(OptionalInt.empty());
+    private static boolean isRosiness(int curseId) {
+        return curseId == ROSINESS;
     }
 
     private Optional<Item> curseOf(CharacterId characterId) {

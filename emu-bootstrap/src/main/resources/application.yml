@@ -117,6 +117,10 @@ emu:
       mode: auto
       from: "08-01"
       to: "08-31"
+    valentine:                     # Sain Ballotin : Ballotin le Bouftou et sa rosissure
+      mode: auto
+      from: "02-14"
+      to: "02-21"
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

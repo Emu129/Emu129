@@ -340,6 +340,10 @@ class RetroContentDataTest {
                     .containsExactly("Félix Nowel", "Hector Nowel", "Zezette Nowel");
         });
         assertThat(guides.load(WorldEvent.GROZILLA).monsters()).containsExactly(2795, 2800, 2801);
+        assertThat(guides.load(WorldEvent.VALENTINE)).satisfies(guide -> {
+            assertThat(guide.monsters()).containsExactly(1232);
+            assertThat(guide.items()).containsExactly(9379, 9380, 9472);
+        });
     }
 
     @Test
@@ -373,12 +377,13 @@ class RetroContentDataTest {
     }
 
     @Test
-    void halloweenCursesLastThreeFightsAndMasksThirty() {
+    void cursesLastThreeFightsRosinessFifteenAndMasksThirty() {
         JdbcEventRepository events = new JdbcEventRepository(jdbc);
 
-        assertThat(events.findCurses()).hasSize(7).containsEntry(793, 8169).allSatisfy((monster, curse) ->
+        assertThat(events.findCurses()).hasSize(8).containsEntry(793, 8169).allSatisfy((monster, curse) ->
                 assertThat(jdbc.queryForObject("SELECT min_value FROM item_template_effects WHERE template_id = ? "
-                        + "AND effect_id = 811", Integer.class, curse)).isEqualTo(3));
+                        + "AND effect_id = 811", Integer.class, curse)).as("curse of " + monster)
+                        .isEqualTo(monster == 1232 ? 15 : 3));
         assertThat(events.findMasks()).hasSize(7).allSatisfy(mask -> {
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_cosmetics WHERE template_id = ?", Integer.class,
                     mask.templateId())).as("cosmetic " + mask).isOne();

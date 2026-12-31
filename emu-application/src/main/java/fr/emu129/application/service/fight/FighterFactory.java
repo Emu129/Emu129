@@ -196,7 +196,7 @@ final class FighterFactory implements CombatCatalog {
         return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
                 new Combatant.Player(sheet.character(), player.accessories(), player.mount(), weaponOf(inventory),
                         gearOf(stats), player.appearance().incarnated() ? player.appearance().morph()
-                        : OptionalInt.empty()),
+                        : OptionalInt.empty()).tinted(sheet.character().colors().seen(player.appearance().isBlushing())),
                 sheet.character().level().value(),
                 cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
                 Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,

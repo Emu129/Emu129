@@ -59,9 +59,11 @@ class ServerRulesConfiguration {
         EmuProperties.Halloween halloween = events.halloween();
         EmuProperties.Christmas christmas = events.christmas();
         EmuProperties.Grozilla grozilla = events.grozilla();
+        EmuProperties.Valentine valentine = events.valentine();
         return Map.of(WorldEvent.HALLOWEEN, schedule(halloween.mode(), halloween.from(), halloween.to()),
                 WorldEvent.CHRISTMAS, schedule(christmas.mode(), christmas.from(), christmas.to()),
-                WorldEvent.GROZILLA, schedule(grozilla.mode(), grozilla.from(), grozilla.to()));
+                WorldEvent.GROZILLA, schedule(grozilla.mode(), grozilla.from(), grozilla.to()),
+                WorldEvent.VALENTINE, schedule(valentine.mode(), valentine.from(), valentine.to()));
     }
 
     private static EventSchedule schedule(EventSchedule.Mode mode, String from, String to) {

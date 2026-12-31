@@ -60,6 +60,7 @@ import fr.emu129.application.service.inventory.Incarnations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.rules.ServerRules;
+import fr.emu129.application.service.shop.CharacterSlots;
 import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.DutyFreeAccess;
@@ -106,8 +107,10 @@ class CharacterConfiguration {
     @Bean
     CreateCharacterService createCharacterService(CharacterRepository characters, DomainEventPublisher events,
                                                   ServerRules rules, ClassPlaces places,
-                                                  ExperienceRepository experience, CharacterCounts counts) {
-        return new CreateCharacterService(characters, events, rules.characters(), places::start, experience, counts);
+                                                  ExperienceRepository experience, CharacterCounts counts,
+                                                  CharacterSlots slots) {
+        return new CreateCharacterService(characters, events, rules.characters(), places::start, experience, counts,
+                slots::of);
     }
 
     @Bean

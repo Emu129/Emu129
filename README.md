@@ -745,6 +745,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   mouvements du compte connecté, `POST /api/shop/vip/{week|month|quarter|half-year|year}` achète un abonnement, ou prolonge celui en cours.
   Prix : `emu.ogrines.vip.week`, `month`, `quarter`, `half-year` et `year` (`EMU_OGRINES_VIP_HALFYEAR`…) ; 0 retire la durée de la
   boutique.
+- Emplacements de personnage (EMU129-426) : `GET` et `POST /api/account/characters/slots` disent combien le compte en a sur ce
+  serveur et en vendent un de plus. Prix et limite : `emu.ogrines.services.slot` et `most-slots`. Une remise à zéro de saison les
+  efface avec les personnages.
 - Services sur un personnage (EMU129-350) : `GET /api/account/characters/services` donne les prix et les personnages du compte sur
   ce serveur, `POST /api/account/characters/{nom}/services/{name|gender|colors|new-life}` (`newName`, `colors`) en achète un. Le
   personnage doit être hors du jeu, et son nom suit les règles de la création. Prix : `emu.ogrines.services.*`, 0 retire le service.

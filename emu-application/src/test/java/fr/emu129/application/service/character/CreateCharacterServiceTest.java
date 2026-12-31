@@ -41,7 +41,7 @@ class CreateCharacterServiceTest {
     private final CreateCharacterService service =
             new CreateCharacterService(characters, events, new CharacterRules(Optional.empty(), START.level(), START.kamas(), 2,
                     LevelGains.CLASSIC), breed -> breed == Breed.CRA ? CRA_START : START.position(), new FixedExperience(),
-                    new CharacterCounts(4007, characters, counts));
+                    new CharacterCounts(4007, characters, counts), account -> account.equals(ACCOUNT) ? 2 : 3);
 
     private CreateCharacterResult create(AccountId account, String name, int breedId) {
         return service.createCharacter(new CreateCharacterCommand(account, name, breedId, 1, 0xFF0000, -1, 0xFF));
@@ -81,6 +81,12 @@ class CreateCharacterServiceTest {
         create(ACCOUNT, "Beta", 1);
         assertThat(create(ACCOUNT, "Gamma", 1)).isInstanceOf(CreateCharacterResult.AccountFull.class);
         assertThat(counts.findByAccount(ACCOUNT)).isEqualTo(Map.of(4007, 2));
+
+        AccountId other = new AccountId(2);
+        create(other, "Delta", 1);
+        create(other, "Epsilon", 1);
+        assertThat(create(other, "Zeta", 1)).as("one more slot").isInstanceOf(CreateCharacterResult.Created.class);
+        assertThat(create(other, "Eta", 1)).isInstanceOf(CreateCharacterResult.AccountFull.class);
     }
 
     @Test

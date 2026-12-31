@@ -387,10 +387,17 @@ public record EmuProperties(
         }
     }
 
-    /** Prix en ogrines ; 0 retire le service de la boutique. */
+    /**
+     * Prix en ogrines ; 0 retire le service de la boutique.
+     *
+     * @param slot      un emplacement de personnage en plus
+     * @param mostSlots emplacements qu'un compte peut acheter sur ce serveur
+     */
     public record ServicePrices(@Min(0) @DefaultValue("500") long name, @Min(0) @DefaultValue("500") long gender,
                                 @Min(0) @DefaultValue("300") long colors,
-                                @Min(0) @DefaultValue("1000") long newLife) {
+                                @Min(0) @DefaultValue("1000") long newLife,
+                                @Min(0) @DefaultValue("1000") long slot,
+                                @Min(0) @Max(15) @DefaultValue("5") int mostSlots) {
 
         public Map<CharacterService, Long> byService() {
             return Map.of(CharacterService.NAME, name, CharacterService.GENDER, gender,

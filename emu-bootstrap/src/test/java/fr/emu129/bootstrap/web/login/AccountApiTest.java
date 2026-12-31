@@ -287,6 +287,25 @@ class AccountApiTest {
     }
 
     @Test
+    void aPlayerBuysAnotherCharacterSlot() throws Exception {
+        String slots = "/api/account/characters/slots";
+        HttpClient player = browser();
+        assertThat(send(player, "GET", slots, null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", slots, null).statusCode()).isEqualTo(401);
+        send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        ogrines.record(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
+                new OgrineMovement(Instant.now(), 6000, OgrineReason.WHEEL, ""));
+
+        assertThat(send(player, "GET", slots, null).body())
+                .isEqualTo("{\"price\":1000,\"slots\":5,\"bought\":0,\"most\":5}");
+        for (int slot = 1; slot <= 5; slot++) {
+            assertThat(send(player, "POST", slots, null).body()).startsWith("{\"balance\":");
+        }
+        assertThat(send(player, "GET", slots, null).body()).contains("\"slots\":10,\"bought\":5");
+        assertThat(send(player, "POST", slots, null).body()).contains("no_more_slots");
+    }
+
+    @Test
     void theWheelTurnsOnceADay() throws Exception {
         HttpClient player = browser();
         assertThat(send(player, "GET", "/api/wheel", null).body())

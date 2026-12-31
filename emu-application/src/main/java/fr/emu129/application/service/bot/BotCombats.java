@@ -1,6 +1,7 @@
 package fr.emu129.application.service.bot;
 
 import java.util.List;
+import java.util.Optional;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -24,6 +25,12 @@ public interface BotCombats {
 
     /** Faux si le combat a commencé, ou s'il est complet. */
     boolean join(CharacterId bot, Call call);
+
+    /** Le combat contre des monstres où ce joueur se place, s'il y reste une place. */
+    Optional<Call> callOf(CharacterId player);
+
+    /** Il entre dans le combat du joueur qui l'a appelé, quel que soit le nombre de bots qui y sont. */
+    boolean accompany(CharacterId bot, Call call);
 
     /** Ce qui lui reste de vie, en pour cent. */
     int healthOf(CharacterId bot);

@@ -54,7 +54,7 @@ class JdbcBotSettingsRepositoryTest {
         hours.set(4, 10);
         BotSettings chosen = new BotSettings(true, new BotPopulation(BotPopulation.Mode.RATIO, 3, 150, 60, hours),
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
-                Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, 45, false, true, 7, new BotTalk(12,
+                Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, 45, 6, false, true, 7, new BotTalk(12,
                         Map.of(BotTopic.MAP, List.of("Salut, toi : ça va ?", "Yop"))),
                         BotStallMode.SELLING), new BotWatch(true, 300, true, 9),
                 new BotGrowth(false, 250));

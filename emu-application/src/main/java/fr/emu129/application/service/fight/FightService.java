@@ -388,6 +388,11 @@ public final class FightService implements FightUseCase {
         return reinforcements.openToBots();
     }
 
+    /** Le combat contre des monstres où ce joueur se place, s'il est ouvert ; il peut être complet. */
+    public Optional<OpenFight> placementOf(CharacterId player) {
+        return reinforcements.placementOf(player);
+    }
+
     /**
      * @param level      celui du personnage qui l'a lancé
      * @param helpWanted il demande de l'aide

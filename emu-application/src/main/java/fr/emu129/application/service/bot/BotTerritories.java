@@ -32,7 +32,7 @@ import fr.emu129.domain.world.Zaap;
 final class BotTerritories {
 
     /** Au-delà, ils seraient si dispersés que personne ne les verrait. */
-    static final int MAX_MAPS = 150;
+    static final int MAX_MAPS = 250;
 
     private final MapRepository maps;
     private final TeleporterRepository teleporters;
@@ -91,6 +91,21 @@ final class BotTerritories {
                 .filter(teleporter -> teleporter.tolls().isEmpty() && maps.findById(teleporter.destination().mapId())
                         .filter(other -> areSideBySide(map.get().coordinates(), other.coordinates())).isPresent())
                 .map(BotTerritories::exitOf).toList();
+    }
+
+    /** Une carte qui touche les autres : ni une maison, ni une salle de donjon. */
+    boolean isOpenAir(int mapId) {
+        return !bordersOf(mapId).isEmpty();
+    }
+
+    /** Où l'on arrive en venant à pied des cartes voisines. */
+    List<MapPosition> entrancesOf(int mapId) {
+        return bordersOf(mapId).stream().map(exit -> exit.arrival().mapId()).distinct()
+                .flatMap(neighbour -> doorsBetween(neighbour, mapId).stream()).map(Exit::arrival).toList();
+    }
+
+    List<Exit> doorsBetween(int from, int to) {
+        return bordersOf(from).stream().filter(exit -> exit.arrival().mapId() == to).toList();
     }
 
     private static Exit exitOf(Teleporter teleporter) {

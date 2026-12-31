@@ -24,6 +24,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.bot.BotAction;
 import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotHabits;
+import fr.emu129.domain.bot.BotOrder;
 import fr.emu129.domain.bot.BotPace;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
@@ -63,6 +64,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotStrolls strolls;
     private final BotHunts hunts;
     private final BotCompany company;
+    private final BotEscorts escorts;
     private final BotHarvests harvests;
     private final BotStands stands;
     private final BotStalls stalls;
@@ -111,6 +113,7 @@ public final class BotEngine implements RunBotsUseCase {
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
         this.company = new BotCompany(presence, combats, strolls, moves, random);
+        this.escorts = new BotEscorts(presence, combats, moves, territories, random);
         this.harvests = new BotHarvests(labour, moves, strolls, random);
         this.stalls = Objects.requireNonNull(stalls, "stalls");
         this.stands = new BotStands(stalls, moves, strolls, hunts, random);
@@ -135,12 +138,20 @@ public final class BotEngine implements RunBotsUseCase {
         for (Bot bot : List.copyOf(bots.values())) {
             animate(bot, current, now);
         }
+        escorts.obey(bots.values(), current.habits().followers(), now);
         if (current.habits().helpPercent() > 0) {
             company.answerPleas(bots.values(), now);
         }
         chatter.chat(bots.values(), current.habits().talk(), now);
         if (!now.isBefore(nextTurnoverAt)) {
             turnOver(current, now);
+        }
+    }
+
+    /** Ce qu'un joueur dit à tous ; appelé par le fil du tchat, qui n'attend pas. */
+    public void hear(CharacterId speaker, String text) {
+        if (!speaker.isBot()) {
+            BotOrder.saidToAll(text).ifPresent(order -> escorts.hear(speaker, order));
         }
     }
 
@@ -159,6 +170,7 @@ public final class BotEngine implements RunBotsUseCase {
     private void removeAll() {
         int removed = bots.size();
         List.copyOf(bots.values()).forEach(this::remove);
+        escorts.forgetCalls();
         nextTurnoverAt = Instant.MIN;
         if (running) {
             running = false;
@@ -207,6 +219,8 @@ public final class BotEngine implements RunBotsUseCase {
             }
         } else if (bot.isDueToLeave(now)) {
             remove(bot);
+        } else if (bot.escort().isPresent()) {
+            escort(bot, player, current, now);
         } else if (!helps(bot, player, current, now) && bot.isReady(now)
                 && !hunts.rest(bot, player, now)) {
             watchman.lookAround(bot.id(), player.mapId(), now);
@@ -227,6 +241,15 @@ public final class BotEngine implements RunBotsUseCase {
                 case JOB -> harvests.act(bot, player, now);
                 default -> strolls.act(bot, player, now);
             }
+        }
+    }
+
+    private void escort(Bot bot, OnlinePlayer player, BotSettings current, Instant now) {
+        BotEscorts.Step step = escorts.accompany(bot, player, current.habits(), now);
+        if (step == BotEscorts.Step.LEFT) {
+            remove(bot);
+        } else if (step == BotEscorts.Step.ARRIVED) {
+            chatter.greet(bot, current.habits().talk());
         }
     }
 
@@ -276,8 +299,12 @@ public final class BotEngine implements RunBotsUseCase {
             return false;
         }
         requests.removeIf(request -> {
-            if (request instanceof BotConnection.Request.Whisper(CharacterId sender)) {
-                chatter.hear(bot, sender, now);
+            if (request instanceof BotConnection.Request.Whisper(CharacterId sender, String text)) {
+                boolean obeyed = BotOrder.whispered(text).filter(order -> escorts.obeys(bot, sender, order, bots.values(),
+                        current.habits().followers(), now)).isPresent();
+                if (!obeyed) {
+                    chatter.hear(bot, sender, now);
+                }
                 return true;
             }
             return false;
@@ -330,7 +357,7 @@ public final class BotEngine implements RunBotsUseCase {
             welcome(current, now);
         } else if (missing < 0) {
             // Les plus anciens s'en vont d'abord, quand ils ont fini leur combat.
-            bots.values().stream().filter(bot -> presence.find(bot.id())
+            bots.values().stream().filter(bot -> bot.escort().isEmpty() && presence.find(bot.id())
                     .filter(OnlinePlayer::fighting).isEmpty()).findFirst().ifPresent(this::remove);
         }
         long average = FILLING_TIME.toMillis() / Math.max(1, Math.abs(missing));

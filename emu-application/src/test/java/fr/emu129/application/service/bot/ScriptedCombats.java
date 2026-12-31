@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -58,6 +59,16 @@ final class ScriptedCombats implements BotCombats {
         joined.add(bot);
         onFight.accept(bot);
         return true;
+    }
+
+    @Override
+    public Optional<Call> callOf(CharacterId player) {
+        return calls.stream().filter(call -> call.leaderId() == player.value()).findFirst();
+    }
+
+    @Override
+    public boolean accompany(CharacterId bot, Call call) {
+        return join(bot, call);
     }
 
     @Override

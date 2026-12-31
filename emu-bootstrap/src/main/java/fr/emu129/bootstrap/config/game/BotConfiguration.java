@@ -71,10 +71,13 @@ import fr.emu129.bootstrap.world.FightingBots;
 import fr.emu129.bootstrap.world.JiraBugTracker;
 import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.chat.ChatMessageSending;
 import fr.emu129.infrastructure.bot.Slf4jBotLog;
 import fr.emu129.infrastructure.persistence.JdbcBotAnomalyRepository;
 import fr.emu129.infrastructure.persistence.JdbcBotRepository;
 import fr.emu129.infrastructure.persistence.JdbcBotSettingsRepository;
+import fr.emu129.plugin.api.EventSubscriptions;
 
 /** Les bots, que l'administrateur règle depuis le site. */
 @Configuration(proxyBeanMethods = false)
@@ -85,6 +88,9 @@ class BotConfiguration {
 
     /** Un joueur garde toute l'expérience d'un combat. */
     private static final int EVERYTHING = 100;
+
+    /** Un message qu'un plugin retient n'a été entendu par personne. */
+    private static final int AFTER_PLUGINS = Integer.MAX_VALUE;
 
     @Bean
     BotRoster botRoster(BotRepository bots) {
@@ -185,9 +191,15 @@ class BotConfiguration {
     BotEngine botEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
                         BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
                         BotStalls stalls, BotChatter chatter, BotWatchman watchman, BotLog log,
-                        Clock clock, RandomSource randoms) {
-        return new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, stalls, chatter,
+                        EventSubscriptions events, Clock clock, RandomSource randoms) {
+        BotEngine engine = new BotEngine(settings, world, roster, factory, refusals, combats, labour, business, stalls, chatter,
                 watchman, log, clock.withZone(ZONE), randoms.forUser(BotEngine.class));
+        events.subscribe(ChatMessageSending.class, AFTER_PLUGINS, message -> {
+            if (!message.isVetoed() && message.channel() != ChatChannel.PRIVATE) {
+                engine.hear(message.speaker().id(), message.text().value());
+            }
+        });
+        return engine;
     }
 
     @Bean

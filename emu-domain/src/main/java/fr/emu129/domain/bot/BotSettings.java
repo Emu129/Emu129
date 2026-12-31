@@ -31,7 +31,8 @@ public record BotSettings(boolean enabled, BotPopulation population, Map<BotZone
     /** Ceux d'un serveur que personne n'a réglé. */
     public static final BotSettings DEFAULT = new BotSettings(false,
             new BotPopulation(BotPopulation.Mode.FIXED, 20, 200, 40, BotPopulation.allDay()),
-            Map.of(BotZone.INCARNAM, 20, BotZone.ASTRUB, 50, BotZone.AMAKNA, 10, BotZone.BONTA, 10, BotZone.BRAKMAR, 10),
+            Map.of(BotZone.INCARNAM, 20, BotZone.ASTRUB, 40, BotZone.TAINELA, 20, BotZone.AMAKNA, 10, BotZone.BONTA, 10,
+                    BotZone.BRAKMAR, 10),
             Map.of(BotActivity.STROLL, 20, BotActivity.CHAT, 10, BotActivity.FIGHT, 40, BotActivity.JOB, 20,
                     BotActivity.MERCHANT, 10), 1, 60, EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT);
 

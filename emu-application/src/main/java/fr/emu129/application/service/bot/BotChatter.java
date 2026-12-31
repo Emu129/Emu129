@@ -105,7 +105,7 @@ public final class BotChatter {
 
     private static ChatChannel channelOf(BotTopic topic) {
         return switch (topic) {
-            case MAP -> ChatChannel.MAP;
+            case MAP, ESCORT -> ChatChannel.MAP;
             case TRADE -> ChatChannel.TRADE;
             case RECRUITMENT -> ChatChannel.RECRUITMENT;
             case REPLY -> ChatChannel.PRIVATE;
@@ -136,6 +136,14 @@ public final class BotChatter {
     private String filled(String phrase, Bot bot) {
         int level = presence.find(bot.id()).map(player -> player.character().level().value()).orElse(1);
         return phrase.replace("{level}", String.valueOf(level)).replace("{zone}", bot.zone().label());
+    }
+
+    /** Il rejoint un joueur, qui l'attendait : ce mot-là ne compte pas parmi ceux de l'heure. */
+    void greet(Bot bot, BotTalk talk) {
+        if (talk.messagesPerHour() > 0) {
+            phraseFor(bot, talk.phrasesAbout(BotTopic.ESCORT))
+                    .ifPresent(text -> speaking.speak(new SpeakCommand(bot.id(), ChatChannel.MAP, text, "")));
+        }
     }
 
     /** Quelqu'un lui a écrit : il répondra une fois, le temps de taper. */

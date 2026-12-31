@@ -43,9 +43,12 @@ final class Bot {
     private Optional<Help> plannedHelp = Optional.empty();
     /** Les combats auxquels il a pensé, qu'il y soit allé ou non. */
     private final Set<BotCombats.Call> heard = new HashSet<>();
+    private boolean released;
     private Optional<Rescue> rescue = Optional.empty();
     /** La carte où il a repéré des monstres à sa mesure. */
     private OptionalInt huntingGround = OptionalInt.empty();
+    /** Le joueur qui l'a appelé. */
+    private Optional<Escort> escort = Optional.empty();
     /** Celui qu'il suit de carte en carte. */
     private Optional<CharacterId> leader = Optional.empty();
     private final Set<CharacterId> correspondents = new HashSet<>();
@@ -82,6 +85,14 @@ final class Bot {
     record Help(Instant at, BotCombats.Call call) {
     }
 
+    /** @param arrived il l'a déjà rejoint une fois */
+    record Escort(CharacterId player, Instant until, boolean arrived) {
+
+        Escort onceArrived() {
+            return new Escort(player, until, true);
+        }
+    }
+
     /** Un joueur demande de l'aide sur cette carte : il y va. */
     record Rescue(int fightId, int mapId, Instant until) {
     }
@@ -115,7 +126,7 @@ final class Bot {
     }
 
     boolean isDueToLeave(Instant now) {
-        return !now.isBefore(leavesAt);
+        return released || escort.isEmpty() && !now.isBefore(leavesAt);
     }
 
     boolean isReady(Instant now) {
@@ -254,6 +265,24 @@ final class Bot {
 
     void heard(BotCombats.Call call) {
         heard.add(call);
+    }
+
+    Optional<Escort> escort() {
+        return escort;
+    }
+
+    /** Celui qu'on renvoie n'a plus rien à faire là : il se déconnecte. */
+    void accompany(Optional<Escort> called) {
+        released = escort.isPresent() && called.isEmpty();
+        escort = called;
+        rescue = Optional.empty();
+        plannedHelp = Optional.empty();
+        leader = Optional.empty();
+        huntingGround = OptionalInt.empty();
+    }
+
+    boolean isReleased() {
+        return released;
     }
 
     Optional<Rescue> rescue() {

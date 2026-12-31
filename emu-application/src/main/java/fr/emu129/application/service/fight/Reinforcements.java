@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntSupplier;
+import java.util.function.Predicate;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.FightFlagNotification;
@@ -102,20 +103,28 @@ final class Reinforcements {
 
     /** Jamais un combat fermé, réservé à un groupe, ni une scène de quête, et jamais trop de bots à la fois. */
     List<FightService.OpenFight> openToBots() {
-        return fights.running().flatMap(running -> {
-            synchronized (running) {
-                Fight fight = running.fight();
-                Set<TeamOption> options = running.optionsOf(FightTeam.CHALLENGERS);
-                boolean open = running.active() && fight.type() == FightType.PVM && fight.group().isPresent()
-                        && fight.state() == Fight.State.PLACEMENT && !options.contains(TeamOption.CLOSED)
-                        && !options.contains(TeamOption.PARTY_ONLY);
-                boolean helpWanted = options.contains(TeamOption.HELP_WANTED);
-                return fight.fighter(running.initiatorId()).filter(leader -> open).stream()
-                        .map(leader -> new FightService.OpenFight(fight.id(), running.map().id(), leader.id(),
-                                leader.level(), helpWanted, roomForBots(fight, leader, helpWanted)))
-                        .filter(found -> found.room() > 0);
-            }
-        }).toList();
+        return fights.running().flatMap(running -> openTo(running, fight -> true).stream())
+                .filter(open -> open.room() > 0).toList();
+    }
+
+    /** Celui où ce joueur se place, même si d'autres bots y sont déjà nombreux. */
+    Optional<FightService.OpenFight> placementOf(CharacterId player) {
+        return fights.running().flatMap(running -> openTo(running,
+                fight -> fight.fighter(player.value()).isPresent()).stream()).findFirst();
+    }
+
+    private Optional<FightService.OpenFight> openTo(RunningFight running, Predicate<Fight> wanted) {
+        synchronized (running) {
+            Fight fight = running.fight();
+            Set<TeamOption> options = running.optionsOf(FightTeam.CHALLENGERS);
+            boolean open = running.active() && fight.type() == FightType.PVM && fight.group().isPresent()
+                    && fight.state() == Fight.State.PLACEMENT && !options.contains(TeamOption.CLOSED)
+                    && !options.contains(TeamOption.PARTY_ONLY) && wanted.test(fight);
+            boolean helpWanted = options.contains(TeamOption.HELP_WANTED);
+            return fight.fighter(running.initiatorId()).filter(leader -> open)
+                    .map(leader -> new FightService.OpenFight(fight.id(), running.map().id(), leader.id(), leader.level(),
+                            helpWanted, roomForBots(fight, leader, helpWanted)));
+        }
     }
 
     /** Le combat d'un bot garde toujours une place pour un joueur. */

@@ -29,11 +29,13 @@ import fr.emu129.domain.monster.MonsterLoot;
  *   <li>puis sa sagesse (1 + sagesse / 100), le bonus des étoiles et des challenges (1 + bonus / 100) et le
  *       taux du serveur.</li>
  * </ol>
- * Chaque étape est tronquée. Kamas : un tirage par monstre, partagé
- * selon la prospection. Objets : un tirage par objet possible de chaque monstre, si la prospection de
- * l'équipe (augmentée du même bonus des étoiles et des challenges) atteint son seuil ; la chance grandit avec
- * cette prospection, et l'objet va à un joueur tiré selon sa prospection. La viande et les objets de quête sont
- * personnels : chaque gagnant qui remplit la condition tente sa chance.
+ * Seul le résultat final est arrondi, à l'entier supérieur (EMU129-445) : des monstres qui donnent de l'expérience en
+ * rapportent toujours au moins 1.
+ *
+ * <p>Kamas : un tirage par monstre, partagé selon la prospection. Objets : un tirage par objet possible de chaque
+ * monstre, si la prospection de l'équipe (augmentée du même bonus des étoiles et des challenges) atteint son seuil ; la
+ * chance grandit avec cette prospection, et l'objet va à un joueur tiré selon sa prospection. La viande et les objets de
+ * quête sont personnels : chaque gagnant qui remplit la condition tente sa chance.
  *
  * <p>Un Coffre animé ({@link LivingChest}) prend part aux kamas et aux objets avec sa propre prospection, sans rien
  * changer à l'expérience.
@@ -50,6 +52,8 @@ public final class FightRewards {
     private static final int STRONGER_MONSTERS_MARGIN = 10;
     /** La part d'un joueur ne compte pas plus de niveaux que ce multiple du niveau du plus fort monstre. */
     private static final double STRONGEST_MONSTER_FACTOR = 2.5;
+    /** Ce que les calculs à virgule ajoutent au plus à un nombre entier : 1210,0000000002 reste 1210. */
+    private static final double ROUNDING_NOISE = 1e-6;
     private static final double PERCENT = 100.0;
     private static final int HUNDRED = 100;
 
@@ -90,8 +94,7 @@ public final class FightRewards {
         int levels = Math.max(1, winners.stream().mapToInt(Fighter::level).sum());
         int monstersLevels = defeated.stream().mapToInt(Defeated::level).sum();
         int strongestMonster = defeated.stream().mapToInt(Defeated::level).max().orElse(0);
-        long groupExperience = (long) (monstersExperience * groupBonus(winners)
-                * levelsBalance(levels, monstersLevels));
+        double groupExperience = monstersExperience * groupBonus(winners) * levelsBalance(levels, monstersLevels);
         int levelsCap = (int) (STRONGEST_MONSTER_FACTOR * strongestMonster);
         double bonus = 1 + Math.max(0, experienceBonus) / PERCENT;
         Map<Long, Integer> prospections = new HashMap<>();
@@ -131,10 +134,10 @@ public final class FightRewards {
         }
         Map<Long, Long> purses = shareKamas((long) (kamas * rates.kamas()), looters, prospections, teamProspection);
         for (Fighter winner : winners) {
-            long share = groupExperience * Math.min(winner.level(), levelsCap) / levels;
-            long withWisdom = share * (HUNDRED + Math.max(0, winner.stats().wisdom())) / HUNDRED;
-            long experience = with(zoneBonus.applyAsInt(winner), (long) (withWisdom * bonus * rates.experience()));
-            rewards.put(winner.id(), new Reward(Math.max(0, experience), purses.get(winner.id()),
+            double share = groupExperience * Math.min(winner.level(), levelsCap) / levels;
+            double withWisdom = share * (1 + Math.max(0, winner.stats().wisdom()) / PERCENT);
+            double inZone = withWisdom * bonus * rates.experience() * (1 + zoneBonus.applyAsInt(winner) / PERCENT);
+            rewards.put(winner.id(), new Reward(roundUp(inZone), purses.get(winner.id()),
                     items.get(winner.id())));
         }
         chests.forEach(chest -> rewards.put(chest.id(),
@@ -182,6 +185,10 @@ public final class FightRewards {
             return (double) (playersLevels + STRONGER_MONSTERS_MARGIN) / monstersLevels;
         }
         return 1;
+    }
+
+    private static long roundUp(double experience) {
+        return (long) Math.max(0, Math.ceil(experience - ROUNDING_NOISE));
     }
 
     private static long with(int percent, long amount) {

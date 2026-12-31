@@ -200,7 +200,7 @@ class FightRewardsSharingTest {
         assertThat(soloExperience(10, 5)).as("players exactly five levels above").isEqualTo(1000);
         assertThat(soloExperience(10, 4)).as("1000 × 4 / 10").isEqualTo(400);
         assertThat(soloExperience(10, 20)).as("monsters exactly ten levels above").isEqualTo(1000);
-        assertThat(soloExperience(10, 21)).as("1000 × 20 / 21").isEqualTo(952);
+        assertThat(soloExperience(10, 21)).as("1000 × 20 / 21, rounded up").isEqualTo(953);
     }
 
     @Test

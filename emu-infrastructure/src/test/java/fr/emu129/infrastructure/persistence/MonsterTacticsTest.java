@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.flywaydb.core.Flyway;
@@ -98,9 +99,13 @@ class MonsterTacticsTest {
                         .forEach(cast -> casts.merge(SpellRole.of(cast.outcome().level()), 1, Integer::sum));
             }
         }
-        // Personne ne blesse les monstres ici : le fuyard, qui ne joue que blessé, est vérifié à part
-        assertThat(behaviors).containsKeys(Arrays.stream(BehaviorKind.values())
-                .filter(kind -> kind != BehaviorKind.COWARD).toArray(BehaviorKind[]::new));
+        // Personne ne blesse les monstres ici : le fuyard, qui ne joue que blessé, est vérifié à part. Le soigneur et le
+        // gardien sont les rôles des personnages que joue l'IA, jamais ceux d'un monstre.
+        Set<BehaviorKind> ofCharacters = Set.of(BehaviorKind.HEALER, BehaviorKind.GUARDIAN);
+        assertThat(behaviors).doesNotContainKeys(ofCharacters.toArray(BehaviorKind[]::new))
+                .containsKeys(Arrays.stream(BehaviorKind.values())
+                        .filter(kind -> kind != BehaviorKind.COWARD && !ofCharacters.contains(kind))
+                        .toArray(BehaviorKind[]::new));
         assertTofuHitsThenRunsAway(monsters.get(TOFU), combat, ai);
         assertGloutoblopDevoursItsBoss(monsters, combat, ai);
         assertThat(casts).containsKeys(SpellRole.ATTACK, SpellRole.SUMMON, SpellRole.BOOST, SpellRole.HINDER,

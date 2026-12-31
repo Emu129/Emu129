@@ -91,6 +91,7 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("breeds", settings.breeds().stream().map(Breed::name).collect(Collectors.joining(SEPARATOR)));
         rows.put("counted_online", String.valueOf(settings.countedOnline()));
         rows.put("help_percent", String.valueOf(settings.habits().helpPercent()));
+        rows.put("group_percent", String.valueOf(settings.habits().groupPercent()));
         rows.put("selling", String.valueOf(settings.habits().selling()));
         rows.put("buying", String.valueOf(settings.habits().buying()));
         rows.put("daily_purchases", String.valueOf(settings.habits().dailyPurchases()));
@@ -126,7 +127,8 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
     }
 
     private static BotHabits habits(Map<String, String> rows) {
-        return new BotHabits(number(rows, "help_percent"), Boolean.parseBoolean(rows.get("selling")),
+        return new BotHabits(number(rows, "help_percent"), number(rows, "group_percent"),
+                Boolean.parseBoolean(rows.get("selling")),
                 Boolean.parseBoolean(rows.get("buying")), number(rows, "daily_purchases"),
                 new BotTalk(number(rows, "messages_per_hour"), Arrays.stream(BotTopic.values()).collect(
                         Collectors.toMap(topic -> topic, topic -> rows.get(phrasesRow(topic)).lines().toList()))),

@@ -34,7 +34,7 @@ final class BotStands {
 
     void act(Bot bot, OnlinePlayer player, BotStallMode mode, Instant now) {
         if (mode == BotStallMode.OFF || !CITIES.contains(bot.zone()) || !stalls.hasGoods(bot.id())) {
-            hunts.act(bot, player, now);
+            hunts.act(bot, player, 0, now);
             return;
         }
         if (strolls.isAtHome(bot, player) && strolls.isNearZaap(bot, player) && stalls.hasRoomOn(player.mapId())) {

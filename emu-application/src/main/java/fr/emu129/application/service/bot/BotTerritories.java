@@ -5,12 +5,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
@@ -125,6 +128,38 @@ final class BotTerritories {
 
         List<Exit> exitsOf(int mapId) {
             return exits.getOrDefault(mapId, List.of());
+        }
+
+        /** Celles qu'on peut gagner à pied, de la plus proche à la plus lointaine, sans celle d'où l'on part. */
+        List<Integer> mapsAround(int from) {
+            Set<Integer> found = new LinkedHashSet<>(List.of(from));
+            Deque<Integer> toVisit = new ArrayDeque<>(found);
+            while (!toVisit.isEmpty()) {
+                exitsOf(toVisit.poll()).stream().map(exit -> exit.arrival().mapId()).filter(found::add)
+                        .forEach(toVisit::add);
+            }
+            return found.stream().skip(1).toList();
+        }
+
+        /** Les bords à passer pour y aller par le plus court chemin ; vide si aucun n'y mène. */
+        Optional<List<Exit>> route(int from, int to) {
+            if (!exits.containsKey(from) || !exits.containsKey(to)) {
+                return Optional.empty();
+            }
+            Map<Integer, List<Exit>> routes = new HashMap<>(Map.of(from, List.of()));
+            Deque<Integer> toVisit = new ArrayDeque<>(List.of(from));
+            while (!toVisit.isEmpty() && !routes.containsKey(to)) {
+                int mapId = toVisit.poll();
+                for (Exit exit : exitsOf(mapId)) {
+                    if (!routes.containsKey(exit.arrival().mapId())) {
+                        List<Exit> longer = new ArrayList<>(routes.get(mapId));
+                        longer.add(exit);
+                        routes.put(exit.arrival().mapId(), longer);
+                        toVisit.add(exit.arrival().mapId());
+                    }
+                }
+            }
+            return Optional.ofNullable(routes.get(to));
         }
 
         boolean hasLandingOn(int mapId) {

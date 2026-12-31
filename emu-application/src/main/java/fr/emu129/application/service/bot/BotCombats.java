@@ -16,9 +16,13 @@ public interface BotCombats {
     /** Il s'en va au milieu du combat, comme un joueur qui abandonne. */
     void abandon(CharacterId bot);
 
-    /** Les combats de joueurs qu'un bot peut encore rejoindre sur cette carte. */
+    /** Les combats, de joueurs ou de bots, qu'un bot peut encore rejoindre sur cette carte. */
     List<Call> callsOn(int mapId);
 
+    /** Partout, les joueurs qui demandent de l'aide. */
+    List<Plea> pleas();
+
+    /** Faux si le combat a commencé, ou s'il est complet. */
     boolean join(CharacterId bot, Call call);
 
     /** Ce qui lui reste de vie, en pour cent. */
@@ -30,7 +34,18 @@ public interface BotCombats {
     /** Un groupe que les joueurs cherchent, comme celui d'un archimonstre : il leur est laissé. */
     boolean isCoveted(int mapId, MonsterGroup group);
 
-    /** @param level celui du joueur qui a lancé ce combat */
-    record Call(int fightId, long leaderId, int level) {
+    /**
+     * @param level  celui du personnage qui a lancé ce combat
+     * @param urgent il demande de l'aide
+     */
+    record Call(int fightId, long leaderId, int level, boolean urgent) {
+
+        boolean isFromBot() {
+            return leaderId >= CharacterId.FIRST_BOT;
+        }
+    }
+
+    /** @param room combien de bots peuvent encore venir */
+    record Plea(int mapId, Call call, int room) {
     }
 }

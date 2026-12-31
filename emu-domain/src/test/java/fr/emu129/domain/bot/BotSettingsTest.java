@@ -152,6 +152,17 @@ class BotSettingsTest {
     }
 
     @Test
+    void theChancesOfABandAreAPercentage() {
+        for (int percent : new int[]{-1, 101}) {
+            assertThat(new BotSettings(true, ON.population(), ON.zones(), ON.activities(), 1, 60, ON.breeds(), false,
+                    BotHabits.DEFAULT.grouping(percent)).problems()).containsExactly(Problem.INVALID_HELP);
+        }
+        assertThat(new BotSettings(true, ON.population(), ON.zones(), ON.activities(), 1, 60, ON.breeds(), false,
+                BotHabits.DEFAULT.helping(5).grouping(100)).habits()).extracting(BotHabits::helpPercent,
+                BotHabits::groupPercent).containsExactly(5, 100);
+    }
+
+    @Test
     void someArePlayingMoreThanOthers() {
         Map<BotPace, Long> paces = LongStream.range(0, 100)
                 .mapToObj(rank -> BotPace.of(new CharacterId(CharacterId.FIRST_BOT + rank)))

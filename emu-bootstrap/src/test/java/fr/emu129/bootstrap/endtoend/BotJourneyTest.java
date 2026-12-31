@@ -63,15 +63,16 @@ class BotJourneyTest extends EndToEndTest {
     }
 
     @Test
-    void aBotJoinsTheFightOfAPlayer() throws Exception {
+    void aBotJoinsTheFightOfAPlayerWhoAsksForHelp() throws Exception {
         Dummy dummy = Dummy.create(database("world.db"), 60, 1000, 0);
         try (TestPlayer player = newPlayer("Bagarreuse", 8).level(60)) {
             assertThat(bots.change(new BotSettings(true, new BotPopulation(BotPopulation.Mode.FIXED, 200, 0, 200,
                     BotPopulation.allDay()), Map.of(BotZone.ASTRUB, 1), Map.of(BotActivity.STROLL, 1), 55, 65,
-                    EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT.helping(100)))).isEmpty();
+                    EnumSet.allOf(Breed.class), false, BotHabits.DEFAULT.helping(1)))).isEmpty();
             readUntilItComes(player, "GM|+");
 
             player.meet(List.of(TestPlayer.PLAYER_CELL, TestPlayer.PLAYER_CELL - 1), dummy.monsterId());
+            player.client().send("fH");
             List<String> fight = readUntilItComes(player, "GR119");
             assertThat(fight).as("on his side of the placement").anyMatch(message -> message.startsWith("GM|+")
                     && message.contains(";19000"));

@@ -728,6 +728,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   mouvements du compte connecté, `POST /api/shop/vip/{week|month|quarter|half-year|year}` achète un abonnement, ou prolonge celui en cours.
   Prix : `emu.ogrines.vip.week`, `month`, `quarter`, `half-year` et `year` (`EMU_OGRINES_VIP_HALFYEAR`…) ; 0 retire la durée de la
   boutique.
+- Roue des ogrines (EMU129-361) : un tour par compte et par jour, qui revient à minuit, heure de Paris. `GET /api/wheel` donne les
+  lots et leurs chances, `GET /api/account/wheel` le temps avant le prochain tour, `POST /api/account/wheel` joue : le serveur tire
+  le lot et le crédite dans la même transaction que le tour (`ogrine_wheel_spins`, dont la clé refuse un second tour). Lots :
+  `emu.ogrines.wheel.prizes`, dont les chances font 100, sinon le serveur ne démarre pas.
 - Banque et zaaps depuis n'importe où, pour les VIP (EMU129-375) : `VB` ouvre sa banque (`/banque`), `VZ` la liste des
   zaaps (`/zaap`), aux mêmes prix que devant le banquier ou le zaap, et seulement vers les zaaps connus. Refusés en combat,
   mort, en donjon, en prison et pendant un échange (`VipPerks`) ; les zaaps le sont aussi sur une carte qui interdit la

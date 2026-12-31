@@ -83,6 +83,14 @@ emu:
       quarter: 2700
       half-year: 5000
       year: 9000
+    wheel:                         # roue du site, un tour par jour ; les chances sont en pour cent et font 100 en tout
+      prizes:
+        - { ogrines: 10, chance: 40 }
+        - { ogrines: 20, chance: 30 }
+        - { ogrines: 50, chance: 17 }
+        - { ogrines: 100, chance: 9 }
+        - { ogrines: 300, chance: 3 }
+        - { ogrines: 1000, chance: 1 }
   duty-free:
     enabled: true                  # false : le Duty Free est fermé, !shop n'y mène plus
   events:

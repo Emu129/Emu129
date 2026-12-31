@@ -20,6 +20,7 @@ import fr.emu129.application.port.out.BotLog;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.domain.bot.BotAction;
 import fr.emu129.domain.bot.BotActivity;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotProfile;
@@ -66,6 +67,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotBusiness business;
     private final BotChatter chatter;
     private final BotRefusals refusals;
+    private final BotWatchman watchman;
     private final BotLog log;
     private final Clock clock;
     private final RandomGenerator random;
@@ -78,7 +80,8 @@ public final class BotEngine implements RunBotsUseCase {
     /** @param clock à l'heure du serveur : elle décide des heures creuses */
     public BotEngine(BotSettingsStore settings, BotWorld world, BotRoster roster, BotFactory factory,
                      BotRefusals refusals, BotCombats combats, BotLabour labour, BotBusiness business,
-                     BotStalls stalls, BotChatter chatter, BotLog log, Clock clock, RandomGenerator random) {
+                     BotStalls stalls, BotChatter chatter, BotWatchman watchman, BotLog log,
+                     Clock clock, RandomGenerator random) {
         this.settings = Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(world, "world");
         this.presence = world.presence();
@@ -90,11 +93,13 @@ public final class BotEngine implements RunBotsUseCase {
         this.business = Objects.requireNonNull(business, "business");
         this.chatter = Objects.requireNonNull(chatter, "chatter");
         this.refusals = Objects.requireNonNull(refusals, "refusals");
+        this.watchman = Objects.requireNonNull(watchman, "watchman");
         this.log = Objects.requireNonNull(log, "log");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
         this.territories = new BotTerritories(maps, world.teleporters(), world.zaaps());
-        this.moves = new BotMoves(presence, maps, world.teleporters(), world.populations(), world.characters(), random);
+        this.moves = new BotMoves(presence, maps, world.teleporters(), world.populations(), world.characters(),
+                watchman, random);
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
         this.harvests = new BotHarvests(labour, moves, strolls, random);
@@ -106,6 +111,7 @@ public final class BotEngine implements RunBotsUseCase {
     public synchronized void tick() {
         Instant now = clock.instant();
         BotSettings current = settings.freshWithin(SETTINGS_FRESHNESS, now);
+        watchman.obey(current.watch());
         if (!current.enabled()) {
             if (running) {
                 removeAll();
@@ -166,6 +172,7 @@ public final class BotEngine implements RunBotsUseCase {
             }
             if (player.get().fighting()) {
                 hunts.prepare(bot, now);
+                watchman.checkFight(bot.id(), player.get().mapId(), now);
             } else if (bot.wasFighting()) {
                 comeBack(bot, player.get(), now);
             } else {
@@ -174,6 +181,7 @@ public final class BotEngine implements RunBotsUseCase {
         } catch (RuntimeException failure) {
             // Un bot qui échoue ne doit priver ni les autres de leur battement, ni les joueurs de leur carte.
             log.failed(bot.name(), failure);
+            watchman.failed(bot.id(), "activité " + bot.activity().label(), failure);
             remove(bot);
         }
     }
@@ -189,9 +197,10 @@ public final class BotEngine implements RunBotsUseCase {
             remove(bot);
         } else if (!helps(bot, player, current, now) && bot.isReady(now)
                 && !hunts.rest(bot, player, now)) {
+            watchman.lookAround(bot.id(), player.mapId(), now);
             if (bot.isMarketDay(now)) {
                 bot.nextMarketAt(nextMarket(now));
-                business.visitMarket(bot.id(), affairsOf(bot, current.habits()), now);
+                visitMarket(bot, affairsOf(bot, current.habits()), now);
                 return;
             }
             switch (bot.activity()) {
@@ -201,6 +210,16 @@ public final class BotEngine implements RunBotsUseCase {
                 default -> strolls.act(bot, player, now);
             }
         }
+    }
+
+    private void visitMarket(Bot bot, BotHabits habits, Instant now) {
+        long before = kamasOf(bot);
+        business.visitMarket(bot.id(), habits, now);
+        watchman.note(bot.id(), BotAction.Kind.MARKET, "", before + " kamas avant, " + kamasOf(bot) + " après");
+    }
+
+    private long kamasOf(Bot bot) {
+        return roster.find(bot.id()).map(profile -> profile.character().kamas().amount()).orElse(0L);
     }
 
     /** Un marchand garde son butin pour son étal. */
@@ -278,7 +297,9 @@ public final class BotEngine implements RunBotsUseCase {
             }
         } catch (RuntimeException failure) {
             log.failed(bot.name(), failure);
+            watchman.failed(bot.id(), "départ", failure);
         }
+        watchman.left(bot.id());
         moves.disappear(bot.id());
         goneSince.put(bot.id(), clock.instant());
         roster.save(bot.id());
@@ -312,13 +333,14 @@ public final class BotEngine implements RunBotsUseCase {
                 .orElseGet(() -> factory.create(current, zone, place.get()));
         CharacterId id = profile.character().id();
         roster.shelter(id, strolls.shelterIn(territories.of(zone)));
-        BotConnection connection = new BotConnection(id);
+        BotConnection connection = new BotConnection(id, news -> watchman.hear(id, news));
         Bot bot = new Bot(id, profile.character().name().value(), connection, zone, activity,
                 now.plus(Duration.ofMinutes(random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES + 1))),
                 now.plusSeconds(random.nextInt(2, 8)));
         bot.nextMarketAt(nextMarket(now));
         bots.put(id, bot);
         moves.appear(profile, connection);
+        watchman.arrived(id, bot.name(), activity.label());
     }
 
     /** Il revient reposé. */

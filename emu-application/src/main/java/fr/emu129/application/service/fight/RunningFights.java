@@ -19,12 +19,24 @@ final class RunningFights {
     private final PresenceRegistry presence;
     private final FightSpectators spectators;
     private final Map<CharacterId, RunningFight> byCharacter;
+    private volatile FightFailures failures = (players, step, failure) -> { };
 
     RunningFights(PresenceRegistry presence, FightSpectators spectators,
                   Map<CharacterId, RunningFight> byCharacter) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.spectators = Objects.requireNonNull(spectators, "spectators");
         this.byCharacter = Objects.requireNonNull(byCharacter, "byCharacter");
+    }
+
+    void watchFailuresWith(FightFailures watcher) {
+        failures = Objects.requireNonNull(watcher, "watcher");
+    }
+
+    /** Joue une étape de ce combat ; une erreur est notée, signalée, et n'empêche pas la suite. */
+    boolean attempt(RunningFight running, String step, Runnable action) {
+        return FightSteps.attempt(step, action, failure -> failures.failed(running.fight().fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && !running.fight().isSummon(fighter.id()))
+                .map(fighter -> new CharacterId(fighter.id())).toList(), step, failure));
     }
 
     boolean engaged(CharacterId characterId) {

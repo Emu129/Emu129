@@ -114,11 +114,11 @@ public final class FightService implements FightUseCase {
         this.presence = Objects.requireNonNull(presence, "presence");
         HonourSpoils honour = new HonourSpoils(allegiances);
         fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
-        spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random,
-                rates);
         Map<CharacterId, RunningFight> byCharacter = new ConcurrentHashMap<>();
         spectators = new FightSpectators(presence, byCharacter);
         fights = new RunningFights(presence, spectators, byCharacter);
+        spoils = new FightSpoils(presence, fights, combatData, inventories, progressions, gifts, riderExperience,
+                random, rates);
         teamOptions = new TeamOptions(presence);
         sentries = new Sentries(presence, maps, allegiances);
         aggressions = new MonsterAggressions(monsters, populations, allegiances);
@@ -153,6 +153,11 @@ public final class FightService implements FightUseCase {
     /** @param byMonster ce que fait un monstre de ce modèle à son tour, s'il ne joue pas comme les autres */
     public void scriptMonstersWith(IntFunction<Optional<MonsterScript>> byMonster) {
         turns.scriptMonstersWith(byMonster);
+    }
+
+    /** @param watcher prévenu quand une étape d'un combat échoue */
+    public void watchFailuresWith(FightFailures watcher) {
+        fights.watchFailuresWith(watcher);
     }
 
     /** @param bodies monstre dont un joueur incarné prend la vie et les forces ; vide pour les autres */

@@ -101,7 +101,7 @@ class StandingBotsTest {
     private CharacterId bot(String name, int cell, int stacks) {
         PlayerCharacter bot = draft(name, cell).withId(roster.newCharacterId());
         roster.add(new BotProfile(bot, Inventory.EMPTY, Spellbook.EMPTY));
-        presence.place(new OnlinePlayer(bot, Orientation.DEFAULT, new BotConnection(bot.id()), false));
+        presence.place(new OnlinePlayer(bot, Orientation.DEFAULT, new BotConnection(bot.id(), news -> { }), false));
         for (int i = 1; i <= stacks; i++) {
             give(bot.id(), i, 5);
         }

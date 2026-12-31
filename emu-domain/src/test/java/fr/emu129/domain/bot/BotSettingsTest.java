@@ -47,6 +47,10 @@ class BotSettingsTest {
         assertThat(new BotSettings(true, ON.population(), Map.of(BotZone.ASTRUB, -5), ON.activities(), 30, 20,
                 ON.breeds(), false, new BotHabits(101, true, true, -1)).problems()).containsExactly(
                 Problem.INVALID_WEIGHT, Problem.INVALID_LEVELS, Problem.INVALID_HELP, Problem.INVALID_TRADE);
+        assertThat(ON.watched(new BotWatch(true, 19, false, 1)).problems()).containsExactly(Problem.INVALID_WATCH);
+        assertThat(ON.watched(new BotWatch(true, 1_001, false, 1)).problems()).containsExactly(Problem.INVALID_WATCH);
+        assertThat(ON.watched(new BotWatch(true, 20, false, 51)).problems()).containsExactly(Problem.INVALID_WATCH);
+        assertThat(ON.watched(new BotWatch(true, 1_000, true, 50)).problems()).isEmpty();
     }
 
     @Test

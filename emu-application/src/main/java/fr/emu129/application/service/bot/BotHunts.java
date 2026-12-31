@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.domain.bot.BotAction;
 import fr.emu129.domain.monster.MonsterGroup;
 
 /**
@@ -53,9 +54,16 @@ final class BotHunts {
             strolls.moveOn(bot, player, now);
             return;
         }
-        // Le groupe peut s'éloigner entre-temps : il aura marché pour rien.
-        moves.approach(player, quarry.get().cellId()).ifPresent(time -> bot.walking(
-                Bot.Walk.then(now.plus(time), arrival -> combats.engage(bot.id()))));
+        // Le groupe peut s'éloigner entre-temps : il aura marché pour rien. Hors d'atteinte, il cherche ailleurs.
+        moves.approach(player, quarry.get().cellId()).ifPresentOrElse(time -> bot.walking(
+                Bot.Walk.then(now.plus(time), arrival -> engage(bot, quarry.get()))),
+                () -> strolls.moveOn(bot, player, now));
+    }
+
+    private void engage(Bot bot, MonsterGroup group) {
+        boolean engaged = combats.engage(bot.id());
+        moves.watchman().note(bot.id(), BotAction.Kind.FIGHT, "groupe de niveau " + group.level(),
+                engaged ? "engagé" : "parti entre-temps");
     }
 
     private boolean isWithinReach(MonsterGroup group, OnlinePlayer player) {
@@ -103,6 +111,7 @@ final class BotHunts {
             }
             boolean joined = combats.join(bot.id(), planned.call());
             bot.helped(joined);
+            moves.watchman().note(bot.id(), BotAction.Kind.FIGHT, "d'un joueur", joined ? "rejoint" : "trop tard");
             return joined;
         }
         if (helpPercent > 0 && !bot.isResting()) {

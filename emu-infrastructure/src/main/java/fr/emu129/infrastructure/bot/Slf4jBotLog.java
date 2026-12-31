@@ -24,4 +24,9 @@ public final class Slf4jBotLog implements BotLog {
     public void failed(String botName, RuntimeException failure) {
         LOGGER.warn("Bot {} failed and leaves the game", botName, failure);
     }
+
+    @Override
+    public void reportFailed(RuntimeException failure) {
+        LOGGER.warn("Bot anomalies not reported, next try later: {}", failure.getMessage());
+    }
 }

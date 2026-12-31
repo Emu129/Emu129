@@ -19,6 +19,9 @@ import fr.emu129.domain.character.CharacterId;
 /** Un bot en jeu, et où il en est. Seul le battement du moteur y touche. */
 final class Bot {
 
+    /** Départs ratés d'affilée avant de renoncer à trouver la sortie. */
+    private static final int LOST_AFTER = 10;
+
     private final CharacterId id;
     private final String name;
     private final BotConnection connection;
@@ -29,6 +32,7 @@ final class Bot {
     private Optional<Walk> walk = Optional.empty();
     private int mapsToCross;
     private OptionalInt previousMap = OptionalInt.empty();
+    private int failedDepartures;
     private Optional<Refusal> refusal = Optional.empty();
     /** Quand il se dira prêt ; vide hors combat. */
     private Optional<Instant> readyAt = Optional.empty();
@@ -141,6 +145,19 @@ final class Bot {
 
     OptionalInt previousMap() {
         return previousMap;
+    }
+
+    /** Aucune sortie de cette carte n'est à sa portée. */
+    void lost() {
+        failedDepartures++;
+    }
+
+    void found() {
+        failedDepartures = 0;
+    }
+
+    boolean isLost() {
+        return failedDepartures >= LOST_AFTER;
     }
 
     Optional<Refusal> refusal() {

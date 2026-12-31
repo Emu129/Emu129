@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryBotAnomalies;
 import fr.emu129.application.fake.InMemoryBotSettings;
 import fr.emu129.application.fake.InMemoryBots;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
@@ -47,6 +48,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotAnomaly;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotProfile;
@@ -54,6 +56,7 @@ import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
+import fr.emu129.domain.bot.BotWatch;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -94,6 +97,8 @@ class BotEngineTest {
     private static final int EAST_EDGE = 246;
     private static final int WEST_EDGE = 232;
     private static final String WALKABLE = "HhGaeaaaaa";
+    private static final String WALL = "Hhaaeaaaaa";
+    private static final BotWatch WATCHED = new BotWatch(true, 200, false, 5);
 
     private final TestClock clock = new TestClock();
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
@@ -190,6 +195,9 @@ class BotEngineTest {
     };
     private final ScriptedCombats combats = new ScriptedCombats();
     private final RecordingConnection witness = new RecordingConnection();
+    private final BotAnomalies anomalies = new BotAnomalies(new InMemoryBotAnomalies());
+    private final List<BotInspector.Finding> findings = new ArrayList<>();
+    private final BotWatchman watchman = new BotWatchman(presence, bot -> findings, anomalies, clock);
     private MapPopulations populations;
     private BotEngine engine;
     private ManageBotsService bots;
@@ -238,6 +246,11 @@ class BotEngineTest {
             public void failed(String botName, RuntimeException failure) {
                 throw failure;
             }
+
+            @Override
+            public void reportFailed(RuntimeException failure) {
+                throw failure;
+            }
         };
         engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, populations, characters), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
@@ -245,7 +258,7 @@ class BotEngineTest {
                 new BotChatter(command -> {
                     said.add(command);
                     return new SpeakResult.Sent(1);
-                }, presence, business, new SplittableRandom(3)), log, clock, new SplittableRandom(7));
+                }, presence, business, new SplittableRandom(3)), watchman, log, clock, new SplittableRandom(7));
         bots = new ManageBotsService(store, engine);
     }
 
@@ -536,6 +549,62 @@ class BotEngineTest {
         assertThat(combats.recovered).as("it sits for a while").isEmpty();
         live(Duration.ofMinutes(5));
         assertThat(combats.recovered).contains(bot);
+    }
+
+    /** Le groupe se tient en 150 : ces murs l'entourent. */
+    private void wallIn(int... cells) {
+        StringBuilder data = new StringBuilder(WALKABLE.repeat(479));
+        for (int cell : cells) {
+            data.replace(cell * WALL.length(), (cell + 1) * WALL.length(), WALL);
+        }
+        maps.saveAll(List.of(new GameMap(NEXT_DOOR, "v", "", 15, 17, new MapCoordinates(1, 0, 0), data.toString())));
+        maps.moveToArea(NEXT_DOOR, BotZone.ASTRUB.areaId());
+    }
+
+    @Test
+    void theyGiveUpMonstersTheyCannotReach() {
+        wallIn(121, 135, 136, 149, 151, 164, 165, 179);
+        monsters(31, 5);
+        bots.change(fighting(3, 0).watched(WATCHED));
+        live(Duration.ofMinutes(30));
+        assertThat(combats.engaged).isEmpty();
+        assertThat(journals()).as("they tried").contains("près de la cellule 150 aucun chemin")
+                .as("then went elsewhere").anyMatch(line -> line.startsWith(NEXT_DOOR + ":"));
+        assertThat(anomalies.all()).isEmpty();
+    }
+
+    @Test
+    void whoCannotLeaveAMapGoesBackToTheZaap() {
+        link(ASTRUB_ZAAP, EAST_EDGE, NEXT_DOOR, 150);
+        wallIn(121, 135, 136, 149, 151, 164, 165, 179);
+        bots.change(asking(3).watched(WATCHED));
+        live(Duration.ofHours(1));
+        assertThat(anomalies.all()).anyMatch(anomaly -> anomaly.kind() == BotAnomaly.Kind.STUCK
+                && anomaly.subject().equals("map:" + NEXT_DOOR));
+        assertThat(journals()).anyMatch(line -> line.startsWith(NEXT_DOOR + ":150 vers " + ASTRUB_ZAAP + ":"));
+    }
+
+    private List<String> journals() {
+        return online().stream().map(bot -> bot.character().name().value()).flatMap(name ->
+                watchman.journalOf(name).stream()).map(action -> action.target() + " " + action.result()).toList();
+    }
+
+    @Test
+    void whatTheyDoIsWrittenDownOnlyIfAsked() {
+        findings.add(new BotInspector.Finding("npc:12", "Kerub", false, "ne dit rien"));
+        bots.change(asking(3));
+        live(Duration.ofMinutes(10));
+        assertThat(journals()).isEmpty();
+        assertThat(anomalies.all()).isEmpty();
+
+        bots.change(asking(3).watched(WATCHED));
+        live(Duration.ofMinutes(10));
+        assertThat(journals()).isNotEmpty();
+        assertThat(anomalies.all()).singleElement().extracting(BotAnomaly::subject).isEqualTo("npc:12");
+
+        bots.change(asking(3));
+        live(Duration.ofSeconds(1));
+        assertThat(journals()).isEmpty();
     }
 
     @Test

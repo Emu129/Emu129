@@ -42,15 +42,16 @@ final class BotStands {
                     .flatMap(cell -> moves.walkTo(player, cell));
             if (time.isPresent()) {
                 bot.travel(0);
-                bot.walking(Bot.Walk.then(now.plus(time.get()), arrival -> settle(bot, arrival)));
+                bot.walking(Bot.Walk.then(now.plus(time.get()), arrival -> settle(bot, player.mapId(), arrival)));
                 return;
             }
         }
         strolls.act(bot, player, now);
     }
 
-    private void settle(Bot bot, Instant now) {
-        if (stalls.open(bot.id(), now)) {
+    private void settle(Bot bot, int mapId, Instant now) {
+        // Un autre a pu prendre la dernière place pendant qu'il marchait.
+        if (stalls.hasRoomOn(mapId) && stalls.open(bot.id(), now)) {
             bot.keepsStall();
             moves.disappear(bot.id());
             stalls.show(bot.id());

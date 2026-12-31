@@ -21,6 +21,7 @@ import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
+import fr.emu129.domain.bot.BotWatch;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
 
@@ -54,7 +55,7 @@ class JdbcBotSettingsRepositoryTest {
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
                 Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, false, true, 7, new BotTalk(12,
                         Map.of(BotTopic.MAP, List.of("Salut, toi : ça va ?", "Yop"))),
-                        BotStallMode.SELLING));
+                        BotStallMode.SELLING), new BotWatch(true, 300, true, 9));
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);
         assertThat(settings.load()).isEqualTo(chosen);

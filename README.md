@@ -548,6 +548,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   reparaît dix minutes après sa défaite (`event_wanderers`). Un masque posé sur une coiffe attire parfois un cadeau et s'use en
   trente combats (`event_masks`). Les dates se règlent (`emu.events.halloween`). Estimés : les dates, le contenu des
   cadeaux, la chance d'en trouver, la force des monstres et celle du Jack'O Lent et Terne.
+- Sain Ballotin (V165) : du 14 au 21 février, Ballotin le Bouftou remplace les Bouftous de leur coin, de Tainéla et des
+  alentours d'Astrub. Qui le vainc attrape la rosissure : quinze combats en rose, avec 40 en prospection, que ni un duel ni la
+  Tête de Citwouille ne lèvent. Ses dates se règlent (`emu.events.valentine`). Estimés : les quinze combats et les teintes de rose.
 - Nowel (V154 et V155) : du 1er décembre au 6 janvier, Hector emmène du port de Madrestam à l'île de Nowel (il en ramène toute
   l'année), et Félix et Zezette s'installent au village d'Amakna (`event_npcs`). Félix désigne au hasard un gardien de donjon qui
   a volé une caisse (`gift_missions`, dès le niveau 20) ; la caisse est plus grosse si l'on porte le chapeau ou la cape du Papa

@@ -35,7 +35,12 @@ public final class JdbcEventGuideSource implements EventGuideSource {
                         UNION SELECT d.item_template_id FROM monster_drops d
                               JOIN event_sleepers s ON s.monster_id = d.monster_id
                               WHERE s.event = ? AND d.availability = 'PERMANENT'
-                        ORDER BY 1""", Integer.class, name, name, name, name),
+                        UNION SELECT d.item_template_id FROM monster_drops d
+                              JOIN event_monsters m ON m.replacement_id = d.monster_id
+                              WHERE m.event = ? AND d.availability = 'PERMANENT' AND NOT EXISTS (
+                                  SELECT 1 FROM monster_drops usual WHERE usual.monster_id = m.monster_id
+                                  AND usual.item_template_id = d.item_template_id)
+                        ORDER BY 1""", Integer.class, name, name, name, name, name),
                 jdbc.query("""
                         SELECT t.name, m.x, m.y, CASE WHEN s.name LIKE '//%' THEN a.name ELSE s.name END AS place
                         FROM event_npcs e JOIN npc_templates t ON t.id = e.template_id

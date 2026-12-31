@@ -41,6 +41,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.Stat;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
@@ -58,8 +59,13 @@ class HalloweenGearTest {
 
     private static final int CURSED_GOBBALL = 793;
     private static final int GOBBALL_GFX = 1566;
+    private static final int VALENTINE_GOBBALL = 1232;
+    private static final int BLUSH_FIGHTS = 15;
     private static final ItemTemplate CURSE = new ItemTemplate(8169, "Transformation Bouftou", 27,
             ItemSuperType.MUTATION, 1, 0, 1, List.of(ItemEffect.fixed(ItemUse.REMAINING_FIGHTS, 3)));
+    private static final ItemTemplate ROSINESS = new ItemTemplate(MonsterCurses.ROSINESS, "Malédiction du Ballotin", 27,
+            ItemSuperType.MUTATION, 1, 0, 1, List.of(ItemEffect.fixed(ItemUse.REMAINING_FIGHTS, BLUSH_FIGHTS),
+            ItemEffect.fixed(176, 40)));
     private static final ItemTemplate PUMPKIN = new ItemTemplate(MonsterCurses.PROTECTIVE_HAT, "Tête de Citwouille", 16,
             ItemSuperType.HAT, 1, 1, 1, List.of());
     private static final ItemTemplate MASK = new ItemTemplate(13106, "Masque de Bouftou", 16, ItemSuperType.HAT, 1, 0,
@@ -72,8 +78,9 @@ class HalloweenGearTest {
     private final TestClock clock = new TestClock();
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), new Lives(characters, presence, clock));
-    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(CURSE, PUMPKIN, MASK, GIFT);
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(CURSE, ROSINESS, PUMPKIN, MASK, GIFT);
     private final InMemoryEvents repository = new InMemoryEvents().curse(CURSED_GOBBALL, CURSE.id())
+            .curse(VALENTINE_GOBBALL, ROSINESS.id())
             .mask(new LuckyMask(MASK.id(), WorldEvent.HALLOWEEN, GIFT.id(), 1));
     private final WorldEvents events = new WorldEvents(Map.of(WorldEvent.HALLOWEEN, new EventSchedule(
             EventSchedule.Mode.ON, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)))), clock,
@@ -88,7 +95,8 @@ class HalloweenGearTest {
     HalloweenGearTest() {
         InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
         monsters.saveMonsters(List.of(new MonsterTemplate(CURSED_GOBBALL, "Bouftou d'Halouine", GOBBALL_GFX,
-                MonsterTemplate.DEFAULT_COLORS, List.of(5))));
+                MonsterTemplate.DEFAULT_COLORS, List.of(5)), new MonsterTemplate(VALENTINE_GOBBALL,
+                "Ballotin le Bouftou", 1663, MonsterTemplate.DEFAULT_COLORS, List.of(5))));
         curses = new MonsterCurses(repository, monsters, inventories, templates, presence);
         PlayerCharacter character = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Maudit"),
                 Breed.IOP, Gender.MALE, new Level(30), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
@@ -162,6 +170,29 @@ class HalloweenGearTest {
 
         assertThat(look()).isEqualTo(Appearance.NORMAL);
         assertThat(owned(CURSE)).isEmpty();
+    }
+
+    /** EMU129-355 : la rosissure de la Sain Ballotin. */
+    @Test
+    void theRosinessOfValentineLastsItsFights() {
+        wear(PUMPKIN);
+        win(VALENTINE_GOBBALL);
+
+        Appearance pink = look();
+        assertThat(pink.morph()).as("keeps its own look").isEmpty();
+        assertThat(pink.isBlushing()).isTrue();
+        assertThat(curses.appearanceOf(player, Appearance.NORMAL)).as("back in game").isEqualTo(pink);
+        assertThat(inventories.of(player).equipmentStats().get(Stat.PROSPECTION)).isEqualTo(40);
+        assertThat(curses.mayAttack(player, MonsterCurses.JACK_O_LANTERN)).as("no curse of Halloween").isFalse();
+
+        curses.duelWon(player);
+        for (int fight = 1; fight < BLUSH_FIGHTS; fight++) {
+            win(1);
+            assertThat(look()).as("after fight " + fight).isEqualTo(pink);
+        }
+        win(1);
+        assertThat(look()).isEqualTo(Appearance.NORMAL);
+        assertThat(owned(ROSINESS)).isEmpty();
     }
 
     @Test

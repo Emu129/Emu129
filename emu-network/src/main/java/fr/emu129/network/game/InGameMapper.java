@@ -33,6 +33,7 @@ import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Energy;
+import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.character.Stat;
@@ -146,6 +147,7 @@ final class InGameMapper {
 
     static PlayerView toActor(MapActor actor) {
         PlayerCharacter character = actor.character();
+        Colors colors = character.colors().seen(actor.appearance().isBlushing());
         boolean alive = character.energy().isAlive();
         Optional<MountLook> mount = actor.mount().filter(ridden -> alive);
         return new PlayerView(actor.cellId(), actor.orientation().id(), character.id().value(),
@@ -153,7 +155,7 @@ final class InGameMapper {
                 alive ? actor.appearance().morph().orElse(character.skin()) : AfterlifeMapper.skin(character),
                 actor.appearance().scale(),
                 character.gender().id(), character.allegiance().alignment().id(), character.level().value(),
-                rgb(character.colors().primary()), rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
+                rgb(colors.primary()), rgb(colors.secondary()), rgb(colors.tertiary()),
                 toAccessories(actor.accessories()), mount.map(MountLook::modelId).orElse(0),
                 actor.title().map(InGameMapper::toTitle).orElse(""),
                 mount.map(MountLook::chameleon).orElse(false),
@@ -250,8 +252,8 @@ final class InGameMapper {
                 yield new PlayerFighterView(fighter.cellId(), orientation, fighter.id(), character.name().value(),
                         character.breed().id(), player.skin(), DEFAULT_SCALE, character.gender().id(),
                         fighter.level(), character.allegiance().alignment().id(),
-                        rgb(character.colors().primary()), rgb(character.colors().secondary()),
-                        rgb(character.colors().tertiary()),
+                        rgb(player.colors().primary()), rgb(player.colors().secondary()),
+                        rgb(player.colors().tertiary()),
                         toAccessories(player.accessories()), stats,
                         player.mount().map(MountLook::modelId).orElse(0),
                         player.mount().map(MountLook::chameleon).orElse(false),

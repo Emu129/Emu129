@@ -2,6 +2,7 @@ package fr.emu129.domain.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fr.emu129.domain.character.Colors;
 import org.junit.jupiter.api.Test;
 
 /** Ce qui rend son dessin à un personnage transformé, camouflé ou caché. */
@@ -59,5 +60,17 @@ class AppearanceTest {
         Appearance incarnated = cursed.incarnatedAs(1701);
         assertThat(incarnated.cursedAs(1566)).isEqualTo(incarnated);
         assertThat(incarnated.uncursed()).isEqualTo(incarnated);
+    }
+
+    @Test
+    void theRosinessOnlyChangesTheColors() {
+        Appearance rosy = Appearance.NORMAL.blushing();
+
+        assertThat(rosy.isBlushing()).isTrue();
+        assertThat(rosy.morph()).isEmpty();
+        assertThat(rosy.afterFight()).isEqualTo(rosy);
+        assertThat(rosy.uncursed()).isEqualTo(Appearance.NORMAL);
+        assertThat(Colors.DEFAULT.seen(true)).isNotEqualTo(Colors.DEFAULT);
+        assertThat(Colors.DEFAULT.seen(false)).isEqualTo(Colors.DEFAULT);
     }
 }

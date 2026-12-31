@@ -84,6 +84,7 @@ class ServerRulesConfigurationTest {
                                                           EventSchedule.Mode grozilla, EventSeason summer) {
         return Map.of(WorldEvent.HALLOWEEN, new EventSchedule(halloween, autumn),
                 WorldEvent.CHRISTMAS, new EventSchedule(christmas, winter),
-                WorldEvent.GROZILLA, new EventSchedule(grozilla, summer));
+                WorldEvent.GROZILLA, new EventSchedule(grozilla, summer), WorldEvent.VALENTINE, new EventSchedule(
+                        EventSchedule.Mode.AUTO, new EventSeason(MonthDay.of(2, 14), MonthDay.of(2, 21))));
     }
 }

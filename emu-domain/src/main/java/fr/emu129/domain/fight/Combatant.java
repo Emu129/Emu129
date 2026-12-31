@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 
+import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.guild.TaxCollectorName;
@@ -40,9 +41,11 @@ public sealed interface Combatant {
      * @param weapon arme portée ; vide s'il frappe à mains nues
      * @param look   dessin de l'incarnation que lui donne son arme ; vide pour le sien
      * @param role   le monstre qu'il incarne le temps d'un combat, avec ses sorts ; vide s'il reste lui-même
+     * @param colors couleurs qu'on lui voit : les siennes, sauf s'il a attrapé la rosissure
      */
     record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
-                  Optional<Weapon> weapon, Gear gear, OptionalInt look, Optional<SummonedMonster> role)
+                  Optional<Weapon> weapon, Gear gear, OptionalInt look, Optional<SummonedMonster> role,
+                  Colors colors)
             implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
@@ -52,11 +55,12 @@ public sealed interface Combatant {
             Objects.requireNonNull(gear, "gear");
             Objects.requireNonNull(look, "look");
             Objects.requireNonNull(role, "role");
+            Objects.requireNonNull(colors, "colors");
         }
 
         public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
                       Optional<Weapon> weapon, Gear gear, OptionalInt look) {
-            this(character, accessories, mount, weapon, gear, look, Optional.empty());
+            this(character, accessories, mount, weapon, gear, look, Optional.empty(), character.colors());
         }
 
         /** Sous ses propres traits. */
@@ -81,7 +85,12 @@ public sealed interface Combatant {
         /** Le même joueur dans la peau de ce monstre : à pied, et sans rien de ce qu'il porte. */
         public Player playing(SummonedMonster monster, int gfxId) {
             return new Player(character, Accessories.NONE, Optional.empty(), Optional.empty(), Gear.NONE,
-                    OptionalInt.of(gfxId), Optional.of(monster));
+                    OptionalInt.of(gfxId), Optional.of(monster), colors);
+        }
+
+        /** Le même joueur, vu dans ces couleurs. */
+        public Player tinted(Colors shown) {
+            return new Player(character, accessories, mount, weapon, gear, look, role, shown);
         }
 
         /** Son dessin. */

@@ -1,6 +1,6 @@
 package fr.emu129.application.service.event;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -21,7 +21,7 @@ public final class EventMonsters {
     private final MapPopulations populations;
     private final MapRepository maps;
     private final MapRenewal renewal;
-    private final Map<WorldEvent, List<MonsterReplacement>> replacements = new HashMap<>();
+    private final Map<WorldEvent, List<MonsterReplacement>> replacements = new EnumMap<>(WorldEvent.class);
 
     public EventMonsters(WorldEvents events, EventRepository repository, MapPopulations populations, MapRepository maps,
                          PresenceRegistry presence) {

@@ -14,7 +14,9 @@ import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Energy;
+import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.MapPosition;
@@ -90,6 +92,15 @@ public final class BotAwareCharacterRepository implements CharacterRepository {
             bots.updateAndSave(id, character -> character.renamed(name));
         } else {
             players.updateName(id, name);
+        }
+    }
+
+    @Override
+    public void updateAppearance(CharacterId id, Gender gender, Colors colors) {
+        if (id.isBot()) {
+            bots.updateAndSave(id, character -> character.redrawn(gender, colors));
+        } else {
+            players.updateAppearance(id, gender, colors);
         }
     }
 

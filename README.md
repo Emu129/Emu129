@@ -742,6 +742,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   mouvements du compte connecté, `POST /api/shop/vip/{week|month|quarter|half-year|year}` achète un abonnement, ou prolonge celui en cours.
   Prix : `emu.ogrines.vip.week`, `month`, `quarter`, `half-year` et `year` (`EMU_OGRINES_VIP_HALFYEAR`…) ; 0 retire la durée de la
   boutique.
+- Services sur un personnage (EMU129-350) : `GET /api/account/characters/services` donne les prix et les personnages du compte sur
+  ce serveur, `POST /api/account/characters/{nom}/services/{name|gender|colors|new-life}` (`newName`, `colors`) en achète un. Le
+  personnage doit être hors du jeu, et son nom suit les règles de la création. Prix : `emu.ogrines.services.*`, 0 retire le service.
+  `OgrineTill` débite la base des comptes avant de livrer sur le serveur de jeu, et rembourse si la livraison échoue.
 - Roue des ogrines (EMU129-361) : un tour par compte et par jour, qui revient à minuit, heure de Paris. `GET /api/wheel` donne les
   lots et leurs chances, `GET /api/account/wheel` le temps avant le prochain tour, `POST /api/account/wheel` joue : le serveur tire
   le lot et le crédite dans la même transaction que le tour (`ogrine_wheel_spins`, dont la clé refuse un second tour). Lots :

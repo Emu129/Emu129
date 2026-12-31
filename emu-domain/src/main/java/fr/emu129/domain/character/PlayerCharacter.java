@@ -85,6 +85,11 @@ public record PlayerCharacter(
                 baseCharacteristics, lifeLost, energy, allegiance);
     }
 
+    public PlayerCharacter redrawn(Gender newGender, Colors newColors) {
+        return new PlayerCharacter(id, accountId, name, breed, newGender, level, progress, newColors, kamas, position,
+                baseCharacteristics, lifeLost, energy, allegiance);
+    }
+
     public PlayerCharacter withKamas(Kamas newKamas) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position,
                 baseCharacteristics, lifeLost, energy, allegiance);

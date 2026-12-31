@@ -17,7 +17,9 @@ import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Energy;
+import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.MapPosition;
@@ -91,6 +93,11 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     @Override
     public void updateName(CharacterId id, CharacterName name) {
         characters.replaceAll(character -> character.id().equals(id) ? character.renamed(name) : character);
+    }
+
+    @Override
+    public void updateAppearance(CharacterId id, Gender gender, Colors colors) {
+        characters.replaceAll(character -> character.id().equals(id) ? character.redrawn(gender, colors) : character);
     }
 
     @Override

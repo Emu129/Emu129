@@ -256,6 +256,37 @@ class AccountApiTest {
     }
 
     @Test
+    void aPlayerBuysANewLifeForItsCharacter() throws Exception {
+        character("Chrysalide");
+        HttpClient player = browser();
+        String services = "/api/account/characters/services";
+        String purchase = "/api/account/characters/chrysalide/services/";
+        assertThat(send(player, "GET", services, null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", purchase + "gender", "{}").statusCode()).isEqualTo(401);
+        send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        assertThat(send(player, "GET", services, null).body())
+                .contains("\"prices\":{\"name\":500,\"gender\":500,\"colors\":300,\"new-life\":1000}")
+                .contains("{\"name\":\"Chrysalide\",\"breed\":8,\"gender\":0,\"colors\":[-1,-1,-1]}");
+
+        ogrines.record(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
+                new OgrineMovement(Instant.now(), 5000, OgrineReason.WHEEL, ""));
+        assertThat(send(player, "POST", purchase + "wings", "{}").body()).contains("not_for_sale");
+        assertThat(send(player, "POST", purchase + "colors", "{\"colors\":[1,2]}").body()).contains("invalid_colors");
+        assertThat(send(player, "POST", purchase + "name", "{\"newName\":\"x\"}").body()).contains("invalid_name");
+        assertThat(send(player, "POST", purchase + "name", "{\"newName\":\"chrysalide\"}").body())
+                .contains("name_taken");
+        assertThat(send(player, "POST", "/api/account/characters/personne/services/gender", "{}").statusCode())
+                .isEqualTo(404);
+
+        assertThat(send(player, "POST", purchase + "new-life",
+                "{\"newName\":\"papillon\",\"colors\":[16711680,-1,255]}").body())
+                .startsWith("{\"name\":\"Papillon\",\"balance\":");
+        assertThat(send(player, "GET", services, null).body())
+                .contains("{\"name\":\"Papillon\",\"breed\":8,\"gender\":1,\"colors\":[16711680,-1,255]}")
+                .doesNotContain("Chrysalide");
+    }
+
+    @Test
     void theWheelTurnsOnceADay() throws Exception {
         HttpClient player = browser();
         assertThat(send(player, "GET", "/api/wheel", null).body())

@@ -112,4 +112,17 @@ class MapLayoutTest {
         assertThat(layout.areClose(-1, 0)).isFalse();
         assertThat(layout.areClose(0, CELLS)).isFalse();
     }
+
+    @Test
+    void sceneryIsClosedToFightersOnly() {
+        // Cellule 307 de la carte 10338 : un bloc de décor, de type 1.
+        MapLayout layout = layout("Ghiaeaad1m" + GROUND.repeat(CELLS - 1));
+
+        MapLayout fight = layout.forFights();
+
+        assertThat(layout.isWalkable(0)).as("still crossed outside fights").isTrue();
+        assertThat(fight.isWalkable(0)).isFalse();
+        assertThat(fight.isWalkable(1)).isTrue();
+        assertThat(fight.forFights()).isSameAs(fight);
+    }
 }

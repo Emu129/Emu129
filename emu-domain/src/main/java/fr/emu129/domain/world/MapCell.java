@@ -17,6 +17,9 @@ public record MapCell(int id, boolean walkable, boolean lineOfSight, int interac
     /** Plus petit type de déplacement d'un sol où un groupe de monstres peut se tenir. */
     private static final int FIRST_GROUND_MOVEMENT = 3;
 
+    /** Plus petit type de déplacement d'une cellule où l'on peut se battre. */
+    private static final int FIRST_FIGHT_MOVEMENT = 2;
+
     /** Type de déplacement du sol d'un enclos de dragodindes. */
     private static final int PADDOCK_MOVEMENT = 5;
 
@@ -32,6 +35,14 @@ public record MapCell(int id, boolean walkable, boolean lineOfSight, int interac
      */
     public boolean holdsMonsters() {
         return active && movement >= FIRST_GROUND_MOVEMENT;
+    }
+
+    /**
+     * Vrai si un combattant peut se tenir ici. Comme dans le client, le type 1 (décor, eau) ne se traverse pas en
+     * combat : il y est dessiné comme un obstacle ou un trou.
+     */
+    public boolean holdsFighters() {
+        return walkable && movement >= FIRST_FIGHT_MOVEMENT;
     }
 
     public boolean hasInteractiveObject() {

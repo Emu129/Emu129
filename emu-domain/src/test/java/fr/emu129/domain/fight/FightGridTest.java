@@ -2,14 +2,19 @@ package fr.emu129.domain.fight;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.ai.core.MovementMap;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MovementPath;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PathStep;
 
 class FightGridTest {
 
@@ -71,5 +76,23 @@ class FightGridTest {
         assertThat(grid.area(new AreaOfEffect('D', 2), 200, 230)).as("one ring out of two").hasSize(9)
                 .contains(230, 260, 200).doesNotContain(245);
         assertThat(grid.area(new AreaOfEffect('O', 1), 200, 260)).containsExactlyInAnyOrder(275, 245, 274, 246);
+    }
+
+    @Test
+    void nobodyStandsOnASceneryBlock() {
+        int block = 215;
+        String cells = FLOOR.repeat(block) + "Ghiaeaad1m" + FLOOR.repeat(CELLS - block - 1);
+        MapLayout layout = MapLayout.of(new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, cells));
+        FightGrid grid = new FightGrid(layout);
+
+        assertThat(grid.walkable(block)).isFalse();
+        assertThat(MovementMap.neighbours(grid, 200)).doesNotContain(block).hasSize(3);
+        assertThat(MovementPath.validate(grid.layout(), 200, List.of(new PathStep(Orientation.SOUTH_EAST, block))))
+                .isEmpty();
+        assertThat(new FightPlaces(List.of(200, block), List.of(300)).standableOn(layout))
+                .isEqualTo(new FightPlaces(List.of(200), List.of(300)));
+        FightPlaces generated = FightPlacement.around(layout, 200, 230, 8);
+        assertThat(generated.challengers()).hasSize(8).doesNotContain(block);
+        assertThat(generated.defenders()).hasSize(8).doesNotContain(block);
     }
 }

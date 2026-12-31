@@ -24,11 +24,11 @@ public final class FightPlacement {
      * @param perTeam cellules voulues par équipe ; il peut y en avoir moins si la carte manque de place
      */
     public static FightPlaces around(MapLayout layout, int challengerCell, int defenderCell, int perTeam) {
-        Objects.requireNonNull(layout, "layout");
+        MapLayout ground = Objects.requireNonNull(layout, "layout").forFights();
         Set<Integer> taken = new HashSet<>();
-        List<Integer> challengers = nearest(layout, challengerCell, perTeam, taken, Set.of(defenderCell));
+        List<Integer> challengers = nearest(ground, challengerCell, perTeam, taken, Set.of(defenderCell));
         taken.addAll(challengers);
-        List<Integer> defenders = nearest(layout, defenderCell, perTeam, taken, Set.of());
+        List<Integer> defenders = nearest(ground, defenderCell, perTeam, taken, Set.of());
         return new FightPlaces(challengers, defenders);
     }
 

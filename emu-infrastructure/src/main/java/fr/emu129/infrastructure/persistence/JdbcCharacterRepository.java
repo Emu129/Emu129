@@ -38,7 +38,7 @@ import fr.emu129.domain.world.MapPosition;
 /** SQL standard uniquement : identique sur SQLite et PostgreSQL. Couleur par défaut stockée NULL. */
 public final class JdbcCharacterRepository implements CharacterRepository {
 
-    private static final String COLUMNS = "id, account_id, name, breed, gender, level, "
+    static final String COLUMNS = "id, account_id, name, breed, gender, level, "
             + "experience, characteristic_points, spell_points, "
             + "color_1, color_2, color_3, kamas, map_id, cell_id, "
             + "strength, vitality, wisdom, chance, agility, intelligence, "
@@ -55,7 +55,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     @Override
     public List<PlayerCharacter> findByAccount(AccountId accountId) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE account_id = ? ORDER BY id")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE account_id = ? AND deleted_at IS NULL ORDER BY id")
                 .param(accountId.value())
                 .query(JdbcCharacterRepository::toCharacter)
                 .list();
@@ -63,7 +63,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     @Override
     public Optional<PlayerCharacter> findById(CharacterId id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE id = ?")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE id = ? AND deleted_at IS NULL")
                 .param(id.value())
                 .query(JdbcCharacterRepository::toCharacter)
                 .optional();
@@ -71,7 +71,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     @Override
     public Optional<PlayerCharacter> findByName(String name) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE LOWER(name) = LOWER(?)")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE LOWER(name) = LOWER(?) AND deleted_at IS NULL")
                 .param(name)
                 .query(JdbcCharacterRepository::toCharacter)
                 .optional();
@@ -79,7 +79,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     @Override
     public boolean existsByName(CharacterName name) {
-        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE LOWER(name) = LOWER(?)")
+        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE LOWER(name) = LOWER(?) AND deleted_at IS NULL")
                 .param(name.value())
                 .query(Long.class)
                 .single() > 0;
@@ -87,7 +87,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     @Override
     public int countByAccount(AccountId accountId) {
-        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE account_id = ?")
+        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE account_id = ? AND deleted_at IS NULL")
                 .param(accountId.value())
                 .query(Integer.class)
                 .single();
@@ -96,7 +96,9 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     @Override
     public Map<AccountId, Integer> countByAccounts() {
         Map<AccountId, Integer> counts = new HashMap<>();
-        jdbc.sql("SELECT account_id, COUNT(*) AS characters FROM characters GROUP BY account_id").query(row -> {
+        jdbc.sql("""
+                SELECT account_id, COUNT(*) AS characters FROM characters
+                WHERE deleted_at IS NULL GROUP BY account_id""").query(row -> {
             counts.put(new AccountId(row.getLong("account_id")), row.getInt("characters"));
         });
         return counts;
@@ -215,7 +217,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     @Override
     public int countByAlignment(Alignment alignment) {
-        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE alignment = ?")
+        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE alignment = ? AND deleted_at IS NULL")
                 .param(alignment.id())
                 .query(Integer.class)
                 .single();
@@ -293,7 +295,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         return Alignment.fromId(id).orElseThrow(() -> new SQLException("Unknown alignment " + id));
     }
 
-    private static PlayerCharacter toCharacter(ResultSet row, int rowNumber) throws SQLException {
+    static PlayerCharacter toCharacter(ResultSet row, int rowNumber) throws SQLException {
         return new PlayerCharacter(
                 new CharacterId(row.getLong("id")),
                 new AccountId(row.getLong("account_id")),

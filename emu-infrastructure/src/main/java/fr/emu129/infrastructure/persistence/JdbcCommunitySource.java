@@ -18,6 +18,9 @@ import fr.emu129.domain.item.EquipmentSlot;
 /** Les joueurs vus par le site, lus d'un bloc dans la sauvegarde. SQL identique sur SQLite et PostgreSQL. */
 public final class JdbcCommunitySource implements CommunitySource {
 
+    /** Sans les personnages supprimés que la sauvegarde garde encore. */
+    private static final String IN_THE_GAME = "character_id IN (SELECT id FROM characters WHERE deleted_at IS NULL)";
+
     private final JdbcClient jdbc;
 
     public JdbcCommunitySource(JdbcClient jdbc) {
@@ -41,7 +44,8 @@ public final class JdbcCommunitySource implements CommunitySource {
     private List<CharacterRow> characters() {
         return jdbc.sql("SELECT id, account_id, name, breed, gender, level, experience, color_1, color_2, color_3, "
                         + "hidden_profiles.character_id AS hidden FROM characters "
-                        + "LEFT JOIN hidden_profiles ON hidden_profiles.character_id = characters.id")
+                        + "LEFT JOIN hidden_profiles ON hidden_profiles.character_id = characters.id "
+                        + "WHERE deleted_at IS NULL")
                 .query((row, index) -> new CharacterRow(new CharacterId(row.getLong("id")),
                         new AccountId(row.getLong("account_id")), row.getString("name"), row.getInt("breed"),
                         row.getInt("gender"), row.getInt("level"), row.getLong("experience"),
@@ -57,7 +61,7 @@ public final class JdbcCommunitySource implements CommunitySource {
 
     private List<EquipmentRow> equipment() {
         return jdbc.sql("SELECT character_id, position, template_id FROM character_items "
-                        + "WHERE position BETWEEN :first AND :last")
+                        + "WHERE position BETWEEN :first AND :last AND " + IN_THE_GAME)
                 .param("first", EquipmentSlot.AMULET.position()).param("last", EquipmentSlot.SHIELD.position())
                 .query((row, index) -> new EquipmentRow(new CharacterId(row.getLong("character_id")),
                         row.getInt("position"), row.getInt("template_id")))
@@ -65,14 +69,16 @@ public final class JdbcCommunitySource implements CommunitySource {
     }
 
     private List<JobRow> jobs() {
-        return jdbc.sql("SELECT character_id, job_id, level, experience FROM character_jobs")
+        return jdbc.sql("SELECT character_id, job_id, level, experience FROM character_jobs WHERE "
+                        + IN_THE_GAME)
                 .query((row, index) -> new JobRow(new CharacterId(row.getLong("character_id")), row.getInt("job_id"),
                         row.getInt("level"), row.getLong("experience")))
                 .list();
     }
 
     private List<AchievementRow> achievements() {
-        return jdbc.sql("SELECT character_id, achievement_id, earned_at FROM character_achievements")
+        return jdbc.sql("SELECT character_id, achievement_id, earned_at FROM character_achievements WHERE "
+                        + IN_THE_GAME)
                 .query((row, index) -> new AchievementRow(new CharacterId(row.getLong("character_id")),
                         row.getInt("achievement_id"), Instant.ofEpochMilli(row.getLong("earned_at"))))
                 .list();

@@ -1,11 +1,13 @@
 package fr.emu129.bootstrap.config.game;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.AccountConnectionStore;
 import fr.emu129.application.port.out.AccountRepository;
@@ -13,6 +15,7 @@ import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterCountStore;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClassStatueRepository;
+import fr.emu129.application.port.out.DeletedCharacterStore;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketRedeemer;
@@ -29,6 +32,7 @@ import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
+import fr.emu129.application.port.out.UnitOfWork;
 import fr.emu129.application.service.account.RecordConnectionService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.account.VipMemberships;
@@ -39,6 +43,7 @@ import fr.emu129.application.service.character.CharacterCounts;
 import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
+import fr.emu129.application.service.character.DeletedCharacters;
 import fr.emu129.application.service.character.ListCharactersService;
 import fr.emu129.application.service.character.ProgressCharacterService;
 import fr.emu129.application.service.character.Progressions;
@@ -68,6 +73,7 @@ import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.Title;
+import fr.emu129.infrastructure.persistence.JdbcDeletedCharacterStore;
 
 /** Les personnages : création, entrée en jeu, progression, vie et énergie. */
 @Configuration(proxyBeanMethods = false)
@@ -115,8 +121,20 @@ class CharacterConfiguration {
 
     @Bean
     DeleteCharacterService deleteCharacterService(CharacterRepository characters, DomainEventPublisher events,
-                                                  CharacterCounts counts) {
-        return new DeleteCharacterService(characters, events, counts);
+                                                  CharacterCounts counts, DeletedCharacters deleted) {
+        return new DeleteCharacterService(characters, events, counts, deleted::delete);
+    }
+
+    @Bean
+    JdbcDeletedCharacterStore deletedCharacterStore(JdbcClient jdbc) {
+        return new JdbcDeletedCharacterStore(jdbc);
+    }
+
+    @Bean
+    DeletedCharacters deletedCharacters(DeletedCharacterStore store, UnitOfWork unitOfWork, Clock clock,
+                                        EmuProperties properties) {
+        return new DeletedCharacters(store, unitOfWork, clock,
+                Duration.ofDays(properties.ogrines().services().restorableDays()));
     }
 
     @Bean

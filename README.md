@@ -748,6 +748,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Emplacements de personnage (EMU129-426) : `GET` et `POST /api/account/characters/slots` disent combien le compte en a sur ce
   serveur et en vendent un de plus. Prix et limite : `emu.ogrines.services.slot` et `most-slots`. Une remise à zéro de saison les
   efface avec les personnages.
+- Restauration (EMU129-429) : un personnage supprimé reste 30 jours dans la sauvegarde (`characters.deleted_at`,
+  `emu.ogrines.services.restorable-days`), invisible pour tout le reste ; son nom est libre aussitôt. Il quitte sa guilde, son
+  mariage, ses traques, sa prison et son étal, et garde objets, montures, métiers et quêtes. `GET` et
+  `POST /api/account/characters/deleted` le rendent contre `emu.ogrines.services.restore`, s'il reste un emplacement.
 - Nom de guilde (EMU129-427) : `GET` et `POST /api/account/characters/guilds`, pour les guildes que mène un personnage du
   compte. Les membres en jeu voient le nouveau nom aussitôt. Prix : `emu.ogrines.services.guild-name`.
 - Services sur un personnage (EMU129-350) : `GET /api/account/characters/services` donne les prix et les personnages du compte sur

@@ -36,7 +36,8 @@ class DeleteCharacterServiceTest {
     private final InMemoryCharacterCountStore counts = new InMemoryCharacterCountStore();
     private final CharacterCounts characterCounts = new CharacterCounts(4007, characters, counts);
     private final DeleteCharacterService service =
-            new DeleteCharacterService(characters, new RecordingEventPublisher(), characterCounts);
+            new DeleteCharacterService(characters, new RecordingEventPublisher(), characterCounts,
+                    characters::remove);
 
     private static Account account(long id) {
         return new Account(new AccountId(id), new Username("user" + id), new PasswordHash("x"), "User",

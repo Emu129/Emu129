@@ -17,6 +17,8 @@ public record ShopReceipt(Outcome outcome, long balance) {
         NO_MORE_SLOTS,
         /** Aucun personnage du compte ne porte ce nom. */
         CHARACTER_NOT_FOUND,
+        /** Le compte a déjà tous les personnages que ses emplacements permettent. */
+        ACCOUNT_FULL,
         NOT_GUILD_LEADER,
         INVALID_NAME,
         NAME_TAKEN

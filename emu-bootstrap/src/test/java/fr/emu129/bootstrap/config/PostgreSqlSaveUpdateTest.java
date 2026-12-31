@@ -27,6 +27,9 @@ class PostgreSqlSaveUpdateTest {
     private static final int ERATZ = 4007;
     private static final int LITHINIEL = 643;
 
+    /** Ce que la boutique garde sur chaque serveur. */
+    private static final List<String> SHOP_TABLES = List.of("character_slots");
+
     private static final List<String> ACCOUNTS = List.of(
             "INSERT INTO accounts (username, password_hash, nickname, game_master_level, banned) VALUES "
                     + "('alice', 'hash', 'Alice', 1, FALSE), ('bob', 'hash', 'Bob', 0, TRUE)",
@@ -129,10 +132,11 @@ class PostgreSqlSaveUpdateTest {
         });
     }
 
-    /** Ni les bots ni les ogrines n'existaient en 1.4.0 : leurs tables naissent vides. */
+    /** Ni les bots, ni les ogrines, ni leur boutique n'existaient en 1.4.0 : leurs tables naissent vides. */
     private static void removeTablesBornLater(Map<String, Object> content) {
         content.entrySet().removeIf(table -> {
-            boolean born = table.getKey().startsWith("bot_") || table.getKey().startsWith("ogrine_");
+            boolean born = table.getKey().startsWith("bot_") || table.getKey().startsWith("ogrine_")
+                    || SHOP_TABLES.contains(table.getKey());
             if (born) {
                 assertThat(table.getValue()).as(table.getKey()).isEqualTo(List.of());
             }

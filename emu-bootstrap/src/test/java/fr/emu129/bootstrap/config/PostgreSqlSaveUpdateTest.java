@@ -27,6 +27,9 @@ class PostgreSqlSaveUpdateTest {
     private static final int ERATZ = 4007;
     private static final int LITHINIEL = 643;
 
+    /** Ce que la boutique garde sur chaque serveur. */
+    private static final List<String> SHOP_TABLES = List.of("character_slots");
+
     private static final List<String> ACCOUNTS = List.of(
             "INSERT INTO accounts (username, password_hash, nickname, game_master_level, banned) VALUES "
                     + "('alice', 'hash', 'Alice', 1, FALSE), ('bob', 'hash', 'Bob', 0, TRUE)",
@@ -108,8 +111,8 @@ class PostgreSqlSaveUpdateTest {
         accounts.keySet().removeAll(List.of("season_resets", SaveTables.COMMON.history()));
         Map<String, Object> characters = contentOf(eratz);
         characters.remove(SaveTables.SERVER.history());
-        removeTablesBornLater(accounts);
-        removeTablesBornLater(characters);
+        removeWhatWasBornLater(accounts);
+        removeWhatWasBornLater(characters);
         assertThat(accounts).hasSize(8);
         assertThat(accounts.keySet()).doesNotContainAnyElementsOf(characters.keySet());
         Map<String, Object> together = new TreeMap<>(accounts);
@@ -121,7 +124,7 @@ class PostgreSqlSaveUpdateTest {
         assertThat(together).isEqualTo(mainBefore);
 
         Map<String, Object> newSeason = contentOf(lithiniel);
-        removeTablesBornLater(newSeason);
+        removeWhatWasBornLater(newSeason);
         newSeason.forEach((table, rows) -> {
             if (!table.equals(SaveTables.SERVER.history())) {
                 assertThat(rows).as(table).isEqualTo(seasonBefore.get(table));
@@ -129,15 +132,19 @@ class PostgreSqlSaveUpdateTest {
         });
     }
 
-    /** Ni les bots ni les ogrines n'existaient en 1.4.0 : leurs tables naissent vides. */
-    private static void removeTablesBornLater(Map<String, Object> content) {
+    /** Ni les bots, ni les ogrines, ni leur boutique n'existaient en 1.4.0 : leurs tables naissent vides. */
+    private static void removeWhatWasBornLater(Map<String, Object> content) {
         content.entrySet().removeIf(table -> {
-            boolean born = table.getKey().startsWith("bot_") || table.getKey().startsWith("ogrine_");
+            boolean born = table.getKey().startsWith("bot_") || table.getKey().startsWith("ogrine_")
+                    || SHOP_TABLES.contains(table.getKey());
             if (born) {
                 assertThat(table.getValue()).as(table.getKey()).isEqualTo(List.of());
             }
             return born;
         });
+        // Personne n'avait encore de personnage gardé après sa suppression.
+        content.computeIfPresent("characters", (table, rows) -> ((List<?>) rows).stream()
+                .map(row -> row.toString().replace(", deleted_at=null", "")).toList());
     }
 
     @Test

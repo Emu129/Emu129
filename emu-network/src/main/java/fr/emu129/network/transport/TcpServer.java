@@ -41,6 +41,9 @@ public final class TcpServer {
         }
         acceptorGroup = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         workerGroup = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
+        SlowMessages slowMessages = new SlowMessages();
+        // Le fil qui accepte les connexions ne traite aucun message : il voit les autres attendre
+        acceptorGroup.scheduleAtFixedRate(slowMessages::inspect, 1, 1, TimeUnit.SECONDS);
         ServerBootstrap bootstrap = new ServerBootstrap()
                 .group(acceptorGroup, workerGroup)
                 .channel(NioServerSocketChannel.class)
@@ -53,7 +56,7 @@ public final class TcpServer {
                                 .addLast("frames", new FrameDecoder(settings.maxFrameLength()))
                                 .addLast("encoder", ENCODER)
                                 .addLast("session", new SessionChannelHandler(settings.name(),
-                                        settings.trustedRelays(), sessionFactory));
+                                        settings.trustedRelays(), slowMessages, sessionFactory));
                     }
                 });
         serverChannel = bootstrap.bind(settings.bindAddress(), settings.port()).syncUninterruptibly().channel();

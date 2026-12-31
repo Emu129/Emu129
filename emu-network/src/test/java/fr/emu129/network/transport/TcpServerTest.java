@@ -3,14 +3,17 @@ package fr.emu129.network.transport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -98,6 +101,41 @@ class TcpServerTest {
 
         assertThat(addressAfter(relays, "PROXY UNKNOWN\r\nAV\n\0", "AV")).isEqualTo("127.0.0.1");
         assertThat(addressAfter(relays, "PROXY TCP4 localhost\r\nAV\n\0", "AV")).isEqualTo("127.0.0.1");
+    }
+
+    @Test
+    void theServerSaysWhereAMessageIsStuckBeforeItEnds() throws Exception {
+        PrintStream original = System.err;
+        ByteArrayOutputStream logs = new ByteArrayOutputStream();
+        CountDownLatch end = new CountDownLatch(1);
+        TcpServer stuck = new TcpServer(new TcpServerSettings("stuck", "127.0.0.1", 0, 1024, Duration.ofSeconds(30)),
+                sink -> new ConnectionSession() {
+                    @Override
+                    public void onConnected() {
+                    }
+
+                    @Override
+                    public void onMessage(String rawMessage) {
+                        try {
+                            end.await();
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                        }
+                    }
+                });
+        System.setErr(new PrintStream(logs, true, StandardCharsets.UTF_8));
+        stuck.start();
+        try (Socket client = new Socket("127.0.0.1", stuck.boundPort())) {
+            client.getOutputStream().write("DR1|2\n\0".getBytes(StandardCharsets.UTF_8));
+            for (int i = 0; i < TIMEOUT_SECONDS * 20 && !logs.toString(StandardCharsets.UTF_8).contains("CountDownLatch"); i++) {
+                Thread.sleep(50);
+            }
+            assertThat(logs.toString(StandardCharsets.UTF_8)).contains("is still waiting for 'DR1|2'", "CountDownLatch");
+        } finally {
+            end.countDown();
+            stuck.stop();
+            System.setErr(original);
+        }
     }
 
     @Test

@@ -83,7 +83,16 @@ jobs:
           cache: maven
 
       - name: Create the world database
-        run: psql -h localhost -U emu129 -c 'CREATE DATABASE emu129_world'
+        # Base jetable : elle n'attend pas le disque du runner, et note ce qui la bloque (EMU129-372)
+        run: >-
+          psql -h localhost -U emu129 -v ON_ERROR_STOP=1
+          -c 'CREATE DATABASE emu129_world'
+          -c 'ALTER SYSTEM SET fsync = off'
+          -c 'ALTER SYSTEM SET full_page_writes = off'
+          -c 'ALTER SYSTEM SET synchronous_commit = off'
+          -c 'ALTER SYSTEM SET log_lock_waits = on'
+          -c 'ALTER SYSTEM SET log_min_duration_statement = 1000'
+          -c 'SELECT pg_reload_conf()'
         env:
           PGPASSWORD: emu129
 

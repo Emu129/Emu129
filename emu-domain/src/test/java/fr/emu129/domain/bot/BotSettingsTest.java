@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -119,5 +121,44 @@ class BotSettingsTest {
         }
         assertThat(problemsOf(new BotTalk(601, Map.of()))).containsExactly(BotSettings.Problem.INVALID_FREQUENCY);
         assertThat(problemsOf(new BotTalk(-1, Map.of()))).containsExactly(BotSettings.Problem.INVALID_FREQUENCY);
+    }
+
+    @Test
+    void theyGoWhereTheirLevelTakesThem() {
+        BotSettings everywhere = new BotSettings(true, ON.population(), Map.of(BotZone.INCARNAM, 1, BotZone.ASTRUB, 2,
+                BotZone.AMAKNA, 3, BotZone.OTOMAI, 4), ON.activities(), 1, 60, ON.breeds(), false, BotHabits.DEFAULT);
+        assertThat(everywhere.zonesFor(BotActivity.FIGHT, 1)).isEqualTo(Map.of(BotZone.INCARNAM, 1, BotZone.ASTRUB, 2));
+        assertThat(everywhere.zonesFor(BotActivity.FIGHT, 50)).isEqualTo(Map.of(BotZone.AMAKNA, 3, BotZone.OTOMAI, 4));
+        assertThat(everywhere.zonesFor(BotActivity.CHAT, 50)).as("he still has friends in town")
+                .containsOnlyKeys(BotZone.ASTRUB, BotZone.AMAKNA, BotZone.OTOMAI);
+        assertThat(everywhere.zonesFor(BotActivity.FIGHT, 150)).containsOnlyKeys(BotZone.OTOMAI);
+    }
+
+    @Test
+    void withoutAnyZoneOfTheirLevelTheyTakeTheClosestOne() {
+        BotSettings far = new BotSettings(true, ON.population(), Map.of(BotZone.OTOMAI, 1, BotZone.BONTA, 1),
+                ON.activities(), 1, 60, ON.breeds(), false, BotHabits.DEFAULT);
+        assertThat(far.zonesFor(BotActivity.FIGHT, 1)).containsOnlyKeys(BotZone.BONTA);
+        BotSettings beginners = new BotSettings(true, ON.population(), Map.of(BotZone.INCARNAM, 1), ON.activities(), 1,
+                60, ON.breeds(), false, BotHabits.DEFAULT);
+        assertThat(beginners.zonesFor(BotActivity.STROLL, 60)).containsOnlyKeys(BotZone.INCARNAM);
+    }
+
+    @Test
+    void theirExperienceKeepsWithinReason() {
+        assertThat(ON.growing(new BotGrowth(true, 0)).problems()).containsExactly(Problem.INVALID_GROWTH);
+        assertThat(ON.growing(new BotGrowth(true, 1_001)).problems()).containsExactly(Problem.INVALID_GROWTH);
+        assertThat(ON.growing(new BotGrowth(false, 1_000)).problems()).isEmpty();
+    }
+
+    @Test
+    void someArePlayingMoreThanOthers() {
+        Map<BotPace, Long> paces = LongStream.range(0, 100)
+                .mapToObj(rank -> BotPace.of(new CharacterId(CharacterId.FIRST_BOT + rank)))
+                .collect(Collectors.groupingBy(pace -> pace, Collectors.counting()));
+        assertThat(paces).isEqualTo(Map.of(BotPace.ASSIDUOUS, 20L, BotPace.REGULAR, 50L, BotPace.CASUAL, 30L));
+        assertThat(BotPace.ASSIDUOUS.stayOf(60)).isGreaterThan(BotPace.REGULAR.stayOf(60))
+                .isGreaterThan(BotPace.CASUAL.stayOf(60));
+        assertThat(BotPace.CASUAL.impatienceAfter(100)).isLessThan(BotPace.ASSIDUOUS.impatienceAfter(100));
     }
 }

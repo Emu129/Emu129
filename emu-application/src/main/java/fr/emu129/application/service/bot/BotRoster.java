@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.BotRepository;
 import fr.emu129.domain.bot.BotProfile;
@@ -30,6 +33,8 @@ public final class BotRoster {
 
     /** Comme les personnages : hors de portée des numéros que donne la base. */
     private static final long FIRST_ITEM = CharacterId.FIRST_BOT;
+
+    private static final int LEVELS = 10;
 
     private final BotRepository repository;
     private final AtomicLong nextCharacter = new AtomicLong(CharacterId.FIRST_BOT);
@@ -94,6 +99,12 @@ public final class BotRoster {
 
     Collection<BotProfile> all() {
         return List.copyOf(profiles().values());
+    }
+
+    /** Combien sont dans chaque dizaine de niveaux, par la première de chacune : 1, 11, 21… */
+    SortedMap<Integer, Long> levels() {
+        return all().stream().collect(Collectors.groupingBy(
+                bot -> (bot.character().level().value() - 1) / LEVELS * LEVELS + 1, TreeMap::new, Collectors.counting()));
     }
 
     /** Ce qui bouge sans cesse : gardé en mémoire jusqu'à {@link #save}. */

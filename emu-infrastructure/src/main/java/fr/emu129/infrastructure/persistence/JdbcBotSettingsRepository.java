@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.domain.bot.BotActivity;
+import fr.emu129.domain.bot.BotGrowth;
 import fr.emu129.domain.bot.BotHabits;
 import fr.emu129.domain.bot.BotPopulation;
 import fr.emu129.domain.bot.BotSettings;
@@ -99,6 +100,8 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("journal_size", String.valueOf(settings.watch().journalSize()));
         rows.put("reporting", String.valueOf(settings.watch().reporting()));
         rows.put("daily_reports", String.valueOf(settings.watch().dailyReports()));
+        rows.put("from_start", String.valueOf(settings.growth().fromStart()));
+        rows.put("experience_percent", String.valueOf(settings.growth().experiencePercent()));
         settings.habits().talk().phrases().forEach((topic, phrases) -> rows.put(phrasesRow(topic), String.join("\n", phrases)));
         return rows;
     }
@@ -118,7 +121,8 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
                 number(rows, "min_level"), number(rows, "max_level"), breeds,
                 Boolean.parseBoolean(rows.get("counted_online")), habits(rows),
                 new BotWatch(Boolean.parseBoolean(rows.get("watch")), number(rows, "journal_size"),
-                        Boolean.parseBoolean(rows.get("reporting")), number(rows, "daily_reports")));
+                        Boolean.parseBoolean(rows.get("reporting")), number(rows, "daily_reports")),
+                new BotGrowth(Boolean.parseBoolean(rows.get("from_start")), number(rows, "experience_percent")));
     }
 
     private static BotHabits habits(Map<String, String> rows) {

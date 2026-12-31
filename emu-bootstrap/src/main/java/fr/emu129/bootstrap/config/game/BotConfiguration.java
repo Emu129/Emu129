@@ -83,6 +83,9 @@ class BotConfiguration {
     /** Les heures creuses se règlent à l'heure des joueurs, comme les événements du calendrier. */
     private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
 
+    /** Un joueur garde toute l'expérience d'un combat. */
+    private static final int EVERYTHING = 100;
+
     @Bean
     BotRoster botRoster(BotRepository bots) {
         return new BotRoster(bots);
@@ -205,8 +208,9 @@ class BotConfiguration {
 
     @Bean
     BotWatchman botWatchman(PresenceRegistry presence, BotInspector inspector, BotAnomalies anomalies, FightService fights,
-                            Clock clock) {
+                            BotSettingsStore settings, Clock clock) {
         BotWatchman watchman = new BotWatchman(presence, inspector, anomalies, clock);
+        fights.paceExperienceWith(id -> id.isBot() ? settings.current().growth().experiencePercent() : EVERYTHING);
         fights.watchFailuresWith((players, step, failure) -> players.stream().filter(CharacterId::isBot).findFirst()
                 .ifPresent(bot -> watchman.failed(bot, step, failure)));
         return watchman;

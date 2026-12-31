@@ -13,7 +13,6 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bot.BotNames;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
-import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.BreedProgression;
@@ -66,11 +65,14 @@ public final class BotFactory {
         return new BotTraining(breeds);
     }
 
+    BotWardrobe wardrobe() {
+        return wardrobe;
+    }
+
     /** Un nouveau personnage, inscrit parmi les bots. */
-    BotProfile create(BotSettings settings, BotZone zone, MapPosition position) {
+    BotProfile create(BotSettings settings, Level level, MapPosition position) {
         CharacterId id = roster.newCharacterId();
         Breed breed = pick(List.copyOf(settings.breeds()));
-        Level level = levelIn(settings, zone);
         BreedProgression progression = breeds.progressionOf(breed);
         BaseCharacteristics characteristics = BaseCharacteristics.of(Map.of(
                 pick(BotTraining.MAIN), level.value() * MAIN_POINTS, Characteristic.VITALITY, level.value() * VITALITY_POINTS));
@@ -83,9 +85,10 @@ public final class BotFactory {
         return profile;
     }
 
-    private Level levelIn(BotSettings settings, BotZone zone) {
-        int highest = Math.max(settings.minLevel(), zone.highestLevel(settings.maxLevel()));
-        return new Level(random.nextInt(settings.minLevel(), highest + 1));
+    /** Où débute le prochain. */
+    Level startingLevel(BotSettings settings) {
+        return new Level(settings.growth().fromStart() ? settings.minLevel()
+                : random.nextInt(settings.minLevel(), settings.maxLevel() + 1));
     }
 
     private CharacterName freeName() {

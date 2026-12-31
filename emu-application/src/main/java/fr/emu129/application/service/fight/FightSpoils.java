@@ -13,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -70,6 +71,7 @@ final class FightSpoils {
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private volatile BiPredicate<CharacterId, Long> incarnations = (character, gained) -> false;
     private volatile GuildExperience guildExperience = GuildExperience.NONE;
+    private volatile ToIntFunction<CharacterId> experiencePercent = characterId -> 100;
     private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
     private volatile HuntSpoils hunts = HuntSpoils.NONE;
     private volatile MountHunt mountHunt = MountHunt.NONE;
@@ -124,7 +126,6 @@ final class FightSpoils {
         this.guildExperience = Objects.requireNonNull(sharing, "sharing");
     }
 
-    /** @param bonus ce que la zone du combat ajoute à l'expérience et à la prospection de chaque vainqueur */
     /** @param absorption vrai si l'arme qui incarne ce joueur a pris cette expérience pour elle */
     void absorbExperienceWith(BiPredicate<CharacterId, Long> absorption) {
         incarnations = Objects.requireNonNull(absorption, "absorption");
@@ -134,8 +135,14 @@ final class FightSpoils {
         this.hunts = Objects.requireNonNull(settling, "settling");
     }
 
+    /** @param bonus ce que la zone du combat ajoute à l'expérience et à la prospection de chaque vainqueur */
     void enrichWith(ZoneBonus bonus) {
         this.zoneBonus = Objects.requireNonNull(bonus, "bonus");
+    }
+
+    /** @param percent ce que ce joueur garde de l'expérience d'un combat, en pour cent */
+    void paceExperienceWith(ToIntFunction<CharacterId> percent) {
+        this.experiencePercent = Objects.requireNonNull(percent, "percent");
     }
 
     /** @param hunt la capture des dragodindes sauvages par les vainqueurs qui apprivoisent */
@@ -206,8 +213,8 @@ final class FightSpoils {
                 () -> give(new CharacterId(chest.ownerId()), rewards.get(chest.id()))));
         winners.forEach(winner -> fights.attempt(running, "reward of fighter " + winner.id(), () -> {
             long fighterId = winner.id();
-            FightRewards.Reward reward = rewards.get(fighterId);
             CharacterId id = new CharacterId(fighterId);
+            FightRewards.Reward reward = rewards.get(fighterId).learning(experiencePercent.applyAsInt(id));
             int level = progressions.find(id).map(character -> character.level().value()).orElse(1);
             FightRewards.Reward afterGuild = reward.sharedWithGuild(
                     guildExperience.share(id, level, reward.experience()));

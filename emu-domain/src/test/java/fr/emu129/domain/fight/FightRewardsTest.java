@@ -202,4 +202,13 @@ class FightRewardsTest {
         assertThat(reward.withoutExperience()).as("a locked rider still trains its mount")
                 .isEqualTo(new FightRewards.Reward(0, 30, 45, Map.of(287, 2)));
     }
+
+    @Test
+    void aSlowerPaceOnlyChangesTheExperience() {
+        FightRewards.Reward reward = new FightRewards.Reward(150, 45, Map.of(287, 2));
+
+        assertThat(reward.learning(50)).isEqualTo(new FightRewards.Reward(75, 45, Map.of(287, 2)));
+        assertThat(reward.learning(200).experience()).isEqualTo(300);
+        assertThat(reward.learning(100)).isSameAs(reward);
+    }
 }

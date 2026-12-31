@@ -242,6 +242,12 @@ public final class FightRewards {
             return new Reward(0, mountExperience, guildExperience, kamas, items);
         }
 
+        /** Le même gain, avec cette part de l'expérience, en pour cent. */
+        public Reward learning(int percent) {
+            return percent == HUNDRED ? this
+                    : new Reward(experience * percent / HUNDRED, mountExperience, guildExperience, kamas, items);
+        }
+
         /** Le même gain, pour un cavalier : il garde une part de l'expérience, sa monture prend le reste. */
         public Reward sharedWithMount(long kept) {
             return new Reward(kept, experience - kept, guildExperience, kamas, items);

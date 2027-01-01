@@ -927,8 +927,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(monsters.findFixedGroups(10363)).as("Incarnam dungeon untouched").singleElement()
                 .satisfies(group -> {
                     assertThat(group.motionless()).isFalse();
-                    assertThat(group.members()).hasSize(7);
+                    assertThat(group.members()).hasSize(8);
                 });
+    }
+
+    /** Compositions du Retro : 5, 6, 7 puis 8 monstres, et rien qui dépasse le niveau de l'île. */
+    @Test
+    void incarnamDungeonRoomsHoldTheirWholeGroup() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        assertThat(membersOn(monsters, 10360)).containsExactlyInAnyOrder(970, 974, 975, 978, 982);
+        assertThat(membersOn(monsters, 10361)).hasSize(6);
+        assertThat(membersOn(monsters, 10362)).containsExactlyInAnyOrder(972, 973, 976, 977, 983, 984, 996);
+        assertThat(membersOn(monsters, 10363)).containsExactlyInAnyOrder(971, 976, 978, 980, 981, 983, 996, 1001);
     }
 
     private static List<Integer> membersOn(JdbcMonsterRepository monsters, int mapId) {

@@ -77,6 +77,8 @@ public final class Fight {
     private final Map<Long, Integer> startCells = new LinkedHashMap<>();
     /** Ceux qui sont tombés, du premier au dernier, qu'une Laisse spirituelle peut relever. */
     private final List<Long> fallenOrder = new ArrayList<>();
+    /** L'équipe qui n'a plus personne debout ; si l'autre tombe à son tour, c'est elle qui a perdu. */
+    private Optional<FightTeam> firstTeamDown = Optional.empty();
 
     /**
      * @param group    groupe de monstres attaqué, rendu à la carte si les joueurs fuient
@@ -730,6 +732,8 @@ public final class Fight {
         }
         fighters.put(fighterId, fighter.revived(cellId, life));
         fallenOrder.remove(Long.valueOf(fighterId));
+        firstTeamDown = firstTeamDown.filter(team -> team != fighter.team());
+        noteTeamDown(fighter.team().opponent());
         return true;
     }
 
@@ -899,6 +903,13 @@ public final class Fight {
             fallenOrder.add(fighterId);
         }
         effects.fallen(fighterId);
+        noteTeamDown(fighters.get(fighterId).team());
+    }
+
+    private void noteTeamDown(FightTeam team) {
+        if (firstTeamDown.isEmpty() && living(team).findAny().isEmpty()) {
+            firstTeamDown = Optional.of(team);
+        }
     }
 
     private boolean standing(long fighterId) {
@@ -957,11 +968,13 @@ public final class Fight {
     /** Toute l'équipe tombe (abandon, ou commande des maîtres du jeu). */
     public void defeat(FightTeam team) {
         fighters.replaceAll((fighterId, fighter) -> fighter.team() == team ? fighter.killed() : fighter);
+        noteTeamDown(team);
     }
 
     /**
      * L'équipe qui a encore quelqu'un debout quand l'autre n'a plus personne. Un percepteur tombé fait perdre son
-     * équipe, même s'il lui reste des défenseurs.
+     * équipe, même s'il lui reste des défenseurs. Si plus personne n'est debout (un sort qui blesse aussi son lanceur, un
+     * renvoi de dommages), l'équipe tombée la première a perdu : sans vainqueur, le combat resterait figé (EMU129-450).
      */
     public Optional<FightTeam> winner() {
         if (fighters.values().stream().anyMatch(fighter ->
@@ -970,8 +983,11 @@ public final class Fight {
         }
         boolean challengersStanding = living(FightTeam.CHALLENGERS).findAny().isPresent();
         boolean defendersStanding = living(FightTeam.DEFENDERS).findAny().isPresent();
-        if (challengersStanding == defendersStanding) {
+        if (challengersStanding && defendersStanding) {
             return Optional.empty();
+        }
+        if (!challengersStanding && !defendersStanding) {
+            return firstTeamDown.map(FightTeam::opponent);
         }
         return Optional.of(challengersStanding ? FightTeam.CHALLENGERS : FightTeam.DEFENDERS);
     }

@@ -28,6 +28,7 @@ import fr.emu129.application.fake.InMemoryBotAnomalies;
 import fr.emu129.application.fake.InMemoryBotSettings;
 import fr.emu129.application.fake.InMemoryBots;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryDungeonRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -217,7 +218,8 @@ class BotEngineTest {
     private final RecordingConnection witness = new RecordingConnection();
     private final BotAnomalies anomalies = new BotAnomalies(new InMemoryBotAnomalies());
     private final List<BotInspector.Finding> findings = new ArrayList<>();
-    private final BotWatchman watchman = new BotWatchman(presence, bot -> findings, anomalies, clock);
+    private final BotWatchman watchman = new BotWatchman(presence, bot -> findings, anomalies, new InMemoryCombatData(),
+            clock);
     private BotTower tower;
     private MapPopulations populations;
     private BotEngine engine;

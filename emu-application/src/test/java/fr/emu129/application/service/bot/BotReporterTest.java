@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryBotAnomalies;
 import fr.emu129.application.fake.InMemoryBotSettings;
+import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.out.BotLog;
@@ -85,7 +86,8 @@ class BotReporterTest {
         }
     };
     private final BotReporter reporter = new BotReporter(settings, anomalies,
-            new BotWatchman(new InMemoryPresence(), bot -> List.of(), anomalies, clock), tracker, log, "Lithiniel", clock);
+            new BotWatchman(new InMemoryPresence(), bot -> List.of(), anomalies, new InMemoryCombatData(), clock),
+            tracker, log, "Lithiniel", clock);
 
     @BeforeEach
     void switchOn() {

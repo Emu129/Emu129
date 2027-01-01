@@ -696,9 +696,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   bas des réglages (`from_start`, sinon à un niveau au hasard), et chacun a son rythme (`BotPace`) : deux acharnés sur dix, cinq
   réguliers et trois occasionnels, qui reviennent plus ou moins vite et restent plus ou moins longtemps ; leurs niveaux s'écartent peu à
   peu. `experience_percent` règle l'expérience de leurs combats par rapport à celle d'un joueur, sans toucher à leur butin. À chaque
-  retour, un bot choisit une zone de son niveau (`BotZone`, bornes tirées des monstres autour des zaaps ; sans combat à mener, il peut
+  retour, un bot choisit une zone de son niveau (`BotZone`, bornes tirées des monstres qu'on y croise ; 22 régions au choix, dont celles sans zaap où l'on entre par `gates` ; sans combat à mener, il peut
   aussi flâner là où tout est devenu facile) et, équipé par le serveur, change les pièces qui ont six niveaux de retard sur lui. Ils se promènent sur les
-  cartes en plein air autour des zaaps de chaque zone, sans passer les portes. Ceux qui se battent
+  cartes en plein air autour des zaaps et des entrées de chaque zone, sans passer les portes. Ceux qui se battent
   attaquent les groupes à leur mesure, sauf ceux d'un archimonstre, par les mêmes services que les joueurs (`BotCombats`) : épées
   sur la carte, 20 à 35 secondes de placement pour qu'un joueur les rejoigne, tours joués par l'intelligence des monstres, gains et
   butin gardés. Un bot au repos peut aussi rejoindre un joueur de son niveau contre des monstres (`helpPercent`), deux par combat au

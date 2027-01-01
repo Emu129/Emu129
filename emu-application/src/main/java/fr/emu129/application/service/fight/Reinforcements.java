@@ -63,7 +63,9 @@ final class Reinforcements {
             OnlinePlayer player = found.get();
             Optional<FightTeam> team = teamLedBy(running, teamId, player);
             if (!running.active() || team.isEmpty() || fight.state() != Fight.State.PLACEMENT
-                    || fight.mapId() != player.mapId()) {
+                    || fight.mapId() != player.mapId()
+                    // Un bot exclu reviendrait aussitôt ; un joueur, lui, peut retenter sa chance.
+                    || isBot(characterId.value()) && running.expelled(characterId.value())) {
                 return FightUseCase.Joining.REFUSED;
             }
             if (!teamOptions.accepts(running, team.get(), characterId)) {

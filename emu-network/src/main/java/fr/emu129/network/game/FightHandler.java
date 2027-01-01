@@ -48,6 +48,7 @@ final class FightHandler implements RequestHandler {
             case GameRequest.TurnPass pass -> useCases.fight().passTurn(player.id());
             case GameRequest.TurnAcknowledged acknowledged -> LOGGER.trace("Turn end shown");
             case GameRequest.FightLeave flee -> useCases.fight().flee(player.id());
+            case GameRequest.FightExpulsion expulsion -> useCases.fight().expel(player.id(), expulsion.fighterId());
             case GameRequest.Challenge challenge -> {
                 if (!useCases.fight().challenge(player.id(), new CharacterId(challenge.targetId()))) {
                     sink.send(new MapResponse.ActionRefused());

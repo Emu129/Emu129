@@ -482,6 +482,11 @@ public final class FightService implements FightUseCase {
     }
 
     @Override
+    public void expel(CharacterId leaderId, long fighterId) {
+        departures.expel(leaderId, fighterId);
+    }
+
+    @Override
     public void toggleTeamOption(CharacterId characterId, TeamOption option) {
         fights.withFight(characterId, running -> teamOptions.toggle(running, characterId, option));
     }

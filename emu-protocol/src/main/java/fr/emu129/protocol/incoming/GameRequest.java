@@ -125,8 +125,12 @@ public sealed interface GameRequest extends ClientMessage {
     record TurnAcknowledged() implements GameRequest {
     }
 
-    /** GQ : quitter le combat (sans cible : soi-même). */
+    /** GQ : quitter le combat. */
     record FightLeave() implements GameRequest {
+    }
+
+    /** GQ[id] : « Exclure » un autre combattant pendant le placement. */
+    record FightExpulsion(long fighterId) implements GameRequest {
     }
 
     /** BA : ligne tapée dans la console des maîtres du jeu. */

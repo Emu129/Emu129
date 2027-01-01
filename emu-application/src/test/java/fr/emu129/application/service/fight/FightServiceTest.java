@@ -1608,6 +1608,72 @@ class FightServiceTest {
     }
 
     @Test
+    void theLeaderExpelsAPlayerDuringThePlacementAndStaysInTheFight() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+
+        fights.expel(witness.id(), player.id().value());
+        assertThat(fights.isFighting(player.id())).as("only the leader expels").isTrue();
+        fights.expel(player.id(), player.id().value());
+        fights.expel(player.id(), group.actorId());
+        fights.expel(player.id(), 999);
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(fights.isFighting(witness.id())).isTrue();
+
+        fights.expel(player.id(), witness.id().value());
+
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(received(connection, FightNotification.FightLeft.class)).isEmpty();
+        assertThat(received(connection, MapNotification.PlayerDisappeared.class))
+                .contains(new MapNotification.PlayerDisappeared(witness.id()));
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(received(witnessConnection, FightNotification.FightLeft.class)).hasSize(1);
+        assertThat(presence.find(witness.id()).orElseThrow().fighting()).isFalse();
+        assertThat(characters.findById(witness.id()).orElseThrow().lifeLost()).isZero();
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).as("a player may come back")
+                .isEqualTo(FightUseCase.Joining.JOINED);
+    }
+
+    @Test
+    void nobodyIsExpelledOnceTheFightHasBegun() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+        fights.setReady(player.id(), true);
+        fights.setReady(witness.id(), true);
+
+        fights.expel(player.id(), witness.id().value());
+
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(fights.isFighting(witness.id())).isTrue();
+    }
+
+    @Test
+    void theOpponentOfAChallengeIsNotExpelled() {
+        fights.challenge(player.id(), witness.id());
+        fights.answerChallenge(witness.id(), player.id(), true);
+
+        fights.expel(player.id(), witness.id().value());
+
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(fights.isFighting(witness.id())).isTrue();
+    }
+
+    @Test
+    void anExpelledBotDoesNotComeBackToTheSameFight() {
+        int fightId = startWithTwoPlaces();
+        CharacterId bot = bot("Aide");
+        assertThat(fights.joinFight(bot, fightId, player.id().value())).isEqualTo(FightUseCase.Joining.JOINED);
+
+        fights.expel(player.id(), bot.value());
+
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(fights.isFighting(bot)).isFalse();
+        assertThat(fights.joinFight(bot, fightId, player.id().value())).isEqualTo(FightUseCase.Joining.REFUSED);
+        assertThat(fights.joinFight(bot("Autre"), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
+    }
+
+    @Test
     void aBotHelpsAPlayerAndItsTurnsArePlayedForIt() {
         CharacterId bot = bot("Aide");
         assertThat(fights.openToBots()).isEmpty();

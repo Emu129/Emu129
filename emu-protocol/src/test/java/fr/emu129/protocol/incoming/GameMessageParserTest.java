@@ -86,6 +86,9 @@ class GameMessageParserTest {
         assertThat(parser.parse("Gt")).isEqualTo(new GameRequest.TurnPass());
         assertThat(parser.parse("GT")).isEqualTo(new GameRequest.TurnAcknowledged());
         assertThat(parser.parse("GQ")).isEqualTo(new GameRequest.FightLeave());
+        assertThat(parser.parse("GQ12")).isEqualTo(new GameRequest.FightExpulsion(12));
+        assertThat(parser.parse("GQ-3")).as("a monster").isEqualTo(new GameRequest.FightExpulsion(-3));
+        assertThat(parser.parse("GQx")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Gpx")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GR2")).isInstanceOf(ClientMessage.Malformed.class);
     }

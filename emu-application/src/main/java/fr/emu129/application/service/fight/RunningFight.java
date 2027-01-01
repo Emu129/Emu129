@@ -38,6 +38,7 @@ final class RunningFight {
     private final Map<Long, Integer> missedTurns = new HashMap<>();
     /** Joueurs qui ont abandonné : ils ne sont plus du combat, même s'ils y restent comme morts. */
     private final Set<Long> departed = new HashSet<>();
+    private final Set<Long> expelled = new HashSet<>();
     /** Meneur et cellule des épées de chaque équipe tant que le combat est en placement ; vide sinon. */
     private long[] flags = new long[0];
     /** Bonus des étoiles du groupe attaqué, figé au début du combat. */
@@ -273,6 +274,14 @@ final class RunningFight {
 
     boolean departed(long fighterId) {
         return departed.contains(fighterId);
+    }
+
+    void expel(long fighterId) {
+        expelled.add(fighterId);
+    }
+
+    boolean expelled(long fighterId) {
+        return expelled.contains(fighterId);
     }
 
     /** @return il était déconnecté */

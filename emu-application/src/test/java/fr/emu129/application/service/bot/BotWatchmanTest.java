@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryBotAnomalies;
+import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.TestClock;
@@ -40,6 +41,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.SpellAnimation;
@@ -60,10 +62,11 @@ class BotWatchmanTest {
     private final BotAnomalies anomalies = new BotAnomalies(new InMemoryBotAnomalies());
     private final List<BotInspector.Finding> findings = new ArrayList<>();
     private final List<CharacterId> inspectors = new ArrayList<>();
+    private final InMemoryCombatData combatData = new InMemoryCombatData();
     private final BotWatchman watchman = new BotWatchman(presence, bot -> {
         inspectors.add(bot);
         return findings;
-    }, anomalies, clock);
+    }, anomalies, combatData, clock);
     private final PlayerCharacter character = new CharacterDraft(new AccountId(BOT.value()), new CharacterName("Curieuse"),
             Breed.IOP, Gender.FEMALE, new Level(20), new Progress(0, 0, 0), Colors.DEFAULT, new Kamas(0), PLACE).withId(BOT);
 
@@ -82,6 +85,11 @@ class BotWatchmanTest {
     private static Fighter gobball() {
         return new Fighter(-1, FightTeam.DEFENDERS, new Combatant.Monster(GOBBALL, 1), 18, 101, 50, 50, 6, 3, 0,
                 Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
+    }
+
+    private void gobballIsWorth(int experience) {
+        combatData.save(GOBBALL.id(), List.of(new MonsterGradeStats(GOBBALL.id(), 1, 18, 50, 6, 3, 0, experience,
+                new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of())));
     }
 
     private void startFight() {
@@ -236,6 +244,7 @@ class BotWatchmanTest {
 
     @Test
     void severalVictoriesInARowWithoutExperienceAreReported() {
+        gobballIsWorth(50);
         startFight();
         FightRewards.Reward useful = new FightRewards.Reward(5, 0, Map.of());
         for (FightRewards.Reward reward : List.of(FightRewards.Reward.NONE, FightRewards.Reward.NONE, useful,
@@ -245,6 +254,16 @@ class BotWatchmanTest {
         assertThat(anomalies.all()).isEmpty();
         endFight(FightType.PVM, true, FightRewards.Reward.NONE);
         assertThat(subjects(BotAnomaly.Kind.INCOHERENT_GAINS)).containsExactly("experience:Bouftou (101)");
+    }
+
+    @Test
+    void monstersWorthNothingAreNotAnAnomaly() {
+        gobballIsWorth(0);
+        startFight();
+        for (int time = 0; time < BotWatchman.FIGHTS_WITHOUT_EXPERIENCE; time++) {
+            endFight(FightType.PVM, true, FightRewards.Reward.NONE);
+        }
+        assertThat(anomalies.all()).isEmpty();
     }
 
     @Test

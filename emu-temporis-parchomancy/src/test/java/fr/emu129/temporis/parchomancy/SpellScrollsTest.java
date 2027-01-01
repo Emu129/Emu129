@@ -72,6 +72,7 @@ class SpellScrollsTest {
     /** Personne n'est blessé ni envoûté dans ce combat : ils n'ont rien à y faire. */
     private static final Set<Integer> IDLE = Set.of(20265, 20268);
     private static final int SUMMON = 181;
+    private static final int ACTION_POINT_BACK = 120;
 
     private final List<Spell> spells = SpellScrolls.read().spells();
 
@@ -204,6 +205,28 @@ class SpellScrollsTest {
                 .noneMatch(SpellCasting.Event.LifeChanged.class::isInstance)
                 .anyMatch(SpellCasting.Event.BuffAdded.class::isInstance);
         assertThat(cast(FEAST, 1).events()).filteredOn(SpellCasting.Event.BuffAdded.class::isInstance).hasSize(4);
+    }
+
+    @Test
+    void theStimulatingWordGivesNoActionPointToTheMonsters() {
+        for (int seed = 1; seed < 10; seed++) {
+            assertThat(boosted(20212, seed)).as("the monster stands next to the caster").containsOnly(PLAYER);
+        }
+    }
+
+    @Test
+    void theXelorSpellsGiveTheirActionPointBackToTheCaster() {
+        for (int spell : List.of(20205, 20208, 20224)) {
+            assertThat(highest(spell).effects()).filteredOn(effect -> effect.effectId() == ACTION_POINT_BACK)
+                    .as("spell " + spell).singleElement()
+                    .satisfies(effect -> assertThat(effect.targets().onlyCaster()).isTrue());
+        }
+    }
+
+    /** Ceux qui reçoivent un bonus de ce sort, le monstre étant au contact du lanceur. */
+    private List<Long> boosted(int spellId, int seed) {
+        return cast(spellId, seed).events().stream().filter(SpellCasting.Event.BuffAdded.class::isInstance)
+                .map(event -> ((SpellCasting.Event.BuffAdded) event).fighterId()).toList();
     }
 
     @Test

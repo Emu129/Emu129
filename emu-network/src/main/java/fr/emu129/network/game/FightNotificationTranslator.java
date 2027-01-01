@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.FightNotification;
@@ -47,6 +48,8 @@ final class FightNotificationTranslator {
     private volatile FightTeam fightTeam;
     /** Cellules centrales des pièges affichés chez ce joueur. */
     private final Set<Integer> shownTraps = ConcurrentHashMap.newKeySet();
+    /** Zones qui s'effacent pendant le tour, après les actions qui les précèdent. */
+    private final List<Mark> leaving = new CopyOnWriteArrayList<>();
 
     FightNotificationTranslator(MessageSink sink) {
         this.sink = Objects.requireNonNull(sink, "sink");
@@ -57,6 +60,7 @@ final class FightNotificationTranslator {
             case FightNotification.FightJoined joined -> {
                 fightTeam = joined.team();
                 shownTraps.clear();
+                leaving.clear();
                 sink.send(new FightResponse.FightJoined(joined.placementMillis(), joined.type().code()));
                 sink.send(new FightResponse.FightPlaces(joined.places().challengers(), joined.places().defenders(),
                         joined.team().id()));
@@ -67,6 +71,7 @@ final class FightNotificationTranslator {
                 // D'aucun camp : il ne voit les pièges d'aucune équipe.
                 fightTeam = null;
                 shownTraps.clear();
+                leaving.clear();
                 sink.send(new FightResponse.FightWatched(watched.type().code()));
                 sink.send(new CharacterResponse.LifeRegenerationStopped(0));
             }
@@ -105,7 +110,8 @@ final class FightNotificationTranslator {
                 Mark mark = triggered.trap().mark();
                 sink.send(new FightResponse.TrapTriggered(triggered.trap().fighterId(), mark.spell().spellId(),
                         mark.cellId(), mark.spell().grade(), mark.casterId()));
-                showMark(mark, false);
+                // Après la marche qui mène au piège, pas dès l'envoi (EMU129-457)
+                queueMark(triggered.trap().fighterId(), mark, false);
                 triggered.trap().events().forEach(event -> showEvent(mark.casterId(), event));
             }
             case FightNotification.MarksRemoved removed -> removed.marks().forEach(mark -> showMark(mark, false));
@@ -116,6 +122,9 @@ final class FightNotificationTranslator {
             case FightNotification.TurnEnded ended -> {
                 sink.send(new FightResponse.TurnEnded(ended.fighterId()));
                 sink.send(InGameMapper.toFightersState(ended.fighters()));
+                // Le client a pu abandonner l'effacement avec ce qu'il n'avait pas encore montré : il est redit ici.
+                leaving.forEach(mark -> erased(mark).forEach(sink::send));
+                leaving.clear();
                 sink.send(new FightResponse.TurnReady(ended.fighterId()));
             }
             case FightNotification.FighterMoving moving -> {
@@ -270,10 +279,10 @@ final class FightNotificationTranslator {
             case SpellCasting.Event.KamasStolen stolen -> {
                 // les kamas passent d'un inventaire à l'autre : le joueur reçoit sa fiche à jour
             }
-            case SpellCasting.Event.MarkPlaced placed -> showMark(placed.mark(), true);
+            case SpellCasting.Event.MarkPlaced placed -> queueMark(source, placed.mark(), true);
             case SpellCasting.Event.MarkRevealed revealed -> {
                 if (revealed.mark().team() != fightTeam) {
-                    revealMark(revealed.mark());
+                    revealMark(revealed.mark()).forEach(shown -> queue(source, shown));
                 }
             }
             case SpellCasting.Event.Revealed revealed ->
@@ -427,20 +436,46 @@ final class FightNotificationTranslator {
      * Un glyphe se montre à tous. Un piège ne se montre qu'au camp de son poseur, et à ceux d'en face qui l'ont
      * découvert (Repérage, Perception) ; il ne disparaît que de l'écran de ceux qui le voyaient.
      */
+    private List<FightResponse> markChanges(Mark mark, boolean added) {
+        if (added) {
+            return !mark.trap() ? drawn(mark) : mark.team() == fightTeam ? revealMark(mark) : List.of();
+        }
+        return !mark.trap() || shownTraps.remove(mark.cellId()) ? erased(mark) : List.of();
+    }
+
     private void showMark(Mark mark, boolean added) {
-        if (!mark.trap()) {
-            sink.send(new FightResponse.ZoneMarked(added, mark.cellId(), mark.size(), mark.color()));
-        } else if (added && mark.team() == fightTeam) {
-            revealMark(mark);
-        } else if (!added && shownTraps.remove(mark.cellId())) {
-            sink.send(new FightResponse.ZoneMarked(false, mark.cellId(), mark.size(), mark.color()));
+        markChanges(mark, added).forEach(sink::send);
+    }
+
+    /** Comme {@link #showMark}, mais à la suite de ce que le client est en train de montrer. */
+    private void queueMark(long source, Mark mark, boolean added) {
+        List<FightResponse> changes = markChanges(mark, added);
+        changes.forEach(change -> queue(source, change));
+        if (added) {
+            // Un nouveau piège sur la même cellule ne doit pas s'effacer avec l'ancien.
+            leaving.removeIf(gone -> gone.cellId() == mark.cellId());
+        } else if (!changes.isEmpty()) {
+            leaving.add(mark);
         }
     }
 
-    private void revealMark(Mark mark) {
-        if (shownTraps.add(mark.cellId())) {
-            sink.send(new FightResponse.ZoneMarked(true, mark.cellId(), mark.size(), mark.color()));
-        }
+    private void queue(long source, FightResponse change) {
+        sink.send(new FightResponse.Queued(source, change));
+    }
+
+    private List<FightResponse> revealMark(Mark mark) {
+        return shownTraps.add(mark.cellId()) ? drawn(mark) : List.of();
+    }
+
+    /** La zone colorée et, pour un piège, la mine plantée en son centre. */
+    private static List<FightResponse> drawn(Mark mark) {
+        FightResponse zone = new FightResponse.ZoneMarked(true, mark.cellId(), mark.size(), mark.color());
+        return mark.trap() ? List.of(zone, new FightResponse.TrapMine(true, mark.cellId())) : List.of(zone);
+    }
+
+    private static List<FightResponse> erased(Mark mark) {
+        FightResponse zone = new FightResponse.ZoneMarked(false, mark.cellId(), mark.size(), mark.color());
+        return mark.trap() ? List.of(zone, new FightResponse.TrapMine(false, mark.cellId())) : List.of(zone);
     }
 
     private static String parameter(int value) {

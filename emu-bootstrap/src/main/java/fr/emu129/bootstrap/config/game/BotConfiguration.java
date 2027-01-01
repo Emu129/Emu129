@@ -24,6 +24,7 @@ import fr.emu129.application.port.out.BotSettingsRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.BugTracker;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
@@ -237,8 +238,8 @@ class BotConfiguration {
 
     @Bean
     BotWatchman botWatchman(PresenceRegistry presence, BotInspector inspector, BotAnomalies anomalies, FightService fights,
-                            BotSettingsStore settings, Clock clock) {
-        BotWatchman watchman = new BotWatchman(presence, inspector, anomalies, clock);
+                            CombatDataRepository combatData, BotSettingsStore settings, Clock clock) {
+        BotWatchman watchman = new BotWatchman(presence, inspector, anomalies, combatData, clock);
         fights.paceExperienceWith(id -> id.isBot() ? settings.current().growth().experiencePercent() : EVERYTHING);
         fights.watchFailuresWith((players, step, failure) -> players.stream().filter(CharacterId::isBot).findFirst()
                 .ifPresent(bot -> watchman.failed(bot, step, failure)));

@@ -476,6 +476,7 @@ class FightServiceTest {
         startOnStoredPlaces();
 
         assertThat(fights.castSpell(player.id(), 999, 10)).isTrue();
+        scheduler.runLatest();
 
         assertThat(received(connection, FightNotification.SpellCast.class).getFirst().events())
                 .contains(new SpellCasting.Event.Died(-2), new SpellCasting.Event.Died(player.id().value()));

@@ -12,6 +12,9 @@ public interface BotBusiness {
     /** De temps en temps, il passe voir les hôtels de vente. */
     void visitMarket(CharacterId bot, BotHabits habits, Instant now);
 
+    /** Il regarde ce qu'il vient de gagner : il porte ce qui est mieux que le sien et apprend les sorts trouvés. */
+    void unpack(CharacterId bot);
+
     /** Ses lots en vente en ce moment. */
     List<Offer> offersOf(CharacterId bot);
 

@@ -28,11 +28,13 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.world.MapPosition;
 
 /**
- * Crée des personnages crédibles : un nom de joueur, une classe, des couleurs, des sorts et l'équipement du niveau. Ils
- * arrivent sans un kama, et cet équipement leur est lié : rien de ce qu'on leur donne ici ne rejoint l'économie.
+ * Crée des personnages crédibles : un nom de joueur, une classe, des couleurs, des sorts. Ils arrivent sans un kama
+ * et sans rien sur le dos ; si le serveur leur donne l'équipement de leur niveau, il leur est lié : rien de ce qu'on leur donne
+ * ici ne rejoint l'économie.
  */
 public final class BotFactory {
 
@@ -83,7 +85,8 @@ public final class BotFactory {
         PlayerCharacter character = new PlayerCharacter(id, new AccountId(id.value()), freeName(), breed,
                 pick(List.of(Gender.values())), level, new Progress(experience.load().floorOf(level), 0, 0), colors(),
                 Kamas.ZERO, position, characteristics);
-        BotProfile profile = new BotProfile(character, wardrobe.dress(level.value(), roster::newItemId),
+        BotProfile profile = new BotProfile(character,
+                settings.growth().geared() ? wardrobe.dress(level.value(), roster::newItemId) : Inventory.EMPTY,
                 BotTraining.spellbookOf(progression, Spellbook.EMPTY, level));
         roster.add(profile);
         return profile;

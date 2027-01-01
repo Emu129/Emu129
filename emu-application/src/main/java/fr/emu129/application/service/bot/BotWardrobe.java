@@ -93,6 +93,12 @@ final class BotWardrobe {
         }
     }
 
+    /** Reprend l'équipement qui lui avait été donné ; ce qu'il a trouvé ou acheté lui reste. */
+    static void takeBack(BotProfile bot, BotRoster roster) {
+        bot.inventory().items().stream().filter(item -> item.isBound() && item.template().superType().isEquipment())
+                .forEach(item -> roster.take(item.id()));
+    }
+
     /** Lié à lui : il ne pourra ni le vendre ni le donner. */
     static List<ItemEffect> bound(List<ItemEffect> effects) {
         return Stream.concat(effects.stream(), Stream.of(ItemEffect.fixed(ItemEffect.BOUND, 1))).toList();

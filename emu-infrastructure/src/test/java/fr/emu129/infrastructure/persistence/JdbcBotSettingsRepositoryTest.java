@@ -57,7 +57,7 @@ class JdbcBotSettingsRepositoryTest {
                 Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, 45, 6, false, true, 7, new BotTalk(12,
                         Map.of(BotTopic.MAP, List.of("Salut, toi : ça va ?", "Yop"))),
                         BotStallMode.SELLING), new BotWatch(true, 300, true, 9),
-                new BotGrowth(false, 250));
+                new BotGrowth(false, 250, true));
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);
         assertThat(settings.load()).isEqualTo(chosen);

@@ -146,9 +146,9 @@ class BotSettingsTest {
 
     @Test
     void theirExperienceKeepsWithinReason() {
-        assertThat(ON.growing(new BotGrowth(true, 0)).problems()).containsExactly(Problem.INVALID_GROWTH);
-        assertThat(ON.growing(new BotGrowth(true, 1_001)).problems()).containsExactly(Problem.INVALID_GROWTH);
-        assertThat(ON.growing(new BotGrowth(false, 1_000)).problems()).isEmpty();
+        assertThat(ON.growing(new BotGrowth(true, 0, false)).problems()).containsExactly(Problem.INVALID_GROWTH);
+        assertThat(ON.growing(new BotGrowth(true, 1_001, false)).problems()).containsExactly(Problem.INVALID_GROWTH);
+        assertThat(ON.growing(new BotGrowth(false, 1_000, false)).problems()).isEmpty();
     }
 
     @Test

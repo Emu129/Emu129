@@ -23,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
@@ -1198,6 +1199,30 @@ class JdbcWorldRepositoriesTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM spells", Integer.class)).isGreaterThan(2000);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM spell_effects WHERE zone_shape = 'C'", Integer.class))
                 .isPositive();
+    }
+
+    @Test
+    void supportSpellsKeepTheirBonusesToTheSideOfTheCaster() {
+        assertThat(targetsOf(111, 89, 126, 2076, 2092)).as("action points").containsOnly(EffectTargets.NOT_ENEMIES);
+        assertThat(targetsOf(138, 3020, 101087)).as("damage").containsOnly(EffectTargets.NOT_ENEMIES);
+        assertThat(targetsOf(112, 1713)).as("Tuménerv").containsOnly(EffectTargets.NOT_ENEMIES);
+        assertThat(targetsOf(105, 1593)).as("Brigandine").containsOnly(EffectTargets.NOT_ENEMIES);
+        assertThat(targetsOf(265, 1135)).as("Protection démoniaque").containsOnly(EffectTargets.NOT_ENEMIES);
+        assertThat(targetsOf(128, 521, 101037)).as("movement points").containsOnly(EffectTargets.NOT_ENEMIES);
+        assertThat(targetsOf(120, 83, 2073, 2074, 2075, 2077, 2078, 2079, 2080, 2081, 2082))
+                .as("the action point given back").containsOnly(EffectTargets.ONLY_CASTER);
+        assertThat(targetsOf(112, 447, 2154)).as("Furie").containsOnly(EffectTargets.ONLY_CASTER);
+        assertThat(targetsOf(111, 115, 1727)).as("open to everyone, says the client").containsOnly(0);
+    }
+
+    private List<Integer> targetsOf(int effectId, Integer... spellIds) {
+        return Stream.of(spellIds).flatMap(spellId -> {
+            List<Integer> targets = jdbc.queryForList(
+                    "SELECT targets FROM spell_effects WHERE effect_id = ? AND spell_id = ?", Integer.class, effectId,
+                    spellId);
+            assertThat(targets).as("effect " + effectId + " of spell " + spellId).isNotEmpty();
+            return targets.stream();
+        }).toList();
     }
 
     @Test

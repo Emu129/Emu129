@@ -102,12 +102,16 @@ class EmotesJourneyTest extends QuestPlaythroughTest {
         }
     }
 
+    private static long itemOf(TestPlayer player, int templateId) {
+        return database("test.db").queryForObject("SELECT id FROM character_items WHERE character_id = ? "
+                + "AND template_id = ?", Long.class, Long.valueOf(player.id()), templateId);
+    }
+
     @Test
     void aScrollTeachesOnceAndGearLendsItsEmote() throws Exception {
         try (TestPlayer player = newPlayer("Flutiste", IOP)) {
             player.command("ITEM " + PANIC_SCROLL + " 2");
-            long scroll = database("test.db").queryForObject("SELECT id FROM character_items WHERE character_id = ? "
-                    + "AND template_id = ?", Long.class, Long.valueOf(player.id()), PANIC_SCROLL);
+            long scroll = itemOf(player, PANIC_SCROLL);
             player.client().send("OU" + scroll);
             assertThat(player.readThrough("eA")).contains("eL129|0", "eA8");
             player.client().send("OU" + scroll, "BD");
@@ -117,7 +121,9 @@ class EmotesJourneyTest extends QuestPlaythroughTest {
             player.level(100);
             player.command("ITEM 10054 1");
             assertThat(play(player, 23)).isEqualTo("eUE");
-            player.wear(10054, 2);
+            long ring = itemOf(player, 10054);
+            player.client().send("OM" + ring + "|2");
+            assertThat(readUntilPrefix(player.client(), "OM")).isEqualTo("OM" + ring + "|2");
             assertThat(play(player, 23)).startsWith("eUK");
             assertThat(play(player, 22)).as("aura of level 100").startsWith("eUK");
         }

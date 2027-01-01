@@ -36,10 +36,11 @@ public final class LadderService implements BrowseLadderUseCase {
     }
 
     @Override
-    public Page<CharacterEntry> characters(int breed, int page) {
+    public Page<CharacterEntry> characters(int breed, boolean bots, int page) {
         Community.View view = community.view();
-        List<CharacterRow> rows = view.characters.stream().filter(row -> breed == 0 || row.breed() == breed).toList();
-        return page(rows, page, (rank, row) -> new CharacterEntry(rank, view.show(row), row.experience()));
+        List<CharacterRow> rows = view.ranking(bots).characters().stream()
+                .filter(row -> breed == 0 || row.breed() == breed).toList();
+        return page(rows, page, view.hasBots, (rank, row) -> new CharacterEntry(rank, view.show(row), row.experience()));
     }
 
     @Override
@@ -48,14 +49,14 @@ public final class LadderService implements BrowseLadderUseCase {
         List<GuildRow> rows = view.guilds.values().stream()
                 .sorted(Comparator.comparingLong(GuildRow::experience).reversed()
                         .thenComparing(row -> row.id().value())).toList();
-        return page(rows, page, (rank, row) -> new GuildEntry(rank, row.id().value(), row.name(), row.emblem(),
+        return page(rows, page, false, (rank, row) -> new GuildEntry(rank, row.id().value(), row.name(), row.emblem(),
                 experience.load().levelFor(row.experience()).value(), row.experience(),
                 view.members.get(row.id()).size()));
     }
 
     @Override
-    public List<JobView> jobs() {
-        Map<Integer, List<JobRow>> practitioners = community.view().practitioners;
+    public List<JobView> jobs(boolean bots) {
+        Map<Integer, List<JobRow>> practitioners = community.view().ranking(bots).practitioners();
         return jobs.jobs().stream().sorted(Comparator.comparing(Job::name))
                 .map(job -> new JobView(job.id(), job.name(),
                         practitioners.getOrDefault(job.id(), List.of()).size()))
@@ -63,13 +64,14 @@ public final class LadderService implements BrowseLadderUseCase {
     }
 
     @Override
-    public Page<JobEntry> job(int jobId, int page) {
+    public Page<JobEntry> job(int jobId, boolean bots, int page) {
         Community.View view = community.view();
-        List<JobRow> rows = view.practitioners.getOrDefault(jobId, List.of()).stream()
+        Community.Ranking ranking = view.ranking(bots);
+        List<JobRow> rows = ranking.practitioners().getOrDefault(jobId, List.of()).stream()
                 .sorted(Comparator.comparingInt(JobRow::level).thenComparingLong(JobRow::experience).reversed()
                         .thenComparing(row -> row.character().value())).toList();
-        return page(rows, page, (rank, row) -> new JobEntry(rank, view.show(view.byId.get(row.character())),
-                row.level(), row.experience()));
+        return page(rows, page, view.hasBots, (rank, row) -> new JobEntry(rank,
+                view.show(ranking.byId().get(row.character())), row.level(), row.experience()));
     }
 
     @Override
@@ -81,7 +83,7 @@ public final class LadderService implements BrowseLadderUseCase {
                 .map(row -> score(row, view.achievements.getOrDefault(row.id(), List.of()), points))
                 .filter(score -> score.points > 0)
                 .sorted(Comparator.comparingInt(Score::points).reversed()).toList();
-        return page(scores, page, (rank, score) -> new AchievementEntry(rank, view.show(score.row),
+        return page(scores, page, false, (rank, score) -> new AchievementEntry(rank, view.show(score.row),
                 score.points, score.earned));
     }
 
@@ -90,12 +92,13 @@ public final class LadderService implements BrowseLadderUseCase {
         return new Score(row, known.stream().mapToInt(points::get).sum(), known.size());
     }
 
-    private static <T, R> Page<R> page(List<T> all, int page, BiFunction<Integer, T, R> entry) {
+    private static <T, R> Page<R> page(List<T> all, int page, boolean hasBots, BiFunction<Integer, T, R> entry) {
         int pageCount = Math.max(1, (all.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.clamp(page, 1, pageCount);
         int from = (current - 1) * PAGE_SIZE;
         return new Page<>(IntStream.range(from, Math.min(all.size(), from + PAGE_SIZE))
-                .mapToObj(index -> entry.apply(index + 1, all.get(index))).toList(), current, pageCount, all.size());
+                .mapToObj(index -> entry.apply(index + 1, all.get(index))).toList(), current, pageCount, all.size(),
+                hasBots);
     }
 
     private record Score(CharacterRow row, int points, int earned) {

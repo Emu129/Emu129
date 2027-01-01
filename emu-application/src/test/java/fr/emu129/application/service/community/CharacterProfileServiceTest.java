@@ -61,7 +61,7 @@ class CharacterProfileServiceTest {
     private final FakeCommunitySource source = new FakeCommunitySource(() -> new Snapshot(characters, jobs,
             achievements, List.of(new GuildRow(new GuildId(7), "Les Forts", new GuildEmblem(1, 2, 3, 4), 0)),
             List.of(new MemberRow(SHOWN, new GuildId(7), 1)), equipment));
-    private final Community community = new Community(source, accounts, new TestClock(), false);
+    private final Community community = new Community(source, accounts, List::of, new TestClock(), false);
     private final CharacterProfileService profiles = new CharacterProfileService(community,
             new InMemoryItemTemplates().save(item(CAP, "Coiffe"), item(RING, "Anneau")), new Images(),
             new InMemoryJobCatalog(), new Achievements(), ZoneId.of("Europe/Paris"));
@@ -139,7 +139,7 @@ class CharacterProfileServiceTest {
     void theLadderKeepsAHiddenCharacterWithoutALink() {
         LadderService ladder = new LadderService(community, new FixedExperience(), new InMemoryJobCatalog(),
                 List::of);
-        assertThat(ladder.characters(0, 1).results()).extracting(entry -> entry.character().name()
+        assertThat(ladder.characters(0, false, 1).results()).extracting(entry -> entry.character().name()
                 + entry.character().profile()).containsExactly("Montreetrue", "Cacheefalse");
     }
 

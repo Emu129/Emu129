@@ -821,6 +821,11 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public void expel(CharacterId leaderId, long fighterId) {
+                        fightCalls.add("expel " + fighterId);
+                    }
+
+                    @Override
                     public void flee(CharacterId characterId) {
                         fightCalls.add("flee");
                     }
@@ -1199,9 +1204,10 @@ class GameSessionTest {
         session.onMessage("GT");
         session.onMessage("GI");
         assertThat(sink.last()).isEqualTo("GDK");
+        session.onMessage("GQ12");
         session.onMessage("GQ");
         assertThat(fightCalls).containsExactly("rejoin", "engage", "place 228", "ready true", "move 337", "move 0", "moved",
-                "cast 161 on 0", "cast 161 on 354", "weapon on 354", "pass", "show", "flee");
+                "cast 161 on 0", "cast 161 on 354", "weapon on 354", "pass", "show", "expel 12", "flee");
 
         connection.notify(new FightNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));
         assertThat(sink.sent()).endsWith("GIC|9;228;1|-1;354;1|", "GS", "GTL|9|-1", "GTM|9;0;50;6;3;228;;55|-1;0;12;4;2;354;;12");

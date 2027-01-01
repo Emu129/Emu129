@@ -137,7 +137,9 @@ public final class GameMessageParser {
             case "Gd" -> (body.startsWith("i") ? Numbers.parseInt(body.substring(1)) : Optional.<Integer>empty())
                     .<ClientMessage>map(GameRequest.ChallengeTargetQuery::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "expected Gdi and a challenge number"));
-            case "GQ" -> new GameRequest.FightLeave();
+            case "GQ" -> body.isEmpty() ? new GameRequest.FightLeave()
+                    : Numbers.parseLong(body).<ClientMessage>map(GameRequest.FightExpulsion::new)
+                            .orElseGet(() -> new ClientMessage.Malformed(raw, "fighter id is not a number"));
             case "GF" -> new GameRequest.SoulRelease();
             case "GP" -> switch (body) {
                 case "*" -> new GameRequest.WingsLossQuery();

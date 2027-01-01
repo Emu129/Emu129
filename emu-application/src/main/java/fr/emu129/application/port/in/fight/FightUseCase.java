@@ -125,6 +125,12 @@ public interface FightUseCase {
     void flee(CharacterId characterId);
 
     /**
+     * Pendant le placement, le meneur d'une équipe en exclut un autre joueur, qui revient sur la carte sans rien perdre ;
+     * sans effet dans tous les autres cas.
+     */
+    void expel(CharacterId leaderId, long fighterId);
+
+    /**
      * Le joueur quitte le jeu. Pendant le placement, il quitte le combat ; en plein combat, ses tours passent
      * jusqu'à son retour (ou jusqu'à ce qu'il ait manqué trop de tours).
      */

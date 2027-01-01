@@ -136,6 +136,21 @@ final class Departures {
         });
     }
 
+    void expel(CharacterId leaderId, long fighterId) {
+        fights.withFight(leaderId, running -> {
+            Fight fight = running.fight();
+            if (fight.state() != Fight.State.PLACEMENT || fighterId == leaderId.value()) {
+                return;
+            }
+            fight.fighter(fighterId)
+                    .filter(target -> target.isPlayer() && running.leaderOf(target.team()) == leaderId.value())
+                    .ifPresent(target -> {
+                        running.expel(fighterId);
+                        leavePlacement(running, new CharacterId(fighterId));
+                    });
+        });
+    }
+
     /** Les combats où l'on peut quitter une équipe qui se bat encore contre d'autres joueurs. */
     private static boolean canLoseAlone(Fight fight) {
         return fight.type() == FightType.AGGRESSION || fight.type() == FightType.TAX_COLLECTOR

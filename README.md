@@ -328,6 +328,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Boutons du combat : pendant le placement, le meneur d'une équipe la ferme (`fN`), la réserve à son groupe (`fP`) ou
   appelle à l'aide (`fH`) ; les épées le montrent sur la carte, et l'équipe le lit dans la discussion. À tout moment, un
   combattant montre une case à ses alliés (`Gf`) ou revoit la cible d'un challenge (`Gdi`). Suivi par `TeamOptions`.
+  Pendant le placement aussi, le meneur exclut un joueur de son équipe (`GQ<id>`) : il revient sur la carte sans rien
+  perdre et peut se représenter, sauf un bot, qui ne revient pas dans ce combat. Suivi par `Departures`.
 - Attaques à l'arme : la case de l'arme dans la barre de sorts frappe avec l'arme portée (ou à mains nues, sort 0
   « Coup de poing »), avec son coût en PA, sa portée, ses taux et son bonus de coup critique (table `weapon_templates`,
   recopiée du client) et les effets de l'exemplaire porté, forgemagie comprise. Dégâts selon l'habileté de la classe

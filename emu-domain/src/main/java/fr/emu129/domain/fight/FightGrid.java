@@ -1,6 +1,9 @@
 package fr.emu129.domain.fight;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -68,6 +71,16 @@ public final class FightGrid {
 
     public boolean walkable(int cellId) {
         return layout.isWalkable(cellId);
+    }
+
+    /** Toutes les cellules qu'on rejoint à pied depuis celle-ci au combat, elle comprise, sans compter les combattants. */
+    public Set<Integer> zoneOf(int cellId) {
+        Set<Integer> zone = new HashSet<>(Set.of(cellId));
+        Deque<Integer> queue = new ArrayDeque<>(zone);
+        while (!queue.isEmpty()) {
+            area(new AreaOfEffect('C', 1), queue.peek(), queue.poll()).stream().filter(zone::add).forEach(queue::add);
+        }
+        return zone;
     }
 
     /**

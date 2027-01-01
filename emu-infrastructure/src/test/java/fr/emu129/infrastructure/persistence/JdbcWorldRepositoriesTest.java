@@ -45,6 +45,7 @@ import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.fight.EffectKind;
+import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.house.House;
@@ -166,6 +167,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(places.defenders()).isNotEmpty().allMatch(layout::isWalkable);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_fight_places", Integer.class)).isGreaterThan(4000);
         assertThat(maps.findFightPlaces(-1)).isEmpty();
+    }
+
+    @Test
+    void aWalledOffStartingCellIsReplaced() {
+        int walled = 268;
+        MapLayout layout = MapLayout.of(maps.findById(4272).orElseThrow());
+        FightPlaces stored = maps.findFightPlaces(4272).orElseThrow();
+        FightPlaces places = stored.standableOn(layout);
+
+        assertThat(stored.defenders()).contains(walled);
+        assertThat(places.defenders()).hasSameSizeAs(stored.defenders()).doesNotContain(walled);
+        assertThat(new FightGrid(layout).zoneOf(places.challengers().getFirst()))
+                .containsAll(places.challengers()).containsAll(places.defenders());
     }
 
     @Test

@@ -95,4 +95,35 @@ class FightGridTest {
         assertThat(generated.challengers()).hasSize(8).doesNotContain(block);
         assertThat(generated.defenders()).hasSize(8).doesNotContain(block);
     }
+
+    @Test
+    void nobodyStartsWalledOffFromTheOtherTeam() {
+        int pocket = 215;
+        List<Integer> walls = List.of(pocket - WIDTH, pocket + WIDTH, pocket - WIDTH + 1, pocket + WIDTH - 1);
+        MapLayout layout = walled(walls);
+
+        FightPlaces places = new FightPlaces(List.of(100, 101), List.of(300, pocket)).standableOn(layout);
+
+        assertThat(places.challengers()).containsExactly(100, 101);
+        assertThat(places.defenders()).hasSize(2).startsWith(300).doesNotContain(pocket).doesNotContainAnyElementsOf(walls);
+        FightGrid grid = new FightGrid(layout);
+        assertThat(grid.distance(pocket, places.defenders().getLast())).as("as close as can be").isEqualTo(2);
+        assertThat(grid.zoneOf(100)).containsAll(places.defenders());
+        assertThat(grid.zoneOf(pocket)).containsExactly(pocket);
+    }
+
+    @Test
+    void aMapThatKeepsTheTeamsApartStaysAsItIs() {
+        int pocket = 215;
+        MapLayout layout = walled(List.of(pocket - WIDTH, pocket + WIDTH, pocket - WIDTH + 1, pocket + WIDTH - 1));
+        FightPlaces apart = new FightPlaces(List.of(100, 101), List.of(pocket));
+
+        assertThat(apart.standableOn(layout)).isEqualTo(apart);
+    }
+
+    private static MapLayout walled(List<Integer> walls) {
+        StringBuilder cells = new StringBuilder(FLOOR.repeat(CELLS));
+        walls.forEach(wall -> cells.replace(wall * FLOOR.length(), (wall + 1) * FLOOR.length(), "Ghiaeaad1m"));
+        return MapLayout.of(new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, cells.toString()));
+    }
 }

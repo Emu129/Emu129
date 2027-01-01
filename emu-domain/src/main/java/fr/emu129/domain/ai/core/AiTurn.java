@@ -13,6 +13,7 @@ import fr.emu129.domain.fight.FightFormulas;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.challenge.ChallengeDiscipline;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MovementPath;
 
@@ -28,14 +29,21 @@ public final class AiTurn {
     private final FightGrid grid;
     private final long selfId;
     private final RandomGenerator random;
+    private final ChallengeDiscipline discipline;
     private final List<AiStep> steps = new ArrayList<>();
     private boolean endedByCast;
 
     public AiTurn(Fight fight, FightGrid grid, long selfId, RandomGenerator random) {
+        this(fight, grid, selfId, random, ChallengeDiscipline.NONE);
+    }
+
+    /** @param discipline ce qu'il s'interdit pour ne pas faire échouer les challenges du combat */
+    public AiTurn(Fight fight, FightGrid grid, long selfId, RandomGenerator random, ChallengeDiscipline discipline) {
         this.fight = Objects.requireNonNull(fight, "fight");
         this.grid = Objects.requireNonNull(grid, "grid");
         this.selfId = selfId;
         this.random = Objects.requireNonNull(random, "random");
+        this.discipline = Objects.requireNonNull(discipline, "discipline");
     }
 
     public Fight fight() {
@@ -86,6 +94,11 @@ public final class AiTurn {
                 .toList();
     }
 
+    /** Ceux de ces ennemis qu'il peut attaquer : tous, sauf si un challenge lui en désigne. */
+    public List<Fighter> prey() {
+        return discipline.prey(enemies());
+    }
+
     /** Alliés debout, lui compris. */
     public List<Fighter> allies() {
         Fighter self = self();
@@ -98,7 +111,7 @@ public final class AiTurn {
 
     /** Ses sorts de ce rôle, les plus chers en PA d'abord. */
     public List<SpellLevel> spells(SpellRole role) {
-        return self().spells().values().stream().filter(role::matches)
+        return self().spells().values().stream().filter(role::matches).filter(discipline::permits)
                 .sorted(Comparator.comparingInt(SpellLevel::actionPoints).reversed()
                         .thenComparingInt(SpellLevel::spellId))
                 .toList();
@@ -108,13 +121,18 @@ public final class AiTurn {
         return !fight.adjacentEnemies(selfId, grid).isEmpty();
     }
 
+    /** Au contact d'un ennemi qui mérite qu'il y reste. */
+    public boolean holdsPrey() {
+        return inContact() && (discipline.free() || MovementMap.touches(grid, self().cellId(), prey()));
+    }
+
     /** Il pourrait lancer ce sort sur cette cellule s'il se tenait sur {@code fromCell}. */
     public boolean canCastFrom(int fromCell, SpellLevel spell, int targetCell) {
         return fight.castRefusalFrom(selfId, spell.spellId(), fromCell, targetCell, grid).isEmpty();
     }
 
     public boolean canCast(SpellLevel spell, int targetCell) {
-        return canCastFrom(self().cellId(), spell, targetCell);
+        return canCastFrom(self().cellId(), spell, targetCell) && discipline.permits(spell, targetCell);
     }
 
     /** Portée du sort avec ses bonus. */
@@ -123,9 +141,12 @@ public final class AiTurn {
         return Math.max(spell.range().min(), spell.range().max() + bonus);
     }
 
-    /** Où viser avec ce sort : chaque ennemi, du plus proche au plus loin, et sa propre case si la portée le permet. */
+    /**
+     * Où viser avec ce sort : chaque ennemi qu'il peut attaquer, du plus proche au plus loin, et sa propre case si la
+     * portée le permet.
+     */
     public List<Integer> aims(SpellLevel spell) {
-        List<Integer> cells = new ArrayList<>(enemies().stream().map(Fighter::cellId).toList());
+        List<Integer> cells = new ArrayList<>(prey().stream().map(Fighter::cellId).toList());
         if (spell.range().min() == 0) {
             cells.add(self().cellId());
         }
@@ -137,9 +158,14 @@ public final class AiTurn {
         return steps.stream().anyMatch(step -> step instanceof AiStep.Cast cast && cast.spellId() == spell.spellId());
     }
 
+    /** Ses attaques, même celles qu'un challenge lui interdit pour l'instant. */
+    public List<SpellLevel> knownAttacks() {
+        return self().spells().values().stream().filter(SpellRole.ATTACK::matches).toList();
+    }
+
     /** Il a déjà frappé (ou essayé de frapper) quelqu'un depuis le début du tour. */
     public boolean hasAttacked() {
-        return spells(SpellRole.ATTACK).stream().anyMatch(this::alreadyCast);
+        return knownAttacks().stream().anyMatch(this::alreadyCast);
     }
 
     /** Ce combattant porte encore un effet de ce sort. */
@@ -149,7 +175,7 @@ public final class AiTurn {
 
     /** Une de ses attaques peut toucher un ennemi ce tour-ci, d'où il est ou en marchant. */
     public boolean canAttackThisTurn() {
-        Set<Integer> positions = CastPositions.of(this, spells(SpellRole.ATTACK), enemies());
+        Set<Integer> positions = CastPositions.of(this, spells(SpellRole.ATTACK), prey());
         return inContact() ? positions.contains(self().cellId())
                 : movementMap().cells().stream().anyMatch(positions::contains);
     }
@@ -172,12 +198,31 @@ public final class AiTurn {
         }
         steps.add(new AiStep.Cast(spell.spellId(), done));
         endedByCast = done.endsTurn();
+        discipline.cast(done.level(), done.events());
         return true;
     }
 
-    /** Les cases où il peut aller ce tour-ci, avec ses PM et sans échapper au tacle. */
+    /**
+     * Les cases où il peut aller ce tour-ci, avec ses PM et sans échapper au tacle. Quand un challenge dit où finir
+     * son tour, seulement celles qui conviennent, s'il peut en atteindre une.
+     */
     public MovementMap movementMap() {
-        return MovementMap.of(this, movementPoints());
+        MovementMap map = MovementMap.of(this, discipline.spendable(movementPoints()));
+        return map.cells().stream().anyMatch(discipline::mayStop) ? map.keeping(discipline::mayStop) : map;
+    }
+
+    /** Il peut finir son tour là où il est. */
+    public boolean mayStopHere() {
+        return discipline.mayStop(self().cellId());
+    }
+
+    public boolean mayStop(int cell) {
+        return discipline.mayStop(cell);
+    }
+
+    /** Les PM qu'un challenge lui demande encore de dépenser. */
+    public int owedMovementPoints() {
+        return discipline.owed(movementPoints());
     }
 
     /**

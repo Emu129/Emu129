@@ -210,7 +210,8 @@ final class FightTurns {
                 return wait;
             }
         }
-        for (AiStep action : monsterAi.play(fight, running.grid(), monster.id(), random)) {
+        for (AiStep action : monsterAi.playTurn(fight, running.grid(), monster.id(), random,
+                referee.disciplineOf(running, monster.id())).steps()) {
             switch (action) {
                 case AiStep.Move move -> {
                     fights.notifyPlayers(running, new FightNotification.FighterMoving(monster.id(), move.path()));

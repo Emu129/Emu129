@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.service.world.Dungeons;
@@ -16,6 +17,7 @@ import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.challenge.Challenge;
+import fr.emu129.domain.fight.challenge.ChallengeDiscipline;
 import fr.emu129.domain.fight.challenge.ChallengeUpdate;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 
@@ -86,6 +88,21 @@ final class ChallengeReferee {
             }
             return;
         }
+    }
+
+    /** Ce qu'un bot, ou une de ses invocations, s'interdit pour réussir les challenges ; rien pour tous les autres. */
+    ChallengeDiscipline disciplineOf(RunningFight running, long fighterId) {
+        long owner = fighterId;
+        for (Optional<Long> summoner = running.fight().summonerOf(owner); summoner.isPresent();
+             summoner = running.fight().summonerOf(owner)) {
+            owner = summoner.get();
+        }
+        if (!running.fight().fighter(owner).map(Fighter::isPlayer).orElse(false)
+                || !new CharacterId(owner).isBot()) {
+            return ChallengeDiscipline.NONE;
+        }
+        return ChallengeDiscipline.of(running.fight(), running.grid(), fighterId,
+                Stream.of(running.challenges(), running.trials()).flatMap(Optional::stream).toList());
     }
 
     /** Fait suivre ce qui se passe par les challenges, ceux de succès compris. */

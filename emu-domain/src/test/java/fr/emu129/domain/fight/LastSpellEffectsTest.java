@@ -152,6 +152,26 @@ class LastSpellEffectsTest {
     }
 
     @Test
+    void anArmorReducesDamageDrawnFromTheLifeOfTheCaster() {
+        for (int drawnFromLife : List.of(89, 671, 279, 672)) {
+            spell(1, effect(105, 3, 0, 0, 2));
+            spell(2, effect(drawnFromLife, 40, 0, 0, 0));
+            Fight bare = started();
+            bare.damage(PLAYER, 20);
+            Fight armored = started();
+            armored.damage(PLAYER, 20);
+            cast(armored, 1, MONSTER_CELL);
+
+            cast(bare, 2, MONSTER_CELL);
+            List<SpellCasting.Event> events = cast(armored, 2, MONSTER_CELL).events();
+
+            assertThat(events).as("effect " + drawnFromLife).contains(new SpellCasting.Event.DamageReduced(MONSTER, 3));
+            assertThat(fighter(armored, MONSTER).life()).as("effect " + drawnFromLife)
+                    .isEqualTo(fighter(bare, MONSTER).life() + 3);
+        }
+    }
+
+    @Test
     void aLastingShareOfTheCasterLifeHitsAtEachTurnOfItsCarrier() {
         spell(1, effect(87, 10, 0, 0, 2));
         Fight fight = started();

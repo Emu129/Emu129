@@ -52,6 +52,8 @@ public record EffectTargets(int mask) {
     public static final int HURT = 262144;
     public static final int WOUNDED = 524288;
     public static final int DYING = 1048576;
+    /** Un seul jet pour tous ceux que l'effet touche, au lieu d'un par cible. */
+    public static final int SAME_ROLL = 2097152;
 
     public static final EffectTargets ANYONE = new EffectTargets(0);
 
@@ -63,6 +65,11 @@ public record EffectTargets(int mask) {
 
     public boolean onlyCaster() {
         return has(ONLY_CASTER);
+    }
+
+    /** Tous ceux que l'effet touche partagent le même jet. */
+    public boolean sameRoll() {
+        return has(SAME_ROLL);
     }
 
     /** Ces cibles, avec aussi les limites de celles-là. */

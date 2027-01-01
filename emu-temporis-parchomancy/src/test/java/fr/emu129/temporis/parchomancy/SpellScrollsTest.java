@@ -2,6 +2,7 @@ package fr.emu129.temporis.parchomancy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -9,6 +10,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +26,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Element;
@@ -82,9 +85,12 @@ class SpellScrollsTest {
 
     /** Un combat au tour du personnage, qui a tous ces sorts au plus haut ; le monstre est à cette distance, en ligne. */
     private Fight fight(int distance) {
+        return fight(distance, spells.stream().collect(Collectors.toMap(Spell::id, spell -> spell.levels().getLast())));
+    }
+
+    /** Le même combat avec ces sorts-là, et ces alliés aux côtés du personnage. */
+    private static Fight fight(int distance, Map<Integer, SpellLevel> known, Fighter... allies) {
         int monsterCell = PLAYER_CELL + distance * WIDTH;
-        Map<Integer, SpellLevel> known = spells.stream()
-                .collect(Collectors.toMap(Spell::id, spell -> spell.levels().getLast()));
         PlayerCharacter character = new PlayerCharacter(new CharacterId(PLAYER), new AccountId(1),
                 new CharacterName("Saison"), Breed.ENIRIPSA, Gender.MALE, new Level(100), new Progress(0, 0, 0),
                 Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, PLAYER_CELL));
@@ -94,7 +100,7 @@ class SpellScrollsTest {
                 LIFE, LIFE, 4, 3, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
         Fight fight = new Fight(1, 1, new MonsterGroup(-1, monsterCell, Orientation.SOUTH_EAST,
                 List.of(new MonsterGroup.Member(LARVA, 2))), new FightPlaces(List.of(PLAYER_CELL),
-                List.of(monsterCell)), List.of(player, monster));
+                List.of(monsterCell)), Stream.concat(Stream.of(player, monster), Stream.of(allies)).toList());
         fight.start();
         fight.beginNextTurn();
         return fight;
@@ -212,6 +218,50 @@ class SpellScrollsTest {
         for (int seed = 1; seed < 10; seed++) {
             assertThat(boosted(20212, seed)).as("the monster stands next to the caster").containsOnly(PLAYER);
         }
+    }
+
+    @Test
+    void theStimulatingWordGivesEveryoneTheSameActionPoints() {
+        SpellLevel first = spells.stream().filter(spell -> spell.id() == 20212).findFirst().orElseThrow().levels()
+                .getFirst();
+        Fighter ally = new Fighter(-2, FightTeam.CHALLENGERS, new Combatant.Monster(LARVA, 1), 2, PLAYER_CELL - WIDTH,
+                LIFE, LIFE, 4, 3, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
+        Set<Buff.Effect> given = new HashSet<>();
+        for (int seed = 1; seed < 40; seed++) {
+            SpellCasting.Outcome outcome = SpellCasting.cast(fight(1, Map.of(20212, first), ally), GRID, PLAYER, 20212,
+                    PLAYER_CELL, new SplittableRandom(seed));
+            List<SpellCasting.Event.BuffAdded> bonuses = ((SpellCasting.Outcome.Cast) outcome).events().stream()
+                    .filter(SpellCasting.Event.BuffAdded.class::isInstance)
+                    .map(SpellCasting.Event.BuffAdded.class::cast).toList();
+            if (((SpellCasting.Outcome.Cast) outcome).kind() == SpellCasting.Kind.NORMAL) {
+                assertThat(bonuses).extracting(SpellCasting.Event.BuffAdded::fighterId)
+                        .containsExactlyInAnyOrder(PLAYER, -2L);
+                assertThat(bonuses).extracting(bonus -> bonus.buff().effect()).as("seed " + seed)
+                        .containsOnly(bonuses.getFirst().buff().effect());
+                given.add(bonuses.getFirst().buff().effect());
+            }
+        }
+        assertThat(given).as("one or two action points, from one cast to the next").hasSize(2);
+    }
+
+    @Test
+    void thePreventionWordReducesWhatTheStimulatingWordCosts() {
+        Map<Integer, SpellLevel> known = Map.of(20207, highest(20207), 20212, highest(20212));
+        int prevented = highest(20207).effects().getFirst().param1();
+        Fight fight = fight(1, known);
+        // assez de vie pour que le prix dépasse l'armure
+        assertThat(LIFE / 10).isGreaterThan(prevented);
+
+        assertThat(castNormally(fight, 20207)).isTrue();
+        assertThat(castNormally(fight, 20212)).isTrue();
+
+        assertThat(fight.fighter(PLAYER).orElseThrow().life()).isEqualTo(LIFE - LIFE / 10 + prevented);
+    }
+
+    /** Le lance sur soi, avec un hasard sans échec ni coup critique. */
+    private static boolean castNormally(Fight fight, int spellId) {
+        return SpellCasting.cast(fight, GRID, PLAYER, spellId, PLAYER_CELL, new SplittableRandom(1))
+                instanceof SpellCasting.Outcome.Cast cast && cast.kind() == SpellCasting.Kind.NORMAL;
     }
 
     @Test

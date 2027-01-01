@@ -27,8 +27,9 @@ class LadderApiController {
 
     @GetMapping("/characters")
     ResponseEntity<Object> characters(@RequestParam(defaultValue = "0") int breed,
+                                      @RequestParam(defaultValue = "false") boolean bots,
                                       @RequestParam(defaultValue = "1") int page) {
-        return ok(ladder.characters(breed, page));
+        return ok(ladder.characters(breed, bots, page));
     }
 
     @GetMapping("/guilds")
@@ -37,13 +38,14 @@ class LadderApiController {
     }
 
     @GetMapping("/jobs")
-    ResponseEntity<Object> jobs() {
-        return ok(ladder.jobs());
+    ResponseEntity<Object> jobs(@RequestParam(defaultValue = "false") boolean bots) {
+        return ok(ladder.jobs(bots));
     }
 
     @GetMapping("/jobs/{id:\\d{1,9}}")
-    ResponseEntity<Object> job(@PathVariable int id, @RequestParam(defaultValue = "1") int page) {
-        return ok(ladder.job(id, page));
+    ResponseEntity<Object> job(@PathVariable int id, @RequestParam(defaultValue = "false") boolean bots,
+                               @RequestParam(defaultValue = "1") int page) {
+        return ok(ladder.job(id, bots, page));
     }
 
     @GetMapping("/achievements")

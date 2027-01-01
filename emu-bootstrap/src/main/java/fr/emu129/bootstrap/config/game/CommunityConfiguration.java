@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config.game;
 
 import java.time.Clock;
+import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,7 @@ import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.bot.BotRoster;
 import fr.emu129.application.service.bot.BotSettingsStore;
 import fr.emu129.application.service.community.CharacterProfileService;
 import fr.emu129.application.service.community.Community;
@@ -26,8 +28,10 @@ import fr.emu129.bootstrap.config.EmuProperties;
 class CommunityConfiguration {
 
     @Bean
-    Community community(CommunitySource source, AccountRepository accounts, Clock clock, EmuProperties properties) {
-        return new Community(source, accounts, clock, properties.community().showGameMasters());
+    Community community(CommunitySource source, AccountRepository accounts, BotRoster bots,
+                        BotSettingsStore botSettings, Clock clock, EmuProperties properties) {
+        return new Community(source, accounts, () -> botSettings.current().enabled() ? bots.all() : List.of(), clock,
+                properties.community().showGameMasters());
     }
 
     @Bean

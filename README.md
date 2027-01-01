@@ -692,7 +692,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   coupés, ils partent tous d'un coup. Ils se relaient parmi des habitués, deux fois plus nombreux que les places,
   qui gardent leur nom, leur niveau, leur bourse et leurs biens dans des tables à part (`bot_characters`, `bot_spells`, `bot_items`,
   tenues en mémoire par `BotRoster`), avec des identifiants à partir de 1 900 000 000 (`CharacterId.isBot()`) : sans compte et
-  loin des personnages des joueurs, ils sont absents des classements. Ils arrivent sans un kama et sans équipement : ils ne portent que ce
+  loin des personnages des joueurs, ils ne sont dans les classements du site que si le visiteur les demande. Ils arrivent sans un kama et sans équipement : ils ne portent que ce
   qu'ils gagnent, fabriquent ou achètent en jeu. `geared` (non par défaut) leur donne à la place l'équipement de leur niveau, lié,
   repris à leur retour si on décoche le réglage. Les nouveaux débutent au niveau le plus
   bas des réglages (`from_start`, sinon à un niveau au hasard), et chacun a son rythme (`BotPace`) : deux acharnés sur dix, cinq
@@ -848,7 +848,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   des comptes bannis, et ne disent jamais à quel compte est un personnage. Un serveur de jeu en
   particulier : `/api/servers/{id}/ladder/…`. `emu.community.show-game-masters: false` (variable
   `EMU_COMMUNITY_SHOWGAMEMASTERS`, vrai par défaut) retire les maîtres du jeu des classements, des pages de personnage
-  et des pages de guilde.
+  et des pages de guilde. Avec `bots=true`, les personnages et les métiers classent aussi les bots, sans page de personnage ;
+  `hasBots` dit s'il y en a (aucun quand ils sont coupés).
 - État d'un serveur : `GET /api/servers/{id}/status` donne le nombre de joueurs en jeu, sans les maîtres du jeu ; un
   serveur de jeu arrêté répond 503.
 - Page d'un personnage : `GET /api/characters/{nom}` (classe, guilde, équipement porté, métiers, succès). Son joueur la

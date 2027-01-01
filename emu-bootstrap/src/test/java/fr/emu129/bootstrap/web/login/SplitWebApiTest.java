@@ -189,7 +189,9 @@ class SplitWebApiTest {
         assertThat(characterLadder).contains("\"character\":{\"name\":\"Championne\"",
                 "\"character\":{\"name\":\"Maitresse\"").doesNotContain("omptecache", "seudocache", "ccount");
         assertThat(site("GET", "/api/servers/4007/ladder/characters?breed=8", null).body()).isEqualTo(characterLadder);
-        for (String page : List.of("guilds", "jobs", "jobs/24", "achievements")) {
+        assertThat(site("GET", "/api/ladder/characters?bots=true", null).body()).as("sans bots sur ce serveur")
+                .isEqualTo(characterLadder).contains("\"hasBots\":false");
+        for (String page : List.of("guilds", "jobs?bots=true", "jobs/24?bots=true", "achievements")) {
             HttpResponse<String> ladder = site("GET", "/api/ladder/" + page, null);
             assertThat(ladder.statusCode()).as(page).isEqualTo(200);
             assertThat(ladder.headers().firstValue("Cache-Control").orElseThrow()).contains("public");

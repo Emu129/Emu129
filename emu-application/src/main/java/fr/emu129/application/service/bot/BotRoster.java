@@ -97,7 +97,7 @@ public final class BotRoster {
                 .filter(profile -> profile.character().name().value().equalsIgnoreCase(name)).findFirst();
     }
 
-    Collection<BotProfile> all() {
+    public Collection<BotProfile> all() {
         return List.copyOf(profiles().values());
     }
 

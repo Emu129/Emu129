@@ -942,6 +942,35 @@ class JdbcWorldRepositoriesTest {
         assertThat(membersOn(monsters, 10363)).containsExactlyInAnyOrder(971, 976, 978, 980, 981, 983, 996, 1001);
     }
 
+    /** Salles qui avaient perdu des monstres : leur nombre est celui des guides du Retro. */
+    @Test
+    void dungeonRoomsHoldTheirWholeGroup() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+        Map<Integer, Integer> sizes = Map.ofEntries(Map.entry(8716, 4), Map.entry(8718, 4), Map.entry(8721, 5),
+                Map.entry(8723, 8), Map.entry(8711, 8), Map.entry(11879, 5), Map.entry(11887, 8),
+                Map.entry(11888, 8), Map.entry(11889, 8), Map.entry(11890, 8), Map.entry(2083, 8),
+                Map.entry(7522, 8), Map.entry(9774, 7), Map.entry(10156, 8), Map.entry(10160, 6),
+                Map.entry(10161, 8), Map.entry(10163, 8), Map.entry(10164, 8), Map.entry(2096, 8),
+                Map.entry(11941, 8), Map.entry(8203, 8), Map.entry(8326, 7), Map.entry(10176, 5),
+                Map.entry(10194, 8), Map.entry(9784, 8), Map.entry(9528, 3), Map.entry(8714, 8),
+                Map.entry(9121, 8), Map.entry(9122, 8), Map.entry(11079, 8), Map.entry(11128, 7),
+                Map.entry(11133, 8), Map.entry(2113, 8), Map.entry(2114, 8), Map.entry(2118, 6));
+
+        sizes.forEach((map, size) -> assertThat(membersOn(monsters, map)).as("room %d", map).hasSize(size));
+        assertThat(membersOn(monsters, 2083)).containsExactlyInAnyOrder(147, 148, 148, 148, 101, 101, 101, 101);
+        assertThat(membersOn(monsters, 10164)).as("one single boss").containsOnlyOnce(928);
+        assertThat(monsters.findRules(11084).filter(rules -> !rules.spawnsNothing())).as("no random group").isEmpty();
+    }
+
+    @Test
+    void noDungeonGroupIsLargerThanAFight() {
+        assertThat(jdbc.queryForList("""
+                SELECT g.map_id FROM fixed_monster_groups g
+                JOIN fixed_monster_group_members m ON m.group_id = g.id
+                WHERE g.map_id IN (SELECT map_id FROM dungeon_maps)
+                GROUP BY g.id, g.map_id HAVING COUNT(*) > 8""", Integer.class)).isEmpty();
+    }
+
     private static List<Integer> membersOn(JdbcMonsterRepository monsters, int mapId) {
         return monsters.findFixedGroups(mapId).stream().flatMap(group -> group.members().stream())
                 .map(FixedMonsterGroup.Member::monsterId).toList();

@@ -168,6 +168,40 @@ class FightTest {
     }
 
     @Test
+    void whenBothTeamsFallTheFirstOneDownHasLost() {
+        Fight won = fight(10, 5);
+        won.start();
+        won.kill(-1);
+        won.kill(-2);
+        won.kill(7);
+        assertThat(won.winner()).contains(FightTeam.CHALLENGERS);
+
+        Fight lost = fight(10, 5);
+        lost.start();
+        lost.kill(-1);
+        lost.kill(7);
+        lost.kill(-2);
+        assertThat(lost.winner()).contains(FightTeam.DEFENDERS);
+    }
+
+    @Test
+    void aTeamRaisedAgainIsNoLongerTheFirstOneDown() {
+        Fight fight = fight(10, 5);
+        fight.start();
+        fight.kill(7);
+        assertThat(fight.revive(7, 200, 10)).isTrue();
+        fight.kill(-1);
+        fight.kill(-2);
+        fight.kill(7);
+
+        assertThat(fight.winner()).contains(FightTeam.CHALLENGERS);
+
+        assertThat(fight.revive(7, 200, 10)).isTrue();
+        fight.kill(7);
+        assertThat(fight.winner()).as("the monsters were already down").contains(FightTeam.CHALLENGERS);
+    }
+
+    @Test
     void placesAreGeneratedAroundBothSidesOnWalkableCells() {
         StringBuilder cells = new StringBuilder();
         for (int cell = 0; cell < 479; cell++) {

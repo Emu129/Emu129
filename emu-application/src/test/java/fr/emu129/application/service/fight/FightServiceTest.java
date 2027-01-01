@@ -465,6 +465,27 @@ class FightServiceTest {
     }
 
     @Test
+    void aSpellThatDownsTheLastMonstersThenItsCasterStillEndsTheFight() {
+        SpellLevel frenzy = new SpellLevel(999, 1, 1, 4, new SpellLevel.CastRange(0, 60, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(100, 100, 0, 0, 0, 0, "", new AreaOfEffect('C', 2)),
+                        new SpellEffect(3011, 100, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        combatData.save(new Spell(999, "Frénésie", List.of(frenzy)));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(999, 1, 1))));
+        startOnStoredPlaces();
+
+        assertThat(fights.castSpell(player.id(), 999, 10)).isTrue();
+
+        assertThat(received(connection, FightNotification.SpellCast.class).getFirst().events())
+                .contains(new SpellCasting.Event.Died(-2), new SpellCasting.Event.Died(player.id().value()));
+        assertThat(received(connection, FightNotification.FightEnded.class)).singleElement()
+                .satisfies(ended -> assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer())
+                        .singleElement().matches(FightNotification.FightResult::winner));
+        assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    @Test
     void aPassiveSpellActsAtTheStartOfTheFightAndCannotBeCast() {
         SpellLevel quiver = new SpellLevel(998, 1, 1, 0, new SpellLevel.CastRange(0, 0, false, false, false, false),
                 0, 0, false, SpellLevel.CastLimits.NONE,

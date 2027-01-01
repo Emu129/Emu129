@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
+import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -21,6 +22,7 @@ import fr.emu129.domain.bot.BotAction;
 import fr.emu129.domain.bot.BotAnomaly;
 import fr.emu129.domain.bot.BotWatch;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.world.MapPosition;
 
 /**
@@ -42,6 +44,7 @@ public final class BotWatchman {
     private final PresenceRegistry presence;
     private final BotInspector inspector;
     private final BotAnomalies anomalies;
+    private final CombatDataRepository combatData;
     private final Clock clock;
     private final Map<CharacterId, Watched> bots = new ConcurrentHashMap<>();
     private final Map<Integer, Instant> inspected = new HashMap<>();
@@ -50,10 +53,12 @@ public final class BotWatchman {
     private final Map<String, Integer> uselessFights = new HashMap<>();
     private volatile BotWatch watch = BotWatch.DEFAULT;
 
-    public BotWatchman(PresenceRegistry presence, BotInspector inspector, BotAnomalies anomalies, Clock clock) {
+    public BotWatchman(PresenceRegistry presence, BotInspector inspector, BotAnomalies anomalies,
+                       CombatDataRepository combatData, Clock clock) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.inspector = Objects.requireNonNull(inspector, "inspector");
         this.anomalies = Objects.requireNonNull(anomalies, "anomalies");
+        this.combatData = Objects.requireNonNull(combatData, "combatData");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -215,6 +220,12 @@ public final class BotWatchman {
         }
         report(bot, BotAnomaly.Kind.SPELL_WITHOUT_EFFECT, "spell:" + spellId, "Le sort " + spellId + " (niveau " + level
                 + ") n'a eu aucun effet, " + EMPTY_CASTS + " fois de suite");
+    }
+
+    /** Certains monstres, comme ceux des avis de recherche, ne rapportent jamais d'expérience. */
+    boolean givesExperience(Combatant.Monster own) {
+        return combatData.findMonsterGrades(own.monster().id()).stream()
+                .anyMatch(stats -> stats.grade() == own.grade() && stats.experience() > 0);
     }
 
     /** Un combat gagné sans rien apprendre n'est pas grave ; plusieurs contre les mêmes monstres, si. */

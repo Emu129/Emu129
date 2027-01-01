@@ -10,7 +10,7 @@
 # others (tous sauf le lanceur), caster, aimed_self (le lanceur s'il se vise), aimed_elsewhere (sauf s'il se vise).
 # Une condition s'ajoute après un + : odd_rounds et even_rounds (tours impairs, pairs), bontarian, brakmarian, no_city,
 # pair, two_pairs, three_of_a_kind, four_of_a_kind (les cartes en main), unhurt, hurt, wounded, dying (0 à 3 quarts de vie
-# perdus par le lanceur).
+# perdus par le lanceur). same_roll, après un + aussi : un seul jet pour toutes les cibles, au lieu d'un chacune.
 spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targets
 # Crâ
 20300;117;1/2/3;;;;;-1;;;caster
@@ -219,7 +219,7 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20209;98;9/11/13;14/18/22;11/13/15;18/22/26;;0;;L2/L2/L3;enemies
 20210;92;14/16/22;18/20/26;16/18/27;20/22/31;;0;;X1;others
 20211;99;8/12/16;12/16/20;;;;0;;C2/C2/C3;anyone
-20212;111;1/1/2;2;2;2/2/3;;4/5/5;;X3/X4/X5;allies
+20212;111;1/1/2;2;2;2/2/3;;4/5/5;;X3/X4/X5;allies+same_roll
 20212;89;10;;-;;;0;;;anyone
 20213;117;4/5/6;;5/6/7;;;3;;C2/C2/C3;anyone
 20214;105;1500;;;;;1;;;anyone

@@ -84,12 +84,7 @@ final class Blows {
                 }
             }
         }
-        int armor = LifeChanges.total(fight, current.id(), Buff.Effect.Armor.class, found -> found.against(element));
-        if (armor > 0 && dealt > 0) {
-            int reduced = Math.min(armor, dealt);
-            dealt -= reduced;
-            events.add(new Event.DamageReduced(current.id(), reduced));
-        }
+        dealt = behindArmor(current, element, dealt);
         int lost = life.loseLife(current, dealt, Optional.of(element));
         punish(current.id(), lost);
         int healOnAttack = LifeChanges.total(fight, current.id(), Buff.Effect.HealOnAttack.class,
@@ -113,6 +108,17 @@ final class Blows {
             enrage(caster, current);
         }
         return lost;
+    }
+
+    /** Ce qui reste de ces dommages une fois l'armure passée (Mot de Prévention, armures Féca…). */
+    int behindArmor(Fighter target, Element element, int dealt) {
+        int armor = LifeChanges.total(fight, target.id(), Buff.Effect.Armor.class, found -> found.against(element));
+        if (armor <= 0 || dealt <= 0) {
+            return dealt;
+        }
+        int reduced = Math.min(armor, dealt);
+        events.add(new Event.DamageReduced(target.id(), reduced));
+        return dealt - reduced;
     }
 
     /** Rage : un coup donné à un ennemi au contact pendant son tour augmente les dommages des suivants. */

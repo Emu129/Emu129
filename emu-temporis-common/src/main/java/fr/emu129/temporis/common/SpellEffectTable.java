@@ -45,7 +45,8 @@ public final class SpellEffectTable {
             Map.entry("unhurt", new EffectTargets(EffectTargets.UNHURT)),
             Map.entry("hurt", new EffectTargets(EffectTargets.HURT)),
             Map.entry("wounded", new EffectTargets(EffectTargets.WOUNDED)),
-            Map.entry("dying", new EffectTargets(EffectTargets.DYING)));
+            Map.entry("dying", new EffectTargets(EffectTargets.DYING)),
+            Map.entry("same_roll", new EffectTargets(EffectTargets.SAME_ROLL)));
 
     private final Map<Integer, List<Map<String, String>>> rows;
 

@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
@@ -69,6 +70,7 @@ final class SpellEffects {
             displacements.shuffle(targets);
             return;
         }
+        OptionalInt shared = sharedRoll(caster, effect);
         for (Fighter target : inOrder(kind, targets, targetCell, Fighter::cellId)) {
             Fighter current = fight.fighter(target.id()).orElse(target);
             Fighter source = fight.fighter(caster.id()).orElse(caster);
@@ -84,7 +86,7 @@ final class SpellEffects {
                     }
                 }
                 case EffectKind.Swap _ -> displacements.swap(source, current);
-                default -> applyTo(source, current, spellId, effect, kind);
+                default -> applyTo(source, current, spellId, effect, kind, shared);
             }
         }
     }
@@ -134,7 +136,13 @@ final class SpellEffects {
         return true;
     }
 
-    private void applyTo(Fighter caster, Fighter hit, int spellId, SpellEffect effect, EffectKind kind) {
+    private OptionalInt sharedRoll(Fighter caster, SpellEffect effect) {
+        return effect.targets().sameRoll() ? OptionalInt.of(scene.roll(caster.id(), effect)) : OptionalInt.empty();
+    }
+
+    /** @param shared le jet commun à toutes les cibles ; vide, celle-ci a le sien */
+    private void applyTo(Fighter caster, Fighter hit, int spellId, SpellEffect effect, EffectKind kind,
+                         OptionalInt shared) {
         Fighter target = hit;
         if (kind.hurts() && effect.duration() == 0 && caster.id() != hit.id()) {
             if (displacements.dodges(caster, hit)) {
@@ -142,7 +150,7 @@ final class SpellEffects {
             }
             target = redirected(caster, hit, spellId);
         }
-        int roll = scene.roll(caster.id(), effect);
+        int roll = shared.orElseGet(() -> scene.roll(caster.id(), effect));
         if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal
                 || kind instanceof EffectKind.LeechDamage) {
             roll += fight.buffs(caster.id()).stream().map(Buff::effect)
@@ -173,7 +181,7 @@ final class SpellEffects {
             case EffectKind.Heal _ -> heal(caster, target, FightFormulas.heal(roll, caster.stats()));
             case EffectKind.FixedHeal _ -> heal(caster, target, roll);
             case EffectKind.FixedSteal _ -> life.heal(caster, life.loseLife(target, roll));
-            case EffectKind.MissingLifeDamage damage -> lose(target,
+            case EffectKind.MissingLifeDamage damage -> loseBehindArmor(target,
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, damage.element());
             case EffectKind.FixedDamage damage -> lose(target, roll, damage.element());
             case EffectKind.EveryElementDamage _ -> {
@@ -181,9 +189,10 @@ final class SpellEffects {
                     fight.fighter(target.id()).filter(Fighter::alive).ifPresent(hit -> lose(hit, roll, element));
                 }
             }
-            case EffectKind.PunishmentDamage _ -> lose(target,
+            case EffectKind.PunishmentDamage _ -> loseBehindArmor(target,
                     SpellCasting.punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL);
-            case EffectKind.CasterLifeDamage damage -> lose(target, caster.life() * roll / PERCENT, damage.element());
+            case EffectKind.CasterLifeDamage damage ->
+                    loseBehindArmor(target, caster.life() * roll / PERCENT, damage.element());
             case EffectKind.GiveLife _ -> giveLife(caster, target, caster.life() * roll / PERCENT);
             case EffectKind.StealKamas _ -> {
                 if (target.id() != caster.id() && roll > 0) {
@@ -319,6 +328,15 @@ final class SpellEffects {
         life.loseLife(target, FightFormulas.afterResistances(amount, element, target), Optional.of(element));
     }
 
+    /**
+     * Des dommages tirés de la vie du lanceur : ses caractéristiques n'y changent rien, mais les résistances puis
+     * l'armure de la cible les réduisent. Mot de Prévention protège ainsi du prix de Mot Stimulant.
+     */
+    private void loseBehindArmor(Fighter target, int amount, Element element) {
+        int dealt = FightFormulas.afterResistances(amount, element, target);
+        life.loseLife(target, blows.behindArmor(target, element, dealt), Optional.of(element));
+    }
+
     private void giveLife(Fighter caster, Fighter target, int given) {
         if (target.id() != caster.id() && given > 0 && given < caster.life()) {
             life.loseLife(caster, given);
@@ -349,6 +367,7 @@ final class SpellEffects {
         if (kind.isEmpty()) {
             return;
         }
+        OptionalInt shared = sharedRoll(caster, effect);
         for (int cell : inOrder(kind.get(), grid.area(effect.area(), originCell, targetCell), targetCell, cell -> cell)) {
             Optional<Fighter> target = fight.fighterAt(cell);
             if (target.isPresent()) {
@@ -358,7 +377,7 @@ final class SpellEffects {
                             scene.roll(effect));
                     case EffectKind.Pull _ -> displacements.pull(source.at(originCell), target.get(),
                             scene.roll(effect));
-                    default -> applyTo(source, target.get(), spellId, effect, kind.get());
+                    default -> applyTo(source, target.get(), spellId, effect, kind.get(), shared);
                 }
             }
         }

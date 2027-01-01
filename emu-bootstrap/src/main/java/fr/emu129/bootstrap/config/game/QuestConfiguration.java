@@ -93,7 +93,7 @@ class QuestConfiguration {
                   Allegiances allegiances, Wearers wearers, Clock clock) {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks,
                 clock);
-        fights.onMonstersDefeated(created::monstersDefeated);
+        fights.onMonstersDefeatedByAnyone(created::monstersDefeated);
         fights.onDefeat(created::lostAgainst);
         fights.onDuelWon(created::duelWon);
         fights.checkDropsWith(new DropConditions(jobs, created, inventories));

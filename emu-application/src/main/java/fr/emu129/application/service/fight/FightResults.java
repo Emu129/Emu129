@@ -75,7 +75,7 @@ final class FightResults {
                 .toList();
         fights.notifyPlayers(running, new FightNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
-                fight.round(), running.initiatorId(), fight.type(), results, harvest));
+                fight.round(), running.initiatorId(), fight.type(), results, harvest, running.rewarded()));
     }
 
     /** Entre bots seulement, le percepteur de la carte ne récolte rien : sa guilde n'y est pour rien. */

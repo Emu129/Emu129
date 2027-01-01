@@ -94,7 +94,7 @@ final class BotFightWatch {
             if (ended.type() == FightType.PVM) {
                 BotGains.problemWith(own, ended.results()).ifPresent(problem -> watchman.report(bot,
                         BotAnomaly.Kind.INCOHERENT_GAINS, "monsters:" + monsters, "Contre " + monsters + ", " + problem));
-                watchman.lessonSeen(bot, monsters, BotGains.lacksExperience(own, ended.results()));
+                watchman.lessonSeen(bot, monsters, ended.rewarded() && BotGains.lacksExperience(own, ended.results()));
             }
         });
     }

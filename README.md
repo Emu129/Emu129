@@ -745,6 +745,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déclinent échanges, guildes et défis,
   ne peuvent pas être agressés, et `KICK`, `BAN` et `JAIL` marchent sur eux. Un seul fil les anime tous (`BotEngine`, `BotSchedule`),
   deux fois par seconde.
+- Bots à la Tour des défis (EMU129-455), sur un serveur dont la saison a une tour (`BotTower`, `ClimbingBots`) : `tower_percent` (25 par
+  défaut) donne la part des bots qui y passent un moment, 45 minutes au plus (`BotClimbs`). Ils n'y livrent que les combats des étages
+  déjà ouverts, chacun au premier qu'il n'a pas vaincu, et ne cherchent ni ne remettent jamais de clé ; énigmes, collectes et
+  Symmetron restent aux joueurs. Ils s'attendent pour attaquer à trois, tentent leur chance si leurs niveaux font la moitié de
+  ceux des champions, et rentrent chez eux après trois défaites. Un joueur dans la salle passe d'abord : ils lui laissent deux minutes
+  pour lancer le combat et y entrent avec lui. Un souvenir de héros se joue seul, à tout niveau. Leurs étages gagnés sont dans
+  `bot_quests`, avec la récompense de chacun.
 - Bots qui cherchent les bugs (EMU129-159), éteint par défaut : « Surveiller » (`watch`) tient en mémoire le journal de chaque bot
   en jeu (`BotWatchman` : ses `journal_size` dernières actions, avec l'heure, la carte et la cellule) et relève sept sortes
   d'anomalies : bot bloqué (8 départs ratés d'affilée ; au dixième il rentre au zaap), combat figé (3 minutes sans rien), combat sans fin (100 tours), sort qui n'a

@@ -166,7 +166,7 @@ public final class FightService implements FightUseCase {
         fighterFactory.embodyWith(bodies);
     }
 
-    /** Les quêtes, les succès et les objets magiques ne suivent que les vrais joueurs. */
+    /** Les succès et les objets magiques ne suivent que les vrais joueurs. */
     private static Consumer<CharacterId> ofPlayers(Consumer<CharacterId> listener) {
         Objects.requireNonNull(listener, "listener");
         return id -> {
@@ -261,6 +261,11 @@ public final class FightService implements FightUseCase {
      */
     public void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
         spoils.onMonstersDefeated(withPlayers(listener));
+    }
+
+    /** Comme {@link #onMonstersDefeated}, bots compris : eux aussi viennent à bout d'une tour, étage après étage. */
+    public void onMonstersDefeatedByAnyone(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
+        spoils.onMonstersDefeated(listener);
     }
 
     /**

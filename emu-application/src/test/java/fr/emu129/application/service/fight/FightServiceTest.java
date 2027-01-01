@@ -1554,6 +1554,8 @@ class FightServiceTest {
         enterGame.enterGame(characters.findById(bot).orElseThrow(), new RecordingConnection());
         List<CharacterId> told = new ArrayList<>();
         fights.onMonstersDefeated((winner, defeated) -> told.add(winner));
+        List<CharacterId> winners = new ArrayList<>();
+        fights.onMonstersDefeatedByAnyone((winner, defeated) -> winners.add(winner));
         fights.limitTeamsWith(() -> 2);
         assertThat(fights.engageMonsters(bot)).isTrue();
         assertThat(fights.openToBots()).as("the last place is for a player").isEmpty();
@@ -1563,7 +1565,8 @@ class FightServiceTest {
         fights.setReady(bot, true);
         fights.setReady(witness.id(), true);
         assertThat(fights.winFight(witness.id())).isTrue();
-        assertThat(told).as("no quest nor achievement for a bot").containsOnly(witness.id());
+        assertThat(told).as("no pet to feed nor territory to win for a bot").containsOnly(witness.id());
+        assertThat(winners).as("but it finishes its floors of the tower").containsExactlyInAnyOrder(bot, witness.id());
         FightNotification.FightEnded ended = received(witnessConnection, FightNotification.FightEnded.class).getFirst();
         assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer()).hasSize(2)
                 .allMatch(result -> result.reward().experience() > 0);

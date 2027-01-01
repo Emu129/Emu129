@@ -120,4 +120,9 @@ public final class FightFormulas {
         }
         return total;
     }
+
+    /** Le plus que puisse faire une poussée arrêtée tout de suite par un obstacle. */
+    static int highestPushDamage(int cells, int casterLevel) {
+        return Math.max(0, cells) * (PUSH_BASE + PUSH_BASE * Math.max(1, casterLevel) / PUSH_LEVEL_DIVISOR);
+    }
 }

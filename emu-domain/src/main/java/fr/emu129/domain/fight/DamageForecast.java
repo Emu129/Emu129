@@ -31,6 +31,42 @@ public final class DamageForecast {
         return losses;
     }
 
+    /**
+     * Le plus que ce sort puisse faire perdre à chacun : meilleur jet, coup critique compris, effets au hasard tous
+     * partis, et poussées arrêtées par un obstacle. Un effet qui tue vaut la vie de sa cible.
+     */
+    public static Map<Long, Integer> highest(Fight fight, FightGrid grid, Fighter caster, SpellLevel spell,
+                                             int targetCell) {
+        Map<Long, Integer> highest = new HashMap<>();
+        for (List<SpellEffect> effects : List.of(spell.effects(), spell.criticalEffects())) {
+            Map<Long, Integer> losses = new HashMap<>();
+            for (SpellEffect effect : effects) {
+                if (effect.duration() == 0) {
+                    EffectKind.of(effect.effectId()).map(known -> known.castBy(caster.stats()))
+                            .filter(DamageForecast::takesLife).ifPresent(kind ->
+                            SpellEffects.targets(fight, grid, caster, effect, targetCell).forEach(target ->
+                                    losses.merge(target.id(), highest(kind, effect, caster, target), Integer::sum)));
+                }
+            }
+            losses.forEach((id, loss) -> highest.merge(id, loss, Math::max));
+        }
+        return highest;
+    }
+
+    private static boolean takesLife(EffectKind kind) {
+        return kind.hurts() || kind instanceof EffectKind.Kill || kind instanceof EffectKind.KillAndSummon
+                || kind instanceof EffectKind.Push || kind instanceof EffectKind.PushTowardTarget;
+    }
+
+    private static int highest(EffectKind kind, SpellEffect effect, Fighter caster, Fighter target) {
+        return switch (kind) {
+            case EffectKind.Kill _, EffectKind.KillAndSummon _ -> target.life();
+            case EffectKind.Push _, EffectKind.PushTowardTarget _ ->
+                    FightFormulas.highestPushDamage(effect.param1(), caster.level());
+            default -> rolled(kind, Math.max(effect.min(), effect.max()), caster, target);
+        };
+    }
+
     /** Les combattants debout que toucherait au moins un des effets du sort. */
     public static List<Fighter> reached(Fight fight, FightGrid grid, Fighter caster, SpellLevel spell, int targetCell) {
         return spell.effects().stream()
@@ -39,8 +75,12 @@ public final class DamageForecast {
     }
 
     private static int expected(EffectKind kind, SpellEffect effect, Fighter caster, Fighter target) {
-        int roll = (effect.min() + effect.max()) / 2;
-        int damage = switch (kind) {
+        int damage = rolled(kind, (effect.min() + effect.max()) / 2, caster, target);
+        return effect.chance() > 0 ? damage * effect.chance() / PERCENT : damage;
+    }
+
+    private static int rolled(EffectKind kind, int roll, Fighter caster, Fighter target) {
+        return switch (kind) {
             case EffectKind.Damage hit -> resisted(
                     FightFormulas.damage(roll, hit.element(), caster.stats()), hit.element(), target);
             case EffectKind.LifeSteal steal -> resisted(
@@ -58,7 +98,6 @@ public final class DamageForecast {
                     SpellCasting.punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target);
             default -> roll;
         };
-        return effect.chance() > 0 ? damage * effect.chance() / PERCENT : damage;
     }
 
     private static int resisted(int damage, Element element, Fighter target) {

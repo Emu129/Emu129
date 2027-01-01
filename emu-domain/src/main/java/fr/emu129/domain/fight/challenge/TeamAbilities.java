@@ -205,6 +205,10 @@ final class TeamAbilities {
         return kindOf(effect).filter(EffectKind::hurts).isPresent() && touchesEnemies(effect);
     }
 
+    static boolean hurtsAtOnce(SpellLevel level) {
+        return level.effects().stream().anyMatch(TeamAbilities::hurtsAtOnce);
+    }
+
     private static boolean hurtsAtOnce(SpellEffect effect) {
         return hurts(effect) && effect.duration() == 0;
     }

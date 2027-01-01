@@ -107,6 +107,12 @@ class SeasonDataTest {
     }
 
     @Test
+    void cendritoLooksLikeTheLittleChacha() {
+        assertThat(SeasonSummons.read().monsters().keySet()).filteredOn(monster -> monster.id() == 20507)
+                .singleElement().satisfies(monster -> assertThat(monster.gfxId()).isEqualTo(9001));
+    }
+
+    @Test
     void theTowerHasItsFortyTwoFloors() {
         assertThat(read("tower_floors.csv")).extracting(row -> row.get("floor"))
                 .containsExactlyElementsOf(IntStream.rangeClosed(1, 42).mapToObj(String::valueOf).toList());

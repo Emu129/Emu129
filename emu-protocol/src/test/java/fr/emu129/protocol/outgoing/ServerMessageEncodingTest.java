@@ -424,6 +424,9 @@ class ServerMessageEncodingTest {
         assertThat(new FightResponse.FighterTeleported(7, 7, 230).encode()).isEqualTo("GA;4;7;7,230");
         assertThat(new FightResponse.ZoneMarked(true, 260, 1, 4).encode()).isEqualTo("GDZ|+260;1;4");
         assertThat(new FightResponse.ZoneMarked(false, 260, 1, 4).encode()).isEqualTo("GDZ|-260;1;4");
+        assertThat(new FightResponse.TrapMine(true, 260).encode()).isEqualTo("GDC260;Haaaaaaaaz3005;");
+        assertThat(new FightResponse.Queued(-1, new FightResponse.TrapMine(false, 260)).encode())
+                .isEqualTo("GA;999;-1;GDC260");
         assertThat(new FightResponse.TrapTriggered(-1, 2007, 230, 3, 7).encode())
                 .isEqualTo("GA;306;-1;2007,230,0,3,1,7");
         assertThat(new FightResponse.Invisibility(7, 7, 3).encode()).isEqualTo("GA;150;7;7,3");

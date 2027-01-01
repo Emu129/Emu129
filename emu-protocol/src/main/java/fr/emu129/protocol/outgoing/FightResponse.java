@@ -387,6 +387,29 @@ public sealed interface FightResponse extends ServerMessage {
         }
     }
 
+    /** GDCcellule;dessin;calques : la mine d'un piège se plante sur sa cellule ; GDCcellule seule la retire. */
+    record TrapMine(boolean added, int cellId) implements FightResponse {
+        /** Une cellule qui ne porte que l'objet de la mine, et le masque des calques qu'elle remplace. */
+        private static final String MINE = ";Haaaaaaaaz3005;";
+
+        @Override
+        public String encode() {
+            return "GDC" + cellId + (added ? MINE : "");
+        }
+    }
+
+    /** GA;999;source;message : le client ne lit ce message qu'une fois montrées les actions déjà reçues. */
+    record Queued(long sourceId, FightResponse message) implements FightResponse {
+        public Queued {
+            Objects.requireNonNull(message, "message");
+        }
+
+        @Override
+        public String encode() {
+            return "GA;999;" + sourceId + ';' + message.encode();
+        }
+    }
+
     /** GA;306;cible;sort,cellule,0,niveau,1,lanceur : la cible déclenche un piège. */
     record TrapTriggered(long targetId, int spellId, int cellId, int spellLevel, long casterId)
             implements FightResponse {

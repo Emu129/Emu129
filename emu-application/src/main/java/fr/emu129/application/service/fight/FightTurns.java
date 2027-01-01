@@ -1,6 +1,8 @@
 package fr.emu129.application.service.fight;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -30,6 +32,10 @@ final class FightTurns {
     static final Duration MONSTER_CAST_TIME = Duration.ofMillis(1500);
     /** Temps laissé au client pour montrer un pas de monstre. */
     static final Duration MONSTER_STEP_TIME = Duration.ofMillis(300);
+    /** Temps laissé au client pour montrer une mort, en plus de ce qui l'a causée. */
+    static final Duration DEATH_TIME = Duration.ofMillis(1000);
+    /** Temps laissé au client pour montrer comment un combattant est tombé pendant son propre tour. */
+    static final Duration FALL_TIME = MONSTER_CAST_TIME.plus(DEATH_TIME);
     /** Tours qu'un joueur déconnecté peut manquer avant d'être compté hors de combat. */
     static final int MAX_MISSED_TURNS = 20;
 
@@ -39,6 +45,7 @@ final class FightTurns {
     private final SpellShows casts;
     private final FightEnding ending;
     private final FightScheduler scheduler;
+    private final Clock clock;
     private final RandomGenerator random;
     /** Sorts passifs d'un combattant. */
     private final Function<Fighter, List<SpellLevel>> passives;
@@ -46,7 +53,7 @@ final class FightTurns {
     private IntFunction<Optional<MonsterScript>> scripts = monsterId -> Optional.empty();
 
     FightTurns(RunningFights fights, FightFlags flags, ChallengeReferee referee, SpellShows casts,
-               FightEnding ending, FightScheduler scheduler, RandomGenerator random,
+               FightEnding ending, FightScheduler scheduler, Clock clock, RandomGenerator random,
                Function<Fighter, List<SpellLevel>> passives) {
         this.passives = Objects.requireNonNull(passives, "passives");
         this.fights = Objects.requireNonNull(fights, "fights");
@@ -55,6 +62,7 @@ final class FightTurns {
         this.casts = Objects.requireNonNull(casts, "casts");
         this.ending = Objects.requireNonNull(ending, "ending");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -119,6 +127,7 @@ final class FightTurns {
         if (next.isEmpty()) {
             return;
         }
+        running.settle(false);
         int turn = fight.turnCount();
         if (!fights.attempt(running, "turn of fighter " + next.get().id(), () -> playTurn(running, next.get(), turn))) {
             // Le combat ne doit pas rester figé : ce tour est écourté et la main passe au suivant.
@@ -142,8 +151,8 @@ final class FightTurns {
             fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(fighter.id(), lasting));
             referee.watch(running, challenges ->
                     challenges.effectsApplied(fight, fighter.id(), lasting));
-            afterAction(running, fighter.id(), false);
-            if (!running.active() || fight.turnCount() != turn) {
+            afterAction(running, fighter.id(), false, castTime(lasting));
+            if (over(running) || fight.turnCount() != turn || !fight.isTurnOf(fighter.id())) {
                 return;
             }
         }
@@ -154,7 +163,7 @@ final class FightTurns {
                 fight.forbidRevival(fighter.id());
                 fights.notifyPlayers(running, new FightNotification.FighterAbandoned(fighter.id(),
                         RunningFights.nameOf(fighter)));
-                afterAction(running, fighter.id(), false);
+                afterAction(running, fighter.id(), false, DEATH_TIME);
             } else {
                 if (turnsLeft > 0) {
                     fights.notifyPlayers(running, new FightNotification.FighterStillAway(
@@ -169,21 +178,46 @@ final class FightTurns {
             return;
         }
         Duration wait = FightService.TURN_TIME;
-        if (!fighter.isPlayer() || fight.isSummon(fighter.id()) || new CharacterId(fighter.id()).isBot()) {
+        boolean played = !fighter.isPlayer() || fight.isSummon(fighter.id()) || new CharacterId(fighter.id()).isBot();
+        if (played) {
             wait = playMonster(running, fighter);
-            if (!running.active() || fight.turnCount() != turn) {
+            if (over(running) || fight.turnCount() != turn || !fight.isTurnOf(fighter.id())) {
                 return;
             }
         }
-        endTurnAfter(wait, running, turn);
+        if (played) {
+            endTurnAfter(wait, running, turn);
+        } else {
+            // Un sort lancé à la dernière seconde se montre encore en entier.
+            scheduleInTurn(wait, running, turn, () -> handOver(running));
+        }
     }
 
     /** Passe la main au bout de ce temps, si ce tour est toujours en cours. */
     private void endTurnAfter(Duration wait, RunningFight running, int turn) {
+        scheduleInTurn(wait, running, turn, () -> endTurn(running));
+    }
+
+    /**
+     * Passe la main au bout de ce temps, après un combattant tombé pendant son propre tour. Le bilan de fin de tour fait
+     * abandonner au client ce qu'il n'a pas encore montré : envoyé aussitôt, le mort disparaissait sans explication
+     * (EMU129-457).
+     */
+    private void leaveFallenTurnAfter(Duration wait, RunningFight running, long fighterId) {
+        Fight fight = running.fight();
+        running.settle(true);
+        scheduleInTurn(wait, running, fight.turnCount(), () -> {
+            fights.attempt(running, "end of turn of fighter " + fighterId, () ->
+                    fights.notifyPlayers(running, new FightNotification.TurnEnded(fighterId, fight.fighters())));
+            beginTurn(running);
+        });
+    }
+
+    private void scheduleInTurn(Duration wait, RunningFight running, int turn, Runnable task) {
         scheduler.schedule(wait, () -> {
             synchronized (running) {
-                if (running.active() && running.fight().turnCount() == turn) {
-                    endTurn(running);
+                if (!over(running) && running.fight().turnCount() == turn) {
+                    task.run();
                 }
             }
         });
@@ -203,10 +237,10 @@ final class FightTurns {
             List<SpellCasting.Event> played = script.get().play(fight, running.grid(), monster.id(), random);
             if (!played.isEmpty() || !script.get().thenFights()) {
                 fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(monster.id(), played));
-                wait = wait.plus(MONSTER_CAST_TIME);
+                wait = wait.plus(castTime(played));
             }
             if (!script.get().thenFights()) {
-                afterAction(running, monster.id(), false);
+                afterAction(running, monster.id(), false, wait);
                 return wait;
             }
         }
@@ -220,7 +254,7 @@ final class FightTurns {
                 case AiStep.Cast cast -> {
                     SpellCasting.Outcome.Cast done = cast.outcome();
                     casts.show(running, monster.id(), cast.spellId(), done.targetCell(), done);
-                    wait = wait.plus(MONSTER_CAST_TIME);
+                    wait = wait.plus(castTime(done.events()));
                 }
                 case AiStep.Tackled tackled -> fights.notifyPlayers(running,
                         new FightNotification.FighterTackled(monster.id(), tackled.lostMovementPoints()));
@@ -228,20 +262,102 @@ final class FightTurns {
                     fights.notifyPlayers(running, new FightNotification.TrapTriggered(trap.triggered()));
                     referee.watch(running, challenges ->
                             challenges.effectsApplied(fight, monster.id(), trap.triggered().events()));
-                    wait = wait.plus(MONSTER_CAST_TIME);
+                    wait = wait.plus(castTime(trap.triggered().events()));
                 }
             }
         }
-        afterAction(running, monster.id(), false);
+        afterAction(running, monster.id(), false, wait);
         return wait;
     }
 
+    /** Les morts se montrent l'une après l'autre. */
+    private static Duration deathsTime(List<SpellCasting.Event> events) {
+        return DEATH_TIME.multipliedBy(events.stream().filter(SpellCasting.Event.Died.class::isInstance).count());
+    }
+
+    /** Temps que met le client à montrer un sort et ceux qu'il fait tomber. */
+    static Duration castTime(List<SpellCasting.Event> events) {
+        return MONSTER_CAST_TIME.plus(deathsTime(events));
+    }
+
+    /** Ce joueur se met en marche : il lui faut ce temps pour arriver, sauf s'il l'annonce avant. */
+    void walks(RunningFight running, int steps) {
+        running.showsUntil(clock.instant().plus(MONSTER_STEP_TIME.multipliedBy(steps)));
+    }
+
+    void arrived(RunningFight running) {
+        running.showsUntil(clock.instant());
+    }
+
+    /** Le combat n'est plus à jouer : il est fini, ou gagné et le client le montre encore. */
+    private static boolean over(RunningFight running) {
+        return !running.active() || running.settledWinner().isPresent();
+    }
+
+    /** Ce tour est fini : la main passe une fois que le client a tout montré. */
+    void handOver(RunningFight running) {
+        if (running.settling()) {
+            return;
+        }
+        Instant now = clock.instant();
+        if (running.shownUntil().isAfter(now)) {
+            running.settle(true);
+            handOverAfter(running, now);
+        } else {
+            endTurn(running);
+        }
+    }
+
+    private void handOverAfter(RunningFight running, Instant from) {
+        Instant shown = running.shownUntil();
+        scheduleInTurn(Duration.between(from, shown), running, running.fight().turnCount(), () -> {
+            if (running.shownUntil().isAfter(shown)) {
+                // Il marchait encore, et il est arrivé dans un piège.
+                handOverAfter(running, shown);
+            } else {
+                endTurn(running);
+            }
+        });
+    }
+
+    /**
+     * Le combat est gagné, mais son bilan ferme tout à l'écran : il attend que le client ait montré comment
+     * (EMU129-457).
+     */
+    private void conclude(RunningFight running, FightTeam winner, Duration shown) {
+        running.settleFor(winner);
+        scheduler.schedule(shown, () -> {
+            synchronized (running) {
+                concludeNow(running);
+            }
+        });
+    }
+
+    /** @return ce combat était gagné, et il est maintenant fini */
+    boolean concludeNow(RunningFight running) {
+        if (!running.active() || running.settledWinner().isEmpty()) {
+            return false;
+        }
+        ending.finishWith(running, running.settledWinner().get());
+        return true;
+    }
+
     void endTurn(RunningFight running) {
-        running.fight().current().ifPresent(fighter ->
+        Optional<Fighter> ended = running.fight().current();
+        ended.ifPresent(fighter ->
                 fights.attempt(running, "end of turn of fighter " + fighter.id(), () -> closeTurn(running, fighter)));
-        if (running.active()) {
+        if (over(running)) {
+            return;
+        }
+        if (ended.isPresent() && fallen(running, ended.get().id())) {
+            leaveFallenTurnAfter(FALL_TIME, running, ended.get().id());
+        } else {
             beginTurn(running);
         }
+    }
+
+    private static boolean fallen(RunningFight running, long fighterId) {
+        return running.fight().fighter(fighterId).map(Fighter::dead).orElse(true);
     }
 
     /** Fin du tour d'un combattant : challenges et effets de fin de tour, qui peuvent terminer le combat. */
@@ -261,28 +377,34 @@ final class FightTurns {
             showEndedBuffs(running);
             Optional<FightTeam> winner = fight.winner();
             if (winner.isPresent()) {
-                ending.finishWith(running, winner.get());
+                conclude(running, winner.get(), FALL_TIME);
                 return;
             }
         }
-        fights.notifyPlayers(running, new FightNotification.TurnEnded(fighter.id(), fight.fighters()));
+        if (!fallen(running, fighter.id())) {
+            fights.notifyPlayers(running, new FightNotification.TurnEnded(fighter.id(), fight.fighters()));
+        }
     }
 
-    /** Après un sort : le combat peut être fini, ou le tour du lanceur (tombé, ou échec critique). */
-    void afterAction(RunningFight running, long actorId, boolean endsTurn) {
+    /**
+     * Après un sort : le combat peut être fini, ou le tour du lanceur (tombé, ou échec critique).
+     *
+     * @param shown temps que prend le client pour tout montrer
+     */
+    void afterAction(RunningFight running, long actorId, boolean endsTurn, Duration shown) {
         Fight fight = running.fight();
         showEndedBuffs(running);
         Optional<FightTeam> winner = fight.winner();
         if (winner.isPresent()) {
-            ending.finishWith(running, winner.get());
+            conclude(running, winner.get(), shown);
             return;
         }
-        if (fight.fighter(actorId).map(Fighter::dead).orElse(true)) {
+        running.showsUntil(clock.instant().plus(shown));
+        if (fallen(running, actorId)) {
             // Tombé pendant son propre tour : son tour s'arrête là.
-            fights.notifyPlayers(running, new FightNotification.TurnEnded(actorId, fight.fighters()));
-            beginTurn(running);
+            leaveFallenTurnAfter(shown, running, actorId);
         } else if (endsTurn) {
-            endTurn(running);
+            handOver(running);
         }
     }
 
@@ -298,7 +420,7 @@ final class FightTurns {
         fights.withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.isTurnOf(characterId.value())) {
-                endTurn(running);
+                handOver(running);
             }
         });
     }

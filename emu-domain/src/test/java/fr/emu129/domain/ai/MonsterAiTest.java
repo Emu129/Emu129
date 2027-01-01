@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
@@ -26,6 +27,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightGrid;
@@ -549,5 +551,44 @@ class MonsterAiTest {
         assertThat(turn.behavior()).isEqualTo(BehaviorKind.GUARDIAN);
         assertThat(GRID.distance(cellOf(fight, 1), cellOf(fight, -2))).isEqualTo(1);
         assertThat(lifeOf(fight, -2)).isLessThan(30);
+    }
+
+    private static Fight betweenTotems(int... totemCells) {
+        SpellLevel totem = spell(790, 2, 1, 1, true, AreaOfEffect.SINGLE_CELL, 185, 43, 0);
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 5), 10, 10, 0, Map.of(790, totem)),
+                target(cell(10, 1)));
+        long id = -10;
+        for (int cell : totemCells) {
+            fight.addSummon(fighter(id--, FightTeam.DEFENDERS, cell, 20, 20, 0, Map.of()), -1, false);
+        }
+        fight.useCatalog(new CombatCatalog() {
+            @Override
+            public Optional<SpellLevel> spellLevel(int spellId, int level) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<Fighter> summon(int monsterId, int grade, long summonId, FightTeam team, int cellId) {
+                return Optional.of(fighter(summonId, team, cellId, 20, 20, 0, Map.of()));
+            }
+        });
+        return fight;
+    }
+
+    @Test
+    void aTotemNeverClosesTheLastWayToTheEnemies() {
+        Fight fight = betweenTotems(cell(9, 5), cell(11, 5), cell(10, 6));
+
+        assertThat(new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1)))
+                .noneMatch(AiStep.Cast.class::isInstance);
+    }
+
+    @Test
+    void aTotemStandsNearTheEnemyWhenAnotherWayRemains() {
+        Fight fight = betweenTotems(cell(9, 5), cell(11, 5));
+
+        new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(fight.occupiedCells()).contains(cell(10, 4));
     }
 }

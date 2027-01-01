@@ -114,6 +114,14 @@ class BotChallengesTest {
             challenges.turnStarted(fight, BOT);
         }
 
+        /** Personne ne fait rien jusqu'au tour du bot, à ce tour de combat. */
+        private void reachRound(int round) {
+            while (fight.round() < round || !fight.isTurnOf(BOT)) {
+                fight.beginNextTurn();
+            }
+            challenges.turnStarted(fight, BOT);
+        }
+
         private List<AiStep> play() {
             ChallengeDiscipline discipline = ChallengeDiscipline.of(fight, GRID, BOT, List.of(challenges));
             List<AiStep> steps = new MonsterAi().playTurn(fight, GRID, BOT, new SplittableRandom(1), discipline)
@@ -369,5 +377,29 @@ class BotChallengesTest {
         Scene scene = new Scene(ChallengeType.STATUE, 1, bot(cell(10, 3), PUNCH), monster(-1, 5, cell(10, 0), 90));
 
         assertThat(ChallengeDiscipline.of(scene.fight, GRID, -1, List.of(scene.challenges)).free()).isTrue();
+    }
+
+    @Test
+    void itPutsTheFightFirstWhenNoMonsterFallsAnymore() {
+        Scene scene = new Scene(ChallengeType.STATUE, 1, bot(cell(10, 5), PUNCH), monster(-1, 5, cell(10, 0), 90));
+
+        scene.reachRound(15);
+        scene.play();
+        assertThat(scene.fight.fighter(BOT).orElseThrow().cellId()).isEqualTo(cell(10, 5));
+
+        scene.reachRound(16);
+        scene.play();
+        assertThat(GRID.distance(scene.fight.fighter(BOT).orElseThrow().cellId(), cell(10, 0))).isLessThan(5);
+    }
+
+    @Test
+    void itWaitsAgainForTheChallengeAfterAMonsterFalls() {
+        Scene scene = new Scene(ChallengeType.STATUE, 1, bot(cell(10, 5), PUNCH), monster(-1, 5, cell(10, 0), 90),
+                monster(-2, 5, cell(3, 0), 90));
+        scene.reachRound(10);
+        scene.challenges.effectsApplied(scene.fight, BOT, List.of(new SpellCasting.Event.Died(-2)));
+        scene.reachRound(20);
+
+        assertThat(ChallengeDiscipline.of(scene.fight, GRID, BOT, List.of(scene.challenges)).free()).isFalse();
     }
 }

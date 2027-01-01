@@ -1,8 +1,10 @@
 package fr.emu129.domain.fight;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.fight.SpellCasting.Event;
@@ -67,7 +69,7 @@ final class SpellEffects {
             displacements.shuffle(targets);
             return;
         }
-        for (Fighter target : targets) {
+        for (Fighter target : inOrder(kind, targets, targetCell, Fighter::cellId)) {
             Fighter current = fight.fighter(target.id()).orElse(target);
             Fighter source = fight.fighter(caster.id()).orElse(caster);
             if (current.dead()) {
@@ -324,6 +326,18 @@ final class SpellEffects {
         }
     }
 
+    /**
+     * Plus on est loin du point visé, plus on subit tard : qui vise un monstre le fait tomber avant lui, qui vise ses
+     * propres pieds tombe le premier. Les déplacements gardent l'ordre de la zone.
+     */
+    private <T> List<T> inOrder(EffectKind kind, List<T> hit, int targetCell, ToIntFunction<T> cellOf) {
+        return switch (kind) {
+            case EffectKind.Push _, EffectKind.Pull _, EffectKind.PullToCentre _, EffectKind.Swap _ -> hit;
+            default -> hit.stream().sorted(Comparator.comparingInt(
+                    found -> grid.distance(targetCell, cellOf.applyAsInt(found)))).toList();
+        };
+    }
+
     /** Un sort lancé depuis une case (piège, glyphe) plutôt que depuis le lanceur. */
     void applyFrom(Fighter caster, int originCell, int spellId, SpellEffect effect, int targetCell) {
         applyFrom(caster, originCell, spellId, effect, targetCell, false);
@@ -335,7 +349,7 @@ final class SpellEffects {
         if (kind.isEmpty()) {
             return;
         }
-        for (int cell : grid.area(effect.area(), originCell, targetCell)) {
+        for (int cell : inOrder(kind.get(), grid.area(effect.area(), originCell, targetCell), targetCell, cell -> cell)) {
             Optional<Fighter> target = fight.fighterAt(cell);
             if (target.isPresent()) {
                 Fighter source = asGiven ? caster : fight.fighter(caster.id()).orElse(caster);

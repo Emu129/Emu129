@@ -72,6 +72,10 @@ class SpellCastingTest {
             new SpellEffect(108, 10, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL,
                     new EffectTargets(EffectTargets.ONLY_CASTER))));
 
+    /** Une explosion qui blesse tout le monde à deux cases du point visé, lanceur compris. */
+    private static final SpellLevel BLAST = level(180, 1, new SpellLevel.CastRange(0, 8, false, false, false,
+            false), SpellLevel.CastLimits.NONE, List.of(effect(97, 60, new AreaOfEffect('C', 2))));
+
     private static SpellLevel level(int spellId, int actionPoints, SpellLevel.CastRange range,
                                     SpellLevel.CastLimits limits, List<SpellEffect> effects) {
         return new SpellLevel(spellId, 1, 1, actionPoints, range, 0, 0, false, limits, effects, List.of(), Set.of(),
@@ -88,7 +92,7 @@ class SpellCastingTest {
                 Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, PLAYER_CELL));
         return new Fighter(7, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE), 1,
                 PLAYER_CELL, 40, 55, 6, 3, 100, Resistances.NONE, FighterStats.ofCharacteristics(strength, 0, 0, 0),
-                Map.of(161, PRESSURE, 121, CARE, 150, LEECH, 170, SLOW, 147, BRAVERY, 123, DRAIN), false, false);
+                Map.of(161, PRESSURE, 121, CARE, 150, LEECH, 170, SLOW, 147, BRAVERY, 123, DRAIN, 180, BLAST), false, false);
     }
 
     private static Fighter monster(long id, int cell, int life, Resistances resistances) {
@@ -119,6 +123,30 @@ class SpellCastingTest {
                 .containsExactly(new SpellCasting.Event.LifeChanged(-1, -15, Optional.of(Element.EARTH)));
         assertThat(fight.fighter(-1).orElseThrow().life()).isEqualTo(35);
         assertThat(fight.remainingActionPoints()).isEqualTo(3);
+    }
+
+    @Test
+    void anAreaHitsTheNearestToItsCentreFirst() {
+        // Une case de chaque côté du lanceur dans l'ordre de la zone : seule la distance peut expliquer l'ordre.
+        for (int side : List.of(-1, 1)) {
+            int monsterCell = PLAYER_CELL + side * WIDTH;
+            int farther = PLAYER_CELL + 2 * side * WIDTH;
+
+            Fight won = started(player(0), monster(-1, monsterCell, 8, Resistances.NONE));
+            assertThat(fallen(cast(won, 180, monsterCell))).containsExactly(-1L, 7L);
+            assertThat(won.winner()).contains(FightTeam.CHALLENGERS);
+
+            Fight lost = started(player(0), monster(-2, farther, 8, Resistances.NONE),
+                    monster(-1, monsterCell, 8, Resistances.NONE));
+            assertThat(fallen(cast(lost, 180, PLAYER_CELL))).containsExactly(7L, -1L, -2L);
+            assertThat(lost.winner()).contains(FightTeam.DEFENDERS);
+        }
+    }
+
+    private static List<Long> fallen(SpellCasting.Outcome outcome) {
+        return ((SpellCasting.Outcome.Cast) outcome).events().stream()
+                .filter(SpellCasting.Event.Died.class::isInstance)
+                .map(event -> ((SpellCasting.Event.Died) event).fighterId()).toList();
     }
 
     @Test

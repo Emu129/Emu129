@@ -73,6 +73,8 @@ public final class FightChallenges {
     private int turnStartCell = -1;
     private int turnStartMovementPoints;
     private int killsThisTurn;
+    /** Le tour de combat où un adversaire est tombé pour la dernière fois ; 0 tant qu'aucun n'est tombé. */
+    private int lastFallRound;
 
     private FightChallenges(List<ChallengeType> types, int monsters, RandomGenerator random) {
         this.random = random;
@@ -186,7 +188,8 @@ public final class FightChallenges {
                 Optional.ofNullable(firstSpell.get(allyId)), Optional.ofNullable(element), engaged, turnStartCell,
                 turnStartMovementPoints, allies(fight).stream()
                 .filter(ally -> ally.id() != allyId && ally.alive())
-                .anyMatch(ally -> hasFreshAttack(ally, spellsOfFight.getOrDefault(ally.id(), Set.of()))));
+                .anyMatch(ally -> hasFreshAttack(ally, spellsOfFight.getOrDefault(ally.id(), Set.of()))),
+                fight.round() - lastFallRound);
     }
 
     /** Il lui reste une attaque à lancer qu'il n'a pas encore utilisée dans ce combat. */
@@ -487,6 +490,7 @@ public final class FightChallenges {
         if (!isEnemy(fight, dead)) {
             return;
         }
+        lastFallRound = fight.round();
         List<Fighter> alive = enemies(fight).stream().filter(Fighter::alive).toList();
         for (Map.Entry<ChallengeType, Tracked> entry : List.copyOf(tracked.entrySet())) {
             ChallengeType type = entry.getKey();
@@ -687,7 +691,7 @@ public final class FightChallenges {
      */
     record Memory(Set<Integer> spellsOfFight, Set<Integer> spellsOfTurn, Optional<Integer> firstSpell,
                   Optional<Element> element, Set<Long> engaged, int turnStartCell, int turnStartMovementPoints,
-                  boolean othersCanAttack) {
+                  boolean othersCanAttack, int roundsSinceLastFall) {
 
         Memory {
             spellsOfFight = Set.copyOf(spellsOfFight);

@@ -33,11 +33,17 @@ import fr.emu129.domain.spell.SpellLevel;
  *
  * <p>Les challenges qui demandent une vraie stratégie d'équipe (Duel, Partage, Blitzkrieg, Mains propres...) ne
  * changent rien à son jeu.
+ *
+ * <p>Mieux vaut gagner le combat que le challenge : quand plus aucun adversaire ne tombe depuis longtemps, il joue
+ * librement. Certains challenges peuvent en effet l'empêcher pour de bon d'atteindre ou d'achever un monstre.
  */
 public final class ChallengeDiscipline {
 
     /** Rien à respecter : c'est le cas des monstres. */
     public static final ChallengeDiscipline NONE = new ChallengeDiscipline();
+
+    /** Tours de combat sans qu'aucun adversaire tombe au bout desquels il renonce aux challenges. */
+    static final int PATIENCE_ROUNDS = 15;
 
     /** Les challenges à respecter, avec leur cible au début du tour. */
     private final Map<ChallengeType, OptionalLong> rules = new HashMap<>();
@@ -99,8 +105,11 @@ public final class ChallengeDiscipline {
         if (owner.isEmpty() || running.isEmpty()) {
             return NONE;
         }
-        ChallengeDiscipline discipline = new ChallengeDiscipline(fight, grid, fighterId, owner.get(),
-                tracked.getFirst().memoryOf(fight, owner.get().id()));
+        FightChallenges.Memory memory = tracked.getFirst().memoryOf(fight, owner.get().id());
+        if (memory.roundsSinceLastFall() > PATIENCE_ROUNDS) {
+            return NONE;
+        }
+        ChallengeDiscipline discipline = new ChallengeDiscipline(fight, grid, fighterId, owner.get(), memory);
         for (Challenge challenge : running) {
             if (discipline.rules.keySet().stream().allMatch(challenge.type()::compatibleWith)) {
                 discipline.rules.put(challenge.type(), challenge.target());

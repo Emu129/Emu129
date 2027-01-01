@@ -421,8 +421,60 @@ class FightServiceTest {
         assertThat(cast.events()).contains(new SpellCasting.Event.LifeChanged(-1, -12, NEUTRAL),
                 new SpellCasting.Event.Died(-1), new SpellCasting.Event.LifeChanged(-2, -40, NEUTRAL),
                 new SpellCasting.Event.Died(-2));
+        assertThat(received(connection, FightNotification.FightEnded.class)).as("the client is still showing the blast")
+                .isEmpty();
+        assertThat(fights.castSpell(player.id(), 999, 10)).as("already won").isFalse();
+        assertThat(scheduler.delays().getLast())
+                .isEqualTo(FightTurns.MONSTER_CAST_TIME.plus(FightTurns.DEATH_TIME.multipliedBy(2)));
+
+        scheduler.runLatest();
+
         assertThat(received(connection, FightNotification.FightEnded.class)).hasSize(1);
         assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    /** EMU129-457 : partir pendant que la victoire se montre encore ne la fait pas perdre. */
+    @Test
+    void leavingWhileTheVictoryIsStillShownKeepsIt() {
+        startKnowing(spellWith(900, new SpellEffect(100, 100, 0, 0, 0, 0, "", new AreaOfEffect('C', 1))));
+        assertThat(fights.castSpell(player.id(), 900, 245)).isTrue();
+        assertThat(received(connection, FightNotification.FightEnded.class)).isEmpty();
+
+        fights.flee(player.id());
+
+        assertThat(received(connection, FightNotification.FightEnded.class)).singleElement().satisfies(ended ->
+                assertThat(ended.results().getFirst().winner()).isTrue());
+        scheduler.runLatest();
+        assertThat(received(connection, FightNotification.FightEnded.class)).hasSize(1);
+    }
+
+    @Test
+    void passingTheTurnWaitsForTheSpellToBeShown() {
+        int cell = startKnowing(spellWith(900, new SpellEffect(100, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)));
+        assertThat(fights.castSpell(player.id(), 900, cell)).isTrue();
+
+        fights.passTurn(player.id());
+        fights.passTurn(player.id());
+
+        assertThat(received(connection, FightNotification.TurnEnded.class)).isEmpty();
+        assertThat(fights.castSpell(player.id(), 900, cell)).as("the turn is over").isFalse();
+        assertThat(scheduler.delays().getLast()).isEqualTo(FightTurns.MONSTER_CAST_TIME);
+
+        scheduler.runLatest();
+
+        assertThat(received(connection, FightNotification.TurnEnded.class)).singleElement()
+                .extracting(FightNotification.TurnEnded::fighterId).isEqualTo(player.id().value());
+    }
+
+    @Test
+    void passingTheTurnLongAfterASpellDoesNotWait() {
+        int cell = startKnowing(spellWith(900, new SpellEffect(100, 1, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)));
+        assertThat(fights.castSpell(player.id(), 900, cell)).isTrue();
+        clock.advance(FightTurns.MONSTER_CAST_TIME);
+
+        fights.passTurn(player.id());
+
+        assertThat(received(connection, FightNotification.TurnEnded.class)).hasSize(1);
     }
 
     @Test
@@ -437,6 +489,7 @@ class FightServiceTest {
         startOnStoredPlaces();
 
         assertThat(fights.castSpell(player.id(), 999, 10)).isTrue();
+        scheduler.runLatest();
 
         assertThat(received(connection, FightNotification.SpellCast.class).getFirst().events())
                 .contains(new SpellCasting.Event.Died(-2), new SpellCasting.Event.Died(player.id().value()));
@@ -798,8 +851,7 @@ class FightServiceTest {
         assertThat(populations.starBonus(respawned)).isZero();
     }
 
-    @Test
-    void aMonsterWalksUpToThePlayerAndHitsHim() {
+    private void teachTheLarvaToBite() {
         SpellLevel bite = new SpellLevel(777, 1, 0, 3, new SpellLevel.CastRange(1, 1, false, false, true, false),
                 0, 0, false, SpellLevel.CastLimits.NONE,
                 List.of(new SpellEffect(100, 5, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
@@ -808,6 +860,11 @@ class FightServiceTest {
         combatData.save(31, List.of(new MonsterGradeStats(31, 1, 2, 12, 4, 4, 0, 10,
                 new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE,
                 List.of(new MonsterGradeStats.MonsterSpell(777, 1)))));
+    }
+
+    @Test
+    void aMonsterWalksUpToThePlayerAndHitsHim() {
+        teachTheLarvaToBite();
         maps.placeFights(ASTRUB, new FightPlaces(List.of(200), List.of(230, 245)));
         fights.engageMonsters(player.id());
         fights.setReady(player.id(), true);
@@ -821,6 +878,75 @@ class FightServiceTest {
         assertThat(cast.casterId()).isEqualTo(-1L);
         assertThat(cast.events()).containsExactly(
                 new SpellCasting.Event.LifeChanged(player.id().value(), -5, NEUTRAL));
+    }
+
+    private static SpellLevel spellWith(int id, SpellEffect effect) {
+        return new SpellLevel(id, 1, 1, 3, new SpellLevel.CastRange(0, 60, false, false, false, false), 0, 0, false,
+                SpellLevel.CastLimits.NONE, List.of(effect), List.of(), Set.of(), Set.of());
+    }
+
+    /**
+     * Le joueur, en 200, connaît le sort 900.
+     *
+     * @return la cellule du premier monstre, à 12 points de vie ; l'autre en a 40
+     */
+    private int startKnowing(SpellLevel spell) {
+        combatData.save(new Spell(900, "Test", List.of(spell)));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(900, 1, 1))));
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200), List.of(230, 245)));
+        fights.engageMonsters(player.id());
+        fights.setReady(player.id(), true);
+        return received(connection, FightNotification.FightersShown.class).getLast().fighters().stream()
+                .filter(fighter -> fighter.id() == -1).findFirst().orElseThrow().cellId();
+    }
+
+    private void assertFirstMonsterFallsBeforeItsTurnEnds(Duration shown) {
+        assertThat(received(connection, FightNotification.TurnEnded.class)).as("the client is still showing its death")
+                .extracting(FightNotification.TurnEnded::fighterId).doesNotContain(-1L);
+        assertThat(scheduler.delays().getLast()).isEqualTo(shown);
+
+        scheduler.runLatest();
+
+        assertThat(received(connection, FightNotification.TurnEnded.class)).last().satisfies(ended -> {
+            assertThat(ended.fighterId()).isEqualTo(-1L);
+            assertThat(ended.fighters()).filteredOn(Fighter::dead).extracting(Fighter::id).containsExactly(-1L);
+        });
+        assertThat(received(connection, FightNotification.TurnStarted.class)).last()
+                .extracting(FightNotification.TurnStarted::fighterId).isEqualTo(-2L);
+    }
+
+    /** EMU129-457 : envoyée aussitôt, la fin du tour effaçait le monstre avant que le client montre le piège. */
+    @Test
+    void aMonsterKilledByATrapIsShownFallingBeforeItsTurnEnds() {
+        teachTheLarvaToBite();
+        combatData.save(new Spell(901, "Flammes", List.of(spellWith(901,
+                new SpellEffect(100, 12, 0, 0, 0, 0, "", new AreaOfEffect('C', 3))))));
+        startKnowing(spellWith(900, new SpellEffect(400, 901, 1, 0, 0, 0, "", new AreaOfEffect('C', 2))));
+        assertThat(fights.castSpell(player.id(), 900, 215)).isTrue();
+
+        fights.passTurn(player.id());
+        scheduler.runLatest();
+
+        assertThat(received(connection, FightNotification.TrapTriggered.class)).singleElement().satisfies(triggered ->
+                assertThat(triggered.trap().events()).contains(new SpellCasting.Event.Died(-1)));
+        int steps = received(connection, FightNotification.FighterMoved.class).getLast().movementPointsUsed();
+        assertFirstMonsterFallsBeforeItsTurnEnds(FightService.MONSTER_TURN_TIME
+                .plus(FightTurns.MONSTER_STEP_TIME.multipliedBy(steps))
+                .plus(FightTurns.FALL_TIME));
+    }
+
+    @Test
+    void aMonsterKilledByAPoisonIsShownFallingAndDoesNotPlay() {
+        int cell = startKnowing(spellWith(900, new SpellEffect(97, 12, 0, 0, 3, 0, "", AreaOfEffect.SINGLE_CELL)));
+        assertThat(fights.castSpell(player.id(), 900, cell)).isTrue();
+
+        fights.passTurn(player.id());
+        scheduler.runLatest();
+
+        assertThat(received(connection, FightNotification.LastingEffectsTriggered.class)).last().satisfies(triggered ->
+                assertThat(triggered.events()).contains(new SpellCasting.Event.Died(-1)));
+        assertThat(received(connection, FightNotification.FighterMoving.class)).isEmpty();
+        assertFirstMonsterFallsBeforeItsTurnEnds(FightTurns.FALL_TIME);
     }
 
     @Test

@@ -17,7 +17,7 @@ public final class CloseInAction implements AiAction {
 
     @Override
     public boolean perform(AiTurn turn) {
-        if (turn.inContact() || turn.enemies().isEmpty() || turn.canAttackThisTurn()) {
+        if (turn.inContact() || turn.prey().isEmpty() || turn.canAttackThisTurn()) {
             return false;
         }
         for (SpellLevel spell : turn.spells(SpellRole.MOVE)) {
@@ -34,7 +34,7 @@ public final class CloseInAction implements AiAction {
     }
 
     private static boolean leap(AiTurn turn, SpellLevel spell) {
-        List<Fighter> enemies = turn.enemies();
+        List<Fighter> enemies = turn.prey();
         int self = turn.self().cellId();
         int current = distance(turn, self, enemies);
         OptionalInt landing = turn.grid().area(new AreaOfEffect('C', turn.reach(spell)), self, self).stream()
@@ -46,7 +46,7 @@ public final class CloseInAction implements AiAction {
     }
 
     private static boolean pull(AiTurn turn, SpellLevel spell) {
-        return turn.enemies().stream().anyMatch(enemy -> turn.cast(spell, enemy.cellId()));
+        return turn.prey().stream().anyMatch(enemy -> turn.cast(spell, enemy.cellId()));
     }
 
     private static int distance(AiTurn turn, int cell, List<Fighter> enemies) {

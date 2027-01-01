@@ -180,6 +180,21 @@ public final class FightChallenges {
                 .mapToInt(state -> state.bonus).sum();
     }
 
+    /** Ce que les challenges retiennent de ce personnage et du combat, au moment où on le demande. */
+    Memory memoryOf(Fight fight, long allyId) {
+        return new Memory(spellsOfFight.getOrDefault(allyId, Set.of()), spellsOfTurn.getOrDefault(allyId, Set.of()),
+                Optional.ofNullable(firstSpell.get(allyId)), Optional.ofNullable(element), engaged, turnStartCell,
+                turnStartMovementPoints, allies(fight).stream()
+                .filter(ally -> ally.id() != allyId && ally.alive())
+                .anyMatch(ally -> hasFreshAttack(ally, spellsOfFight.getOrDefault(ally.id(), Set.of()))));
+    }
+
+    /** Il lui reste une attaque à lancer qu'il n'a pas encore utilisée dans ce combat. */
+    static boolean hasFreshAttack(Fighter ally, Set<Integer> used) {
+        return TeamAbilities.castable(ally).stream()
+                .anyMatch(level -> !used.contains(level.spellId()) && TeamAbilities.hurtsAtOnce(level));
+    }
+
     // ------------------------------------------------------------------ tours
 
     /** Le tour de ce combattant commence (après que ses PM lui sont rendus). */
@@ -357,7 +372,7 @@ public final class FightChallenges {
         }
     }
 
-    private static ChallengeType forbidding(Ability removal) {
+    static ChallengeType forbidding(Ability removal) {
         return switch (removal) {
             case REMOVE_ACTION_POINTS -> ChallengeType.RUNNING_TIME;
             case REMOVE_MOVEMENT_POINTS -> ChallengeType.MOVE_ALONG;
@@ -379,7 +394,7 @@ public final class FightChallenges {
         }
     }
 
-    private static boolean standing(Fight fight, long fighterId) {
+    static boolean standing(Fight fight, long fighterId) {
         return fight.fighter(fighterId).filter(Fighter::alive).isPresent();
     }
 
@@ -614,7 +629,7 @@ public final class FightChallenges {
         updates.add(new ChallengeUpdate.TargetDesignated(type, chosen.id(), chosen.cellId()));
     }
 
-    private static long ownerOf(Fight fight, long fighterId) {
+    static long ownerOf(Fight fight, long fighterId) {
         long owner = fighterId;
         for (int depth = 0; depth < 8; depth++) {
             Optional<Long> summoner = fight.summonerOf(owner);
@@ -626,7 +641,7 @@ public final class FightChallenges {
         return owner;
     }
 
-    private static boolean isAlly(Fight fight, Fighter fighter) {
+    static boolean isAlly(Fight fight, Fighter fighter) {
         return fighter.team() == FightTeam.CHALLENGERS && fighter.isPlayer() && !fight.isSummon(fighter.id());
     }
 
@@ -634,11 +649,11 @@ public final class FightChallenges {
         return fighter.team() == FightTeam.DEFENDERS && !fight.isSummon(fighter.id());
     }
 
-    private static List<Fighter> allies(Fight fight) {
+    static List<Fighter> allies(Fight fight) {
         return fight.fighters().stream().filter(fighter -> isAlly(fight, fighter)).toList();
     }
 
-    private static List<Fighter> enemies(Fight fight) {
+    static List<Fighter> enemies(Fight fight) {
         return fight.fighters().stream().filter(fighter -> isEnemy(fight, fighter)).toList();
     }
 
@@ -648,7 +663,7 @@ public final class FightChallenges {
         return levels.size() > 1 && levels.get(1) - levels.getFirst() > MULE_LEVEL_GAP;
     }
 
-    private static Optional<Gender> gender(Fighter fighter) {
+    static Optional<Gender> gender(Fighter fighter) {
         return fighter.combatant() instanceof Combatant.Player player
                 ? Optional.of(player.character().gender()) : Optional.empty();
     }
@@ -661,6 +676,24 @@ public final class FightChallenges {
             case Event.PointsDodged dodged -> OptionalLong.of(dodged.fighterId());
             default -> OptionalLong.empty();
         };
+    }
+
+    /**
+     * @param spellsOfFight sorts déjà lancés par le personnage dans ce combat
+     * @param spellsOfTurn  sorts déjà lancés par le personnage pendant ce tour
+     * @param element       élément des dommages de l'équipe, une fois choisi
+     * @param engaged       adversaires attaqués et pas encore achevés
+     * @param othersCanAttack un autre allié debout a encore une attaque qu'il n'a pas lancée dans ce combat
+     */
+    record Memory(Set<Integer> spellsOfFight, Set<Integer> spellsOfTurn, Optional<Integer> firstSpell,
+                  Optional<Element> element, Set<Long> engaged, int turnStartCell, int turnStartMovementPoints,
+                  boolean othersCanAttack) {
+
+        Memory {
+            spellsOfFight = Set.copyOf(spellsOfFight);
+            spellsOfTurn = Set.copyOf(spellsOfTurn);
+            engaged = Set.copyOf(engaged);
+        }
     }
 
     /** L'état d'un challenge. */

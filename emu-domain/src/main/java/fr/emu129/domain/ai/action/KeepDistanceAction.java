@@ -6,7 +6,6 @@ import java.util.Optional;
 
 import fr.emu129.domain.ai.core.AiTurn;
 import fr.emu129.domain.ai.core.MovementMap;
-import fr.emu129.domain.ai.core.SpellRole;
 import fr.emu129.domain.fight.Fighter;
 
 /**
@@ -21,7 +20,7 @@ public final class KeepDistanceAction implements AiAction {
         if (turn.movementPoints() <= 0 || enemies.isEmpty()) {
             return false;
         }
-        int reach = turn.spells(SpellRole.ATTACK).stream().mapToInt(turn::reach).max().orElse(Integer.MAX_VALUE);
+        int reach = turn.knownAttacks().stream().mapToInt(turn::reach).max().orElse(Integer.MAX_VALUE);
         MovementMap map = turn.movementMap();
         int current = distance(turn, turn.self().cellId(), enemies);
         Optional<Integer> refuge = map.cells().stream()

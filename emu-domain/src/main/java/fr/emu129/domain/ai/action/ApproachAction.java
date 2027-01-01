@@ -15,8 +15,8 @@ import fr.emu129.domain.fight.Fighter;
 
 /**
  * Se rapproche d'un but par le vrai chemin de la carte : il contourne un allié ou un obstacle au lieu de rester
- * derrière, et avance même quand le but est trop loin pour ce tour-ci. Déjà au contact d'un ennemi, il ne bouge
- * pas (il faudrait d'abord échapper au tacle).
+ * derrière, et avance même quand le but est trop loin pour ce tour-ci. Déjà au contact d'un ennemi à attaquer, il ne
+ * bouge pas (il faudrait d'abord échapper au tacle).
  */
 public final class ApproachAction implements AiAction {
 
@@ -59,7 +59,7 @@ public final class ApproachAction implements AiAction {
 
     @Override
     public boolean perform(AiTurn turn) {
-        if (turn.movementPoints() <= 0 || turn.inContact() || turn.enemies().isEmpty()) {
+        if (turn.movementPoints() <= 0 || turn.holdsPrey() || turn.enemies().isEmpty()) {
             return false;
         }
         MovementMap map = turn.movementMap();
@@ -72,12 +72,16 @@ public final class ApproachAction implements AiAction {
         if (destination.isEmpty() && goal == Goal.CONTACT) {
             destination = closestAsTheCrowFlies(turn, map);
         }
-        return destination.filter(cell -> cell != self).map(cell -> turn.moveTo(map, cell)).orElse(false);
+        if (destination.isEmpty() || destination.get() == self) {
+            return false;
+        }
+        // Retenu par un ennemi qu'un challenge lui interdit d'attaquer, il doit d'abord lui échapper.
+        return !turn.escapeContact() || turn.moveTo(map, destination.get());
     }
 
     private Set<Integer> goals(AiTurn turn) {
         return switch (goal) {
-            case ATTACK_POSITION -> CastPositions.of(turn, turn.spells(SpellRole.ATTACK), turn.enemies());
+            case ATTACK_POSITION -> CastPositions.of(turn, turn.spells(SpellRole.ATTACK), turn.prey());
             case HEAL_POSITION -> CastPositions.of(turn, turn.spells(SpellRole.HEAL),
                     HealAction.hurtAllies(turn, healBelowPercent).stream()
                             .filter(ally -> ally.id() != turn.selfId()).toList());
@@ -89,7 +93,7 @@ public final class ApproachAction implements AiAction {
         Set<Integer> occupied = turn.fight().occupiedCells();
         int self = turn.self().cellId();
         Set<Integer> cells = new HashSet<>();
-        for (Fighter enemy : turn.enemies()) {
+        for (Fighter enemy : turn.prey()) {
             for (int cell : MovementMap.neighbours(turn.grid(), enemy.cellId())) {
                 if (cell == self || !occupied.contains(cell)) {
                     cells.add(cell);
@@ -110,7 +114,7 @@ public final class ApproachAction implements AiAction {
 
     /** Faute de chemin (ennemis encerclés), au plus près à vol d'oiseau, comme avant. */
     private static Optional<Integer> closestAsTheCrowFlies(AiTurn turn, MovementMap map) {
-        List<Fighter> enemies = turn.enemies();
+        List<Fighter> enemies = turn.prey();
         return map.cells().stream().min(Comparator.comparingInt((Integer cell) -> MovementMap.nearest(turn.grid(),
                 cell, enemies).orElse(UNREACHABLE)).thenComparingInt(map::cost));
     }

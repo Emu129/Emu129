@@ -305,7 +305,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Un challenge
   impossible pour l'équipe ou gagné d'avance n'est pas tiré non plus (`TeamAbilities`, d'après les sorts que les joueurs
   ont les PA de lancer, leur arme et leurs invocations) : Mains propres demande des dégâts indirects, Le temps qui court
-  un retrait de PA, Incurable un soin… Le bonus des
+  un retrait de PA, Incurable un soin… Les bots, et leurs invocations, jouent sans faire échouer ceux qui disent où finir
+  son tour, qui attaquer ou achever, et quels sorts lancer (`ChallengeDiscipline`) ; les monstres n'en tiennent aucun
+  compte, et les bots ignorent ceux qui demandent une stratégie d'équipe (Duel, Partage, Mains propres…). Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
   Le Coffre animé de l'Enutrof, s'il est encore debout à la victoire, a sa ligne parmi les gagnants et prend sa part des
   kamas et des objets pour son maître (`LivingChest`) : 100 de prospection, plus le niveau du maître, plus le sort

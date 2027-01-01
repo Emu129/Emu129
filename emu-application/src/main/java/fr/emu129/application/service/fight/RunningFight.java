@@ -29,6 +29,11 @@ final class RunningFight {
     private final long initiatorId;
     private final Instant startedAt;
     private volatile boolean active = true;
+    /** Jusqu'à quand les joueurs regardent encore ce qui vient de leur être envoyé. */
+    private Instant shownUntil = Instant.MIN;
+    /** Le tour en cours est fini, le combat est gagné : plus rien ne se joue avant que tout soit montré. */
+    private boolean settling;
+    private FightTeam settledWinner;
     /** Joueurs partis en plein combat, avec les tours qu'ils ont manqués depuis. */
     private final Map<Long, Integer> missedTurns = new HashMap<>();
     /** Joueurs qui ont abandonné : ils ne sont plus du combat, même s'ils y restent comme morts. */
@@ -118,6 +123,33 @@ final class RunningFight {
 
     boolean active() {
         return active;
+    }
+
+    Instant shownUntil() {
+        return shownUntil;
+    }
+
+    void showsUntil(Instant end) {
+        shownUntil = end;
+    }
+
+    /** Plus aucune action n'est acceptée avant le tour suivant. */
+    boolean settling() {
+        return settling;
+    }
+
+    void settle(boolean ended) {
+        settling = ended;
+    }
+
+    /** L'équipe qui a gagné, tant que le client montre encore sa victoire. */
+    Optional<FightTeam> settledWinner() {
+        return Optional.ofNullable(settledWinner);
+    }
+
+    void settleFor(FightTeam winner) {
+        settling = true;
+        settledWinner = winner;
     }
 
     void deactivate() {

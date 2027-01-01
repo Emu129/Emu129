@@ -45,7 +45,7 @@ final class FighterActions {
         fights.withFight(characterId, running -> {
             Fight fight = running.fight();
             Optional<Fighter> fighter = fight.fighter(characterId.value());
-            if (fighter.isEmpty() || fight.state() != Fight.State.ACTIVE) {
+            if (fighter.isEmpty() || fight.state() != Fight.State.ACTIVE || running.settling()) {
                 return;
             }
             Optional<MovementPath> validated = MovementPath.validate(running.layout(), fighter.get().cellId(), path);
@@ -62,6 +62,7 @@ final class FighterActions {
             OptionalInt cost = fight.move(characterId.value(), stopped, running.layout());
             if (cost.isPresent()) {
                 moved[0] = true;
+                turns.walks(running, cost.getAsInt());
                 fights.notifyPlayers(running, new FightNotification.FighterMoving(characterId.value(), stopped));
             }
         });
@@ -88,7 +89,7 @@ final class FighterActions {
         boolean[] cast = new boolean[1];
         fights.withFight(characterId, running -> {
             Fight fight = running.fight();
-            if (fight.state() != Fight.State.ACTIVE) {
+            if (fight.state() != Fight.State.ACTIVE || running.settling()) {
                 return;
             }
             SpellCasting.Outcome outcome = SpellCasting.cast(fight, running.grid(), characterId.value(), spellId,
@@ -96,7 +97,8 @@ final class FighterActions {
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 cast[0] = true;
                 casts.show(running, characterId.value(), spellId, cellId, done);
-                turns.afterAction(running, characterId.value(), done.endsTurn());
+                turns.afterAction(running, characterId.value(), done.endsTurn(),
+                        FightTurns.castTime(done.events()));
             }
         });
         return cast[0];
@@ -106,7 +108,7 @@ final class FighterActions {
         boolean[] attacked = new boolean[1];
         fights.withFight(characterId, running -> {
             Fight fight = running.fight();
-            if (fight.state() != Fight.State.ACTIVE) {
+            if (fight.state() != Fight.State.ACTIVE || running.settling()) {
                 return;
             }
             Optional<SpellLevel> bareHands = combatData.findSpell(Weapon.SPELL_ID).flatMap(spell -> spell.level(1));
@@ -118,7 +120,8 @@ final class FighterActions {
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 attacked[0] = true;
                 casts.show(running, characterId.value(), Weapon.SPELL_ID, cellId, done);
-                turns.afterAction(running, characterId.value(), done.endsTurn());
+                turns.afterAction(running, characterId.value(), done.endsTurn(),
+                        FightTurns.castTime(done.events()));
             }
         });
         return attacked[0];
@@ -126,12 +129,13 @@ final class FighterActions {
 
     void finishMove(CharacterId characterId) {
         fights.withFight(characterId, running -> running.fight().finishMove(characterId.value()).ifPresent(cost -> {
+            turns.arrived(running);
             fights.notifyPlayers(running, new FightNotification.FighterMoved(characterId.value(), cost));
             SpellCasting.enterCell(running.fight(), running.grid(), characterId.value(), random).ifPresent(trap -> {
                 fights.notifyPlayers(running, new FightNotification.TrapTriggered(trap));
                 referee.watch(running, challenges ->
                         challenges.effectsApplied(running.fight(), characterId.value(), trap.events()));
-                turns.afterAction(running, characterId.value(), false);
+                turns.afterAction(running, characterId.value(), false, FightTurns.castTime(trap.events()));
             });
             List<SpellCasting.Event> given = SpellCasting.enterAuras(running.fight(), running.grid(),
                     characterId.value(), random);

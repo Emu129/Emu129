@@ -48,6 +48,9 @@ final class Departures {
 
     void disconnect(CharacterId characterId) {
         fights.withFight(characterId, running -> {
+            if (turns.concludeNow(running)) {
+                return;
+            }
             Fight fight = running.fight();
             if (fight.state() != Fight.State.ACTIVE) {
                 if (fight.type() == FightType.PVM && otherPlayers(running, characterId.value()) > 0) {
@@ -63,7 +66,7 @@ final class Departures {
             fights.notifyPlayers(running, new FightNotification.FighterDisconnected(characterId.value(),
                     RunningFights.nameOf(fight.fighter(characterId.value()).orElseThrow()), FightTurns.MAX_MISSED_TURNS));
             if (fight.isTurnOf(characterId.value())) {
-                turns.endTurn(running);
+                turns.handOver(running);
             }
         });
     }
@@ -93,6 +96,9 @@ final class Departures {
     void flee(CharacterId characterId) {
         spectators.leave(characterId);
         fights.withFight(characterId, running -> {
+            if (turns.concludeNow(running)) {
+                return;
+            }
             Fight fight = running.fight();
             if (canLoseAlone(fight)) {
                 quitTeam(running, characterId);
@@ -106,7 +112,7 @@ final class Departures {
                 if (winner.isPresent()) {
                     ending.finishWith(running, winner.get());
                 } else if (fight.state() == Fight.State.ACTIVE) {
-                    turns.afterAction(running, characterId.value(), false);
+                    turns.afterAction(running, characterId.value(), false, FightTurns.DEATH_TIME);
                 }
                 return;
             }
@@ -207,7 +213,7 @@ final class Departures {
             mapReturn.rejoinMap(player, fighter, Optional.of(sentTo), true);
         }, () -> mapReturn.keepLife(characterId, fighter));
         if (hisTurn) {
-            turns.afterAction(running, id, false);
+            turns.afterAction(running, id, false, FightTurns.DEATH_TIME);
         } else {
             fight.winner().ifPresent(winner -> ending.finishWith(running, winner));
         }

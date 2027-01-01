@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.Fighter;
@@ -64,6 +65,13 @@ public final class MovementMap {
             }
         }
         return new MovementMap(grid, start, steps, cameFrom);
+    }
+
+    /** La même carte, réduite à ces cases et à celle où il est. */
+    MovementMap keeping(IntPredicate wanted) {
+        Map<Integer, Integer> kept = new LinkedHashMap<>(steps);
+        kept.keySet().removeIf(cell -> cell != start && !wanted.test(cell));
+        return new MovementMap(grid, start, kept, cameFrom);
     }
 
     public int start() {

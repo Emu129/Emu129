@@ -41,7 +41,7 @@ class TrapVisibilityTest {
         int before = sink.sent().size();
         actions.run();
         return sink.sent().subList(before, sink.sent().size()).stream()
-                .filter(message -> message.startsWith("GDZ")).toList();
+                .filter(message -> message.contains("GDZ") || message.contains("GDC")).toList();
     }
 
     private void cast(SpellCasting.Event... events) {
@@ -54,8 +54,10 @@ class TrapVisibilityTest {
         Runnable placed = () -> cast(new SpellCasting.Event.MarkPlaced(CHALLENGER_TRAP),
                 new SpellCasting.Event.MarkPlaced(DEFENDER_TRAP), new SpellCasting.Event.MarkPlaced(GLYPH));
 
-        assertThat(zonesAfter(FightTeam.CHALLENGERS, placed)).containsExactly("GDZ|+100;0;7", "GDZ|+300;0;5");
-        assertThat(zonesAfter(FightTeam.DEFENDERS, placed)).containsExactly("GDZ|+200;0;7", "GDZ|+300;0;5");
+        assertThat(zonesAfter(FightTeam.CHALLENGERS, placed)).containsExactly(
+                "GA;999;1;GDZ|+100;0;7", "GA;999;1;GDC100;Haaaaaaaaz3005;", "GA;999;1;GDZ|+300;0;5");
+        assertThat(zonesAfter(FightTeam.DEFENDERS, placed)).containsExactly(
+                "GA;999;1;GDZ|+200;0;7", "GA;999;1;GDC200;Haaaaaaaaz3005;", "GA;999;1;GDZ|+300;0;5");
     }
 
     @Test
@@ -65,7 +67,7 @@ class TrapVisibilityTest {
             cast(new SpellCasting.Event.MarkRevealed(DEFENDER_TRAP), new SpellCasting.Event.MarkRevealed(DEFENDER_TRAP));
             connection.notify(new FightNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
             connection.notify(new FightNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
-        })).containsExactly("GDZ|+200;0;7", "GDZ|-200;0;7");
+        })).containsExactly("GA;999;1;GDZ|+200;0;7", "GA;999;1;GDC200;Haaaaaaaaz3005;", "GDZ|-200;0;7", "GDC200");
     }
 
     @Test
@@ -80,6 +82,30 @@ class TrapVisibilityTest {
     void comingBackIntoAFightShowsTheMarksOfOnesTeam() {
         assertThat(zonesAfter(FightTeam.DEFENDERS, () -> connection.notify(
                 new FightNotification.MarksShown(List.of(CHALLENGER_TRAP, DEFENDER_TRAP, GLYPH)))))
-                .containsExactly("GDZ|+200;0;7", "GDZ|+300;0;5");
+                .containsExactly("GDZ|+200;0;7", "GDC200;Haaaaaaaaz3005;", "GDZ|+300;0;5");
+    }
+
+    /** EMU129-457 : la mine saute après la marche, et rien n'en reste si le client a abandonné ce qu'il montrait. */
+    @Test
+    void aTrapThatGoesOffLeavesTheScreenAfterTheWalkThatLedToIt() {
+        assertThat(zonesAfter(FightTeam.CHALLENGERS, () -> {
+            cast(new SpellCasting.Event.MarkPlaced(CHALLENGER_TRAP));
+            connection.notify(new FightNotification.TrapTriggered(
+                    new SpellCasting.TrapTriggered(-1, CHALLENGER_TRAP, List.of())));
+            connection.notify(new FightNotification.TurnEnded(-1, List.of()));
+            connection.notify(new FightNotification.TurnEnded(1, List.of()));
+        })).containsExactly("GA;999;1;GDZ|+100;0;7", "GA;999;1;GDC100;Haaaaaaaaz3005;",
+                "GA;999;-1;GDZ|-100;0;7", "GA;999;-1;GDC100", "GDZ|-100;0;7", "GDC100");
+    }
+
+    @Test
+    void aNewTrapOnTheSameCellStaysWhenTheTurnEnds() {
+        assertThat(zonesAfter(FightTeam.CHALLENGERS, () -> {
+            cast(new SpellCasting.Event.MarkPlaced(CHALLENGER_TRAP));
+            connection.notify(new FightNotification.TrapTriggered(
+                    new SpellCasting.TrapTriggered(-1, CHALLENGER_TRAP, List.of())));
+            cast(new SpellCasting.Event.MarkPlaced(CHALLENGER_TRAP));
+            connection.notify(new FightNotification.TurnEnded(1, List.of()));
+        })).last().isEqualTo("GA;999;1;GDC100;Haaaaaaaaz3005;");
     }
 }

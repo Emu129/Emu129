@@ -61,6 +61,7 @@ import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotStallMode;
 import fr.emu129.domain.bot.BotTalk;
 import fr.emu129.domain.bot.BotTopic;
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.bot.BotWatch;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.Breed;
@@ -77,6 +78,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSet;
@@ -85,6 +87,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.DungeonRoom;
@@ -215,6 +218,7 @@ class BotEngineTest {
     private final BotAnomalies anomalies = new BotAnomalies(new InMemoryBotAnomalies());
     private final List<BotInspector.Finding> findings = new ArrayList<>();
     private final BotWatchman watchman = new BotWatchman(presence, bot -> findings, anomalies, clock);
+    private BotTower tower;
     private MapPopulations populations;
     private BotEngine engine;
     private ManageBotsService bots;
@@ -284,7 +288,8 @@ class BotEngineTest {
                 throw failure;
             }
         };
-        engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, dungeons, populations, characters), roster,
+        engine = new BotEngine(store, new BotWorld(presence, maps, teleporters, zaaps, dungeons, populations, characters,
+                () -> Optional.ofNullable(tower)), roster,
                 new BotFactory(roster, characters, new FixedBreeds(), new FixedExperience(), templates,
                         new SplittableRandom(5)), relations, combats, labour, business, stalls,
                 new BotChatter(command -> {
@@ -886,6 +891,156 @@ class BotEngineTest {
                 .template().level()).containsOnly(5, 150);
         assertThat(roster.find(first).orElseThrow().inventory().find(found.id()).orElseThrow().isEquipped())
                 .as("his own hat goes back to his bag").isFalse();
+    }
+
+    private static final int CAVE = 500;
+    private static final int MEMORY = 501;
+    private static final int ROOM = 502;
+
+    /** Deux étages ouverts : un souvenir à revivre seul, puis des champions qui attendent dans leur salle. */
+    private final class TwoFloors implements BotTower {
+
+        private final Map<CharacterId, Set<Integer>> beaten = new HashMap<>();
+        private final List<Floor> open = new ArrayList<>(List.of(
+                new Floor(1, new MapPosition(CAVE, 200), new ArrangedFight(List.of(new SummonedMonster(31, 1)), List.of(),
+                        Optional.of(new ArrangedFight.Scene(new MapPosition(MEMORY, 200), new SummonedMonster(32, 1),
+                                new MapPosition(CAVE, 200), Optional.empty())), false)),
+                new Floor(2, new MapPosition(ROOM, 200), new ArrangedFight(List.of(new SummonedMonster(31, 1))))));
+
+        private TwoFloors() {
+            IntStream.of(CAVE, MEMORY, ROOM).forEach(room -> BotEngineTest.this.place(room, room, 999));
+            populations.addMonsterGroup(maps.findById(ROOM).orElseThrow(), 150, Orientation.SOUTH_WEST,
+                    List.of(new MonsterGroup.Member(new MonsterTemplate(31, "Champion", 1, "-1,-1,-1", List.of(5)), 5)), false);
+            combats.championsLevel = 60;
+            combats.onFight = bot -> BotEngineTest.this.place(bot, true);
+        }
+
+        @Override
+        public String name() {
+            return "Tour";
+        }
+
+        @Override
+        public boolean holds(int mapId) {
+            return mapId == CAVE || mapId == ROOM;
+        }
+
+        @Override
+        public List<Floor> openFloors() {
+            return List.copyOf(open);
+        }
+
+        @Override
+        public Set<Integer> beatenBy(CharacterId bot) {
+            return beaten.getOrDefault(bot, Set.of());
+        }
+
+        @Override
+        public void begin(CharacterId bot, int floor) {
+            assertThat(presence.find(bot).orElseThrow().mapId()).isEqualTo(floor == 1 ? CAVE : ROOM);
+        }
+
+        private void wins(CharacterId bot, Integer... floors) {
+            beaten.put(bot, Set.of(floors));
+            BotEngineTest.this.place(bot, false);
+        }
+    }
+
+    private static BotSettings climbing(int count, int percent) {
+        BotSettings asked = asking(count);
+        return new BotSettings(true, asked.population(), asked.zones(), asked.activities(), 10, 40, asked.breeds(), false,
+                BotHabits.DEFAULT.climbing(percent));
+    }
+
+    private List<CharacterId> botsOn(int mapId) {
+        return online().stream().filter(bot -> bot.mapId() == mapId).map(bot -> bot.character().id()).toList();
+    }
+
+    @Test
+    void someClimbTheTowerOneFloorAfterTheOther() {
+        TwoFloors floors = new TwoFloors();
+        tower = floors;
+        bots.change(climbing(10, 50));
+        live(Duration.ofMinutes(8));
+        assertThat(combats.challenged).as("each relives the memory alone").hasSize(5).doesNotHaveDuplicates();
+        assertThat(botsOn(MEMORY)).containsExactlyInAnyOrderElementsOf(combats.challenged);
+        assertThat(bots.status().climbers()).isEqualTo(5);
+        assertThat(bots.status().byZone()).containsExactly(Map.entry(BotZone.ASTRUB, 5L));
+        assertThat(bots.status().tower()).contains("Tour");
+
+        List.copyOf(combats.challenged).forEach(bot -> floors.wins(bot, 1));
+        live(Duration.ofSeconds(20));
+        assertThat(botsOn(ROOM)).hasSize(5);
+        assertThat(combats.engaged).as("three at least are needed to dare").hasSize(3);
+        live(Duration.ofMinutes(1));
+        assertThat(combats.engaged).as("the last two are not strong enough").hasSize(3);
+        assertThat(botsOn(ROOM)).containsAll(combats.engaged);
+    }
+
+    @Test
+    void nobodyClimbsWhenTheAdministratorSaysSoNorWhenItIsTooHard() {
+        TwoFloors floors = new TwoFloors();
+        tower = floors;
+        bots.change(climbing(10, 0));
+        live(Duration.ofMinutes(8));
+        assertThat(bots.status().climbers()).isZero();
+
+        floors.open.removeFirst();
+        combats.championsLevel = 61;
+        bots.change(climbing(10, 50));
+        live(Duration.ofMinutes(5));
+        assertThat(bots.status().climbers()).as("three of them at level 10 are not enough").isZero();
+        combats.championsLevel = 60;
+        live(Duration.ofMinutes(2));
+        assertThat(bots.status().climbers()).isPositive();
+        bots.change(climbing(10, 0));
+        List.copyOf(combats.engaged).forEach(bot -> place(bot, false));
+        live(Duration.ofMinutes(1));
+        assertThat(botsOn(ROOM)).as("they go home").isEmpty();
+    }
+
+    @Test
+    void theyGoHomeWhenTheyKeepLosing() {
+        tower = new TwoFloors();
+        bots.change(climbing(1, 100));
+        live(Duration.ofMinutes(4));
+        CharacterId bot = combats.challenged.getFirst();
+        for (int defeat = 1; defeat < 3; defeat++) {
+            assertThat(combats.challenged).hasSize(defeat);
+            place(bot, false);
+            live(Duration.ofMinutes(1));
+        }
+        assertThat(combats.challenged).hasSize(3);
+        place(bot, false);
+        live(Duration.ofSeconds(9));
+        assertThat(botsOn(MEMORY)).isEmpty();
+        assertThat(botsOn(CAVE)).isEmpty();
+    }
+
+    @Test
+    void theyFightBesideAPlayerInTheTower() {
+        TwoFloors floors = new TwoFloors();
+        tower = floors;
+        enter(1, "Joueur", ROOM);
+        combats.championsLevel = 1_000;
+        bots.change(climbing(12, 50));
+        live(Duration.ofMinutes(4));
+        assertThat(botsOn(ROOM)).as("a full team with him").hasSize(3);
+        assertThat(combats.engaged).as("they leave him the fight").isEmpty();
+        combats.calls.add(new BotCombats.Call(7, 1, 90, false));
+        live(Duration.ofSeconds(8));
+        assertThat(combats.joined).containsExactlyInAnyOrderElementsOf(botsOn(ROOM));
+    }
+
+    @Test
+    void theyFollowWhoCallsThemInTheTower() {
+        tower = new TwoFloors();
+        bots.change(climbing(8, 0));
+        live(Duration.ofMinutes(5));
+        enter(1, "Joueur", ROOM);
+        engine.hear(CALLER, "venez");
+        live(Duration.ofSeconds(20));
+        assertThat(botsOn(ROOM)).hasSize(3);
     }
 
     @Test

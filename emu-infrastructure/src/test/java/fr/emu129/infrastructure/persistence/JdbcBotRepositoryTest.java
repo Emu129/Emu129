@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,7 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.CharacterJobs;
+import fr.emu129.domain.quest.QuestProgress;
 import fr.emu129.domain.world.MapPosition;
 
 class JdbcBotRepositoryTest {
@@ -101,6 +104,22 @@ class JdbcBotRepositoryTest {
         assertThat(saved.jobs().all()).containsExactly(CharacterJob.learned(28).at(2, 60),
                 CharacterJob.learned(2).at(30, 9_000));
         assertThat(saved.inventory().items()).singleElement().extracting(Item::quantity).isEqualTo(3);
+    }
+
+    @Test
+    void theirQuestsAreKeptApartAndLeaveWithThem() {
+        JdbcCharacterQuestRepository quests = JdbcCharacterQuestRepository.ofBots(jdbc);
+        QuestProgress started = new QuestProgress(20531, 205201, Set.of(), false);
+        bots.add(profile());
+        quests.save(BOT, started);
+        QuestProgress finished = started.finishedOn(Instant.ofEpochMilli(5_000));
+        quests.save(BOT, finished);
+        assertThat(quests.load(BOT)).containsExactly(finished);
+        assertThat(new JdbcCharacterQuestRepository(jdbc).load(BOT)).isEmpty();
+        assertThat(quests.forget(BOT, 20531)).isTrue();
+        quests.save(BOT, started);
+        bots.removeAll();
+        assertThat(quests.load(BOT)).isEmpty();
     }
 
     @Test

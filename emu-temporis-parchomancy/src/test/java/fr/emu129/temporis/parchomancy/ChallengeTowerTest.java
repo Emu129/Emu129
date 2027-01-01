@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.fight.ArrangedFight;
@@ -533,6 +534,21 @@ class ChallengeTowerTest {
     }
 
     @Test
+    void botsOnlyFightOnTheFloorsPlayersOpened() {
+        assertThat(world.bots.openFloors()).as("no key handed in yet").isEmpty();
+        ClimbingBots climbers = new ClimbingBots(TowerFloor.readAll(), player(Set.of(20531, 20533), 0),
+                opened(IntStream.rangeClosed(1, 8).toArray()));
+        assertThat(climbers.openFloors()).extracting(BotTower.Floor::number).as("neither collections, puzzles nor Symmetron")
+                .containsExactly(1, 2, 5, 6, 8);
+        assertThat(climbers.openFloors()).filteredOn(BotTower.Floor::isPlayedAlone).extracting(BotTower.Floor::number)
+                .containsExactly(1);
+        assertThat(climbers.beatenBy(new CharacterId(CharacterId.FIRST_BOT))).containsExactly(1);
+        assertThat(climbers.holds(climbers.openFloors().get(1).entrance().mapId())).isTrue();
+        assertThat(climbers.holds(ChallengeTower.ENTRANCE.mapId())).isTrue();
+        assertThat(climbers.holds(7411)).isFalse();
+    }
+
+    @Test
     void theLastFloorIsTheFightAgainstBehef() {
         ArrangedFight last = fightOf(42);
         assertThat(world.quests.get(20572).firstStep().objectives()).singleElement().satisfies(objective -> {
@@ -894,6 +910,14 @@ class ChallengeTowerTest {
 
     /** Le monde vu d'un plugin : retient ce qu'il y ajoute. */
     private static final class RecordedWorld implements PluginWorld {
+
+        private BotTower bots;
+
+        @Override
+        public void openToBots(BotTower tower) {
+            assertThat(bots).isNull();
+            bots = tower;
+        }
 
         private final Map<Integer, ItemTemplate> items = new HashMap<>();
         private final Map<Integer, List<UseAction>> uses = new HashMap<>();

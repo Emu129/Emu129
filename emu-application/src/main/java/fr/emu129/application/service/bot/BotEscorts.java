@@ -24,9 +24,9 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.world.MapPosition;
 
 /**
- * Les bots qu'un joueur appelle dans le tchat : ils arrivent par un bord de sa carte, le suivent en plein air, se battent à
- * ses côtés, puis se déconnectent quand il les renvoie, s'en va, ou au bout d'un moment. Ceux qu'il prend dans son groupe
- * le suivent jusque dans les donjons.
+ * Les bots qu'un joueur appelle dans le tchat : ils arrivent par un bord de sa carte, le suivent en plein air et dans la
+ * tour de la saison, se battent à ses côtés, puis se déconnectent quand il les renvoie, s'en va, ou au bout d'un moment.
+ * Ceux qu'il prend dans son groupe le suivent jusque dans les donjons.
  */
 final class BotEscorts {
 
@@ -47,18 +47,20 @@ final class BotEscorts {
     private final BotRelations relations;
     private final BotMoves moves;
     private final BotTerritories territories;
+    private final BotClimbs climbs;
     private final RandomGenerator random;
     /** Le tchat les écrit, le fil des bots les lit. */
     private final Queue<Call> calls = new LinkedBlockingQueue<>(MAX_CALLS);
 
     BotEscorts(BotWorld world, BotCombats combats, BotRelations relations, BotMoves moves, BotTerritories territories,
-               RandomGenerator random) {
+               BotClimbs climbs, RandomGenerator random) {
         this.presence = world.presence();
         this.dungeons = world.dungeons();
         this.relations = Objects.requireNonNull(relations, "relations");
         this.combats = Objects.requireNonNull(combats, "combats");
         this.moves = Objects.requireNonNull(moves, "moves");
         this.territories = Objects.requireNonNull(territories, "territories");
+        this.climbs = Objects.requireNonNull(climbs, "climbs");
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -212,7 +214,8 @@ final class BotEscorts {
             bot.accompany(Optional.of(escort));
         }
         if (player.mapId() != self.mapId()) {
-            return escort.grouped() || territories.isOpenAir(player.mapId()) ? join(bot, self, player, escort, now) : Step.STAYED;
+            return escort.grouped() || territories.isOpenAir(player.mapId())
+                    || climbs.isInside(player.mapId()) ? join(bot, self, player, escort, now) : Step.STAYED;
         }
         if (player.fighting()) {
             fightWith(bot, player);

@@ -3,6 +3,7 @@ package fr.emu129.plugin.api;
 import java.util.List;
 import java.util.function.Supplier;
 
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
@@ -79,6 +80,9 @@ public interface PluginWorld {
 
     /** Cache les PNJ de ce modèle aux joueurs que {@code veil} désigne, dès leur prochaine arrivée ou fin de combat. */
     void veilNpc(int npcTemplateId, NpcVeil veil);
+
+    /** Laisse les bots livrer les combats de cette tour ; une seule par serveur. */
+    void openToBots(BotTower tower);
 
     /** Ajoute une carte, ou redessine celle du jeu qui porte ce numéro. */
     void addMap(AddedMap map);

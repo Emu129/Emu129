@@ -56,7 +56,7 @@ class JdbcBotSettingsRepositoryTest {
                 Map.of(BotZone.INCARNAM, 30, BotZone.OTOMAI, 70), Map.of(BotActivity.FIGHT, 5), 12, 130,
                 Set.of(Breed.IOP, Breed.PANDAWA), true, new BotHabits(30, 45, 6, false, true, 7, new BotTalk(12,
                         Map.of(BotTopic.MAP, List.of("Salut, toi : ça va ?", "Yop"))),
-                        BotStallMode.SELLING), new BotWatch(true, 300, true, 9),
+                        BotStallMode.SELLING, 15), new BotWatch(true, 300, true, 9),
                 new BotGrowth(false, 250, true));
         settings.save(BotSettings.DEFAULT);
         settings.save(chosen);

@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.fight.MonsterScript;
@@ -126,6 +127,11 @@ class SeasonItemsTest {
 
     /** N'accepte que des objets. */
     private final class Items implements PluginWorld {
+
+        @Override
+        public void openToBots(BotTower tower) {
+            throw new UnsupportedOperationException();
+        }
         @Override
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
             templates.put(item.id(), item);

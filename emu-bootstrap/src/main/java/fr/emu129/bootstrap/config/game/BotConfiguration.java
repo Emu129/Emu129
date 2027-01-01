@@ -188,8 +188,8 @@ class BotConfiguration {
     @Bean
     BotWorld botWorld(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                       ZaapRepository zaaps, DungeonRepository dungeons, MapPopulations populations,
-                      CharacterRepository characters) {
-        return new BotWorld(presence, maps, teleporters, zaaps, dungeons, populations, characters);
+                      CharacterRepository characters, ExtensionWorld season) {
+        return new BotWorld(presence, maps, teleporters, zaaps, dungeons, populations, characters, season::botTower);
     }
 
     @Bean

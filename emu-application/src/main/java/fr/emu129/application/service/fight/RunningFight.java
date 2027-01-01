@@ -55,6 +55,7 @@ final class RunningFight {
     private int extraEnergyLoss;
     /** Faux pour un combat dont les monstres ne rapportent ni expérience ni kamas. */
     private boolean rewarded = true;
+    private boolean againstChampions;
     /** Où reviennent les vainqueurs d'un combat qui se joue ailleurs. */
     private Optional<MapPosition> wayBack = Optional.empty();
 
@@ -72,6 +73,15 @@ final class RunningFight {
 
     Optional<MapPosition> wayBack() {
         return wayBack;
+    }
+
+    /** Les monstres attendaient sur la carte ; sinon, un habitant les a lancés sur le joueur. */
+    void againstChampions() {
+        againstChampions = true;
+    }
+
+    boolean isAgainstChampions() {
+        return againstChampions;
     }
 
     void withoutReward() {

@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterJobRepository;
+import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.InventoryRepository;
@@ -21,6 +22,7 @@ import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.bot.BotAwareCharacterJobRepository;
+import fr.emu129.application.service.bot.BotAwareCharacterQuestRepository;
 import fr.emu129.application.service.bot.BotAwareCharacterRepository;
 import fr.emu129.application.service.bot.BotAwareInventoryRepository;
 import fr.emu129.application.service.bot.BotAwareMerchantRepository;
@@ -431,8 +433,9 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcCharacterQuestRepository characterQuestRepository(JdbcClient jdbc) {
-        return new JdbcCharacterQuestRepository(jdbc);
+    CharacterQuestRepository characterQuestRepository(JdbcClient jdbc) {
+        return new BotAwareCharacterQuestRepository(new JdbcCharacterQuestRepository(jdbc),
+                JdbcCharacterQuestRepository.ofBots(jdbc));
     }
 
     @Bean

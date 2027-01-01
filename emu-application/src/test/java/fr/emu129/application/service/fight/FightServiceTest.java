@@ -239,6 +239,17 @@ class FightServiceTest {
         assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
         assertThat(received(witnessConnection, MapNotification.InhabitantRemoved.class)).isEmpty();
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
+        assertThat(fights.openToBots()).as("bots may help against them").hasSize(1);
+    }
+
+    @Test
+    void botsOnlyEnterAFightCalledByAnNpcWhenThePlayerAsks() {
+        monsters.saveMonsters(List.of(LARVA));
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201, 202), List.of(10, 11)));
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
+        assertThat(fights.openToBots()).isEmpty();
+        fights.toggleTeamOption(player.id(), TeamOption.HELP_WANTED);
+        assertThat(fights.openToBots()).hasSize(1);
     }
 
     @Test
@@ -323,6 +334,8 @@ class FightServiceTest {
         assertThat(connection.received()).contains(new CharacterNotification.SpellsChanged(
                 new Spellbook(List.of(new SpellSlot(997, 1, 1)))));
 
+        fights.toggleTeamOption(player.id(), TeamOption.HELP_WANTED);
+        assertThat(fights.openToBots()).as("a memory is relived alone").isEmpty();
         fights.setReady(player.id(), true);
         assertThat(left).isEmpty();
         assertThat(fights.winFight(player.id())).isTrue();

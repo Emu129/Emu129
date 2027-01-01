@@ -8,9 +8,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -62,11 +64,15 @@ class AdminBotsApiController {
     record Choice(String id, String label) {
     }
 
-    /** Ce qu'on peut choisir, et jusqu'où. */
+    /**
+     * Ce qu'on peut choisir, et jusqu'où.
+     *
+     * @param tower le nom de la tour où ils peuvent se battre ; vide si ce serveur n'en a pas
+     */
     record Options(List<Choice> zones, List<Choice> activities, List<Choice> topics,
                    List<Choice> stalls, int maxBots, int maxPercent, int minJournal, int maxJournal, int maxDailyReports,
                    boolean canReport, int minExperience, int maxExperience,
-                   int maxFollowers) {
+                   int maxFollowers, String tower) {
     }
 
     /**
@@ -80,7 +86,7 @@ class AdminBotsApiController {
                     Boolean selling, Boolean buying, Integer dailyPurchases, Integer messagesPerHour,
                     Map<BotTopic, List<String>> phrases, BotStallMode stalls, Boolean watching, Integer journalSize,
                     Boolean reporting, Integer dailyReports, Boolean fromStart, Integer experiencePercent,
-                    Integer groupPercent, Integer followers, Boolean geared) {
+                    Integer groupPercent, Integer followers, Boolean geared, Integer towerPercent) {
     }
 
     /** @param ticket vide tant qu'elle n'a pas été signalée */
@@ -116,6 +122,7 @@ class AdminBotsApiController {
 
     @GetMapping
     ResponseEntity<Object> overview(HttpServletRequest request) {
+        BotStatus status = bots.status();
         return guard.guarded(request, gameMaster -> ResponseEntity.ok(new Overview(toBody(bots.settings()),
                 new Options(Arrays.stream(BotZone.values()).map(zone -> new Choice(zone.name(), zone.label())).toList(),
                         Arrays.stream(BotActivity.values())
@@ -124,8 +131,8 @@ class AdminBotsApiController {
                         Arrays.stream(BotStallMode.values()).map(mode -> new Choice(mode.name(), mode.label())).toList(),
                         BotPopulation.MAX_BOTS, BotPopulation.MAX_PERCENT, BotWatch.MIN_JOURNAL, BotWatch.MAX_JOURNAL,
                         BotWatch.MAX_DAILY_REPORTS, watch.canReport(), BotGrowth.MIN_PERCENT,
-                        BotGrowth.MAX_PERCENT, BotHabits.MAX_FOLLOWERS),
-                toBody(bots.status()))));
+                        BotGrowth.MAX_PERCENT, BotHabits.MAX_FOLLOWERS, status.tower().orElse("")),
+                toBody(status))));
     }
 
     @PostMapping
@@ -224,7 +231,8 @@ class AdminBotsApiController {
                 Objects.requireNonNullElse(body.dailyPurchases(), usual.dailyPurchases()),
                 new BotTalk(Objects.requireNonNullElse(body.messagesPerHour(), usual.talk().messagesPerHour()),
                         Objects.requireNonNullElse(body.phrases(), usual.talk().phrases())),
-                Objects.requireNonNullElse(body.stalls(), usual.stalls()));
+                Objects.requireNonNullElse(body.stalls(), usual.stalls()),
+                Objects.requireNonNullElse(body.towerPercent(), usual.towerPercent()));
     }
 
     private static Settings toBody(BotSettings settings) {
@@ -239,24 +247,27 @@ class AdminBotsApiController {
                 settings.watch().enabled(), settings.watch().journalSize(), settings.watch().reporting(),
                 settings.watch().dailyReports(), settings.growth().fromStart(),
                 settings.growth().experiencePercent(), habits.groupPercent(), habits.followers(),
-                settings.growth().geared());
+                settings.growth().geared(), habits.towerPercent());
     }
 
     private static Status toBody(BotStatus status) {
         return new Status(status.bots().size(), status.target(), status.realPlayers(), status.population(),
                 status.economy().kamas(), status.economy().purchasesToday(),
-                status.byZone().entrySet().stream()
-                        .map(zone -> new Share(zone.getKey().name(), zone.getKey().label(), zone.getValue())).toList(),
+                Stream.concat(status.byZone().entrySet().stream()
+                                .map(zone -> new Share(zone.getKey().name(), zone.getKey().label(), zone.getValue())),
+                        status.tower().filter(tower -> status.climbers() > 0).stream()
+                                .map(tower -> new Share("TOWER", tower, status.climbers()))).toList(),
                 status.byActivity().entrySet().stream().map(activity -> new Share(activity.getKey().name(),
                         activity.getKey().label(), activity.getValue())).toList(),
                 status.levels().entrySet().stream().map(level -> new Levels(level.getKey(), level.getValue())).toList(),
-                status.bots().stream().map(AdminBotsApiController::toRow)
+                status.bots().stream().map(bot -> toRow(bot, status.tower()))
                         .sorted(Comparator.comparing(BotRow::name)).toList());
     }
 
-    private static BotRow toRow(BotStatus.OnlineBot bot) {
+    private static BotRow toRow(BotStatus.OnlineBot bot, Optional<String> tower) {
         return new BotRow(bot.character().name().value(), bot.character().breed().id(),
-                bot.character().level().value(), bot.zone().label(), bot.activity().label(),
+                bot.character().level().value(), tower.filter(name -> bot.climbing()).orElse(bot.zone().label()),
+                bot.activity().label(),
                 bot.coordinates().x(), bot.coordinates().y(), bot.fighting(),
                 BotPace.of(bot.character().id()).label());
     }

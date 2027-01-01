@@ -11,6 +11,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -19,6 +20,7 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.fight.FightPlaces;
@@ -72,6 +74,7 @@ public final class ExtensionWorld {
     private final Set<MapPosition> removedNpcs = ConcurrentHashMap.newKeySet();
     private final Map<Integer, NpcVeil> veils = new ConcurrentHashMap<>();
     private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
+    private final AtomicReference<BotTower> botTower = new AtomicReference<>();
 
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
         add(items, item.id(), item, "Item");
@@ -182,6 +185,17 @@ public final class ExtensionWorld {
 
     public void addMap(AddedMap map) {
         add(maps, map.id(), map, "Map");
+    }
+
+    public void openToBots(BotTower tower) {
+        if (!botTower.compareAndSet(null, Objects.requireNonNull(tower, "tower"))) {
+            throw new IllegalArgumentException("Bots already have a tower");
+        }
+    }
+
+    /** La tour où les bots se battent ; vide si aucun module n'en a. */
+    public Optional<BotTower> botTower() {
+        return Optional.ofNullable(botTower.get());
     }
 
     private static <K, V> void add(Map<K, V> known, K key, V value, String kind) {

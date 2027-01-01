@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.world;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -13,8 +14,11 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.SummonedMonster;
 
 /** Les bots se battent par les services des joueurs : mêmes règles, mêmes épées sur la carte, mêmes gains. */
 public final class FightingBots implements BotCombats {
@@ -39,6 +43,21 @@ public final class FightingBots implements BotCombats {
     @Override
     public boolean engage(CharacterId bot) {
         return fights.engageMonsters(bot);
+    }
+
+    @Override
+    public boolean challenge(CharacterId bot, ArrangedFight fight) {
+        return fights.fightMonsters(bot, fight);
+    }
+
+    @Override
+    public int levelOf(ArrangedFight fight) {
+        Map<Integer, MonsterTemplate> known = monsters.findMonsters(
+                fight.monsters().stream().map(SummonedMonster::monsterId).distinct().toList());
+        return fight.monsters().stream().filter(champion -> known.containsKey(champion.monsterId())).mapToInt(champion -> {
+            List<Integer> levels = known.get(champion.monsterId()).levels();
+            return levels.get(champion.gradeFor(0, levels) - 1);
+        }).sum();
     }
 
     @Override

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.monster.MonsterGroup;
 
 /** Les combats des bots, par les mêmes voies que ceux des joueurs. */
@@ -11,6 +12,12 @@ public interface BotCombats {
 
     /** Attaque le groupe qu'il a rejoint. Faux s'il n'y est plus. */
     boolean engage(CharacterId bot);
+
+    /** Lance ce combat là où il se tient. Faux s'il n'a pas pu commencer. */
+    boolean challenge(CharacterId bot, ArrangedFight fight);
+
+    /** La somme des niveaux de ses monstres. */
+    int levelOf(ArrangedFight fight);
 
     void ready(CharacterId bot);
 

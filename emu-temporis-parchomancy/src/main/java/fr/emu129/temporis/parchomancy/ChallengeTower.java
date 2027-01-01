@@ -117,6 +117,7 @@ final class ChallengeTower {
         FloorChest.installAnswers(world);
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
+        world.openToBots(new ClimbingBots(floors, players, doors));
         CurrentChallenge current = new CurrentChallenge(floors, players, doors);
         world.watchSteps(TowerRoom.HALL.mapId(),
                 LeverRiddle.trapdoor(players, current.from(TowerRoom.HALL.waysDown())));

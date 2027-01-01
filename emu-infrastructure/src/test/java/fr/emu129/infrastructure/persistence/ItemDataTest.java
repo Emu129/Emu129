@@ -22,6 +22,7 @@ import org.sqlite.SQLiteDataSource;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.LivingItem;
 
 /**
  * Les objets des données ne demandent rien que le serveur ne sache faire ou n'ait écarté pour une raison écrite.
@@ -76,6 +77,37 @@ class ItemDataTest {
 
         assertThat(recorded).isNotEmpty().allSatisfy((id, actions) ->
                 assertThat(templates.findUseActions(id)).hasSizeGreaterThanOrEqualTo(actions));
+    }
+
+    /** Le client prend tout objet qui a l'un de ces effets pour un objet vivant, et ne dessine plus son icône. */
+    @Test
+    void onlyLivingItemsCarryLivingEffects() {
+        List<String> impostors = jdbc.queryForList("""
+                SELECT DISTINCT item.id || ' ' || item.name FROM item_templates item
+                JOIN item_template_effects effect ON effect.template_id = item.id
+                WHERE item.type_id <> ? AND effect.effect_id BETWEEN 970 AND 974""", String.class,
+                LivingItem.LIVING_ITEM_TYPE);
+
+        assertThat(impostors).isEmpty();
+    }
+
+    /** Une ressource déjà possédée redevient comme neuve, et reste favorite ; un Obvijevan garde son état (EMU129-464). */
+    @Test
+    void ownedResourcesLoseTheirLivingEffects() {
+        SQLiteDataSource save = new SQLiteDataSource(new SQLiteConfig());
+        save.setUrl("jdbc:sqlite:" + directory.resolve("save.db"));
+        Flyway.configure().dataSource(save).locations("classpath:db/server/sqlite").target("9").load().migrate();
+        JdbcTemplate owned = new JdbcTemplate(save);
+        owned.update("INSERT INTO bank_items (id, account_id, template_id, quantity) VALUES (1, 1, 3001, 4), (2, 1, 9233, 1)");
+        owned.update("""
+                INSERT INTO bank_item_effects (item_id, position, effect_id, min_value, max_value) VALUES
+                (1, 0, 971, 1, 1), (1, 1, 972, 1, 1), (1, 2, 973, 11, 11), (1, 3, 974, 1, 1), (1, 4, 2155, 1, 1),
+                (2, 0, 972, 1, 1)""");
+
+        Flyway.configure().dataSource(save).locations("classpath:db/server/sqlite").load().migrate();
+
+        assertThat(owned.queryForList("SELECT item_id || ':' || effect_id FROM bank_item_effects ORDER BY item_id",
+                String.class)).containsExactly("1:2155", "2:972");
     }
 
     /** Lignes « item;numéro;raison » ou « type;numéro;raison ». */

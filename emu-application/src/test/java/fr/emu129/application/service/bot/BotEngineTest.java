@@ -106,6 +106,7 @@ class BotEngineTest {
     private static final int WEST_EDGE = 232;
     private static final String WALKABLE = "HhGaeaaaaa";
     private static final String WALL = "Hhaaeaaaaa";
+    private static final BotGrowth GEARED = new BotGrowth(true, 100, true);
     private static final BotWatch WATCHED = new BotWatch(true, 200, false, 5);
 
     private final TestClock clock = new TestClock();
@@ -128,7 +129,14 @@ class BotEngineTest {
     private final List<SpeakCommand> said = new ArrayList<>();
     private final List<BotHabits> marketHabits = new ArrayList<>();
     private final List<CharacterId> marketVisits = new ArrayList<>();
+    private final List<CharacterId> unpacked = new ArrayList<>();
     private final BotBusiness business = new BotBusiness() {
+        @Override
+        public void unpack(CharacterId bot) {
+            assertThat(presence.find(bot)).isPresent();
+            unpacked.add(bot);
+        }
+
         @Override
         public void visitMarket(CharacterId bot, BotHabits habits, Instant now) {
             marketVisits.add(bot);
@@ -454,7 +462,7 @@ class BotEngineTest {
     void theyLookLikePlayersOfTheirLevel() {
         players.add(new CharacterDraft(new AccountId(1), new CharacterName("Connu"), Breed.IOP, Gender.MALE, new Level(1),
                 new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(ASTRUB_ZAAP, 311)));
-        bots.change(asking(60));
+        bots.change(asking(60).growing(GEARED));
         live(Duration.ofMinutes(10));
         assertThat(online()).hasSizeGreaterThan(50).allSatisfy(bot -> {
             PlayerCharacter character = bot.character();
@@ -522,12 +530,31 @@ class BotEngineTest {
 
     @Test
     void nothingTheyAreGivenAtFirstCanBeSold() {
-        bots.change(asking(10));
+        bots.change(asking(10).growing(GEARED));
         live(Duration.ofMinutes(5));
         assertThat(roster.all()).isNotEmpty().allSatisfy(bot -> {
             assertThat(bot.character().kamas()).isEqualTo(Kamas.ZERO);
-            assertThat(bot.inventory().items()).allMatch(Item::isBound);
+            assertThat(bot.inventory().items()).isNotEmpty().allMatch(Item::isBound);
         });
+    }
+
+    @Test
+    void theyArriveWithNothingAndWhatWasGivenIsTakenBack() {
+        bots.change(asking(10));
+        live(Duration.ofMinutes(5));
+        assertThat(roster.all()).isNotEmpty().allSatisfy(bot -> assertThat(bot.inventory().items()).isEmpty());
+        assertThat(unpacked).as("they look into their bag as they arrive").hasSameSizeAs(roster.all());
+
+        bots.switchTo(false);
+        BotProfile owner = roster.all().iterator().next();
+        ItemTemplate hat = piece(30, ItemSuperType.HAT, 3);
+        Item found = new Item(roster.newItemId(), hat, 1, Optional.of(EquipmentSlot.HAT), List.of());
+        roster.give(owner.character().id(), found);
+        roster.give(owner.character().id(), new Item(roster.newItemId(), piece(31, ItemSuperType.CAPE, 3), 1,
+                Optional.of(EquipmentSlot.CAPE), BotWardrobe.bound(List.of())));
+        bots.switchTo(true);
+        live(Duration.ofHours(4));
+        assertThat(roster.find(owner.character().id()).orElseThrow().inventory().items()).containsExactly(found);
     }
 
     @Test
@@ -678,6 +705,7 @@ class BotEngineTest {
         OnlinePlayer bot = presence.find(combats.engaged.getFirst()).orElseThrow();
         CharacterId id = bot.character().id();
         PlayerCharacter before = bot.character();
+        unpacked.clear();
         presence.place(bot.withCharacter(before.gainingPoints(10, 0)).inFight(false));
         live(Duration.ofSeconds(1));
         PlayerCharacter after = roster.find(id).orElseThrow().character();
@@ -685,6 +713,7 @@ class BotEngineTest {
         assertThat(after.baseCharacteristics().get(Characteristic.VITALITY))
                 .isGreaterThan(before.baseCharacteristics().get(Characteristic.VITALITY));
         assertThat(presence.find(id).orElseThrow().character()).isEqualTo(after);
+        assertThat(unpacked).as("and looks at what it won").containsExactly(id);
     }
 
     @Test
@@ -812,7 +841,7 @@ class BotEngineTest {
         assertThat(bots.status().levels()).isEqualTo(Map.of(1, (long) roster.all().size()));
 
         bots.renew();
-        bots.change(asking(30).growing(new BotGrowth(false, 100)));
+        bots.change(asking(30).growing(new BotGrowth(false, 100, false)));
         live(Duration.ofMinutes(8));
         assertThat(online().stream().map(bot -> bot.character().level()).distinct().count()).isGreaterThan(8);
     }
@@ -821,7 +850,7 @@ class BotEngineTest {
     void whoGrewUpMovesOnAndDressesBetter() {
         BotSettings asked = asking(4);
         BotSettings settings = new BotSettings(true, asked.population(), Map.of(BotZone.INCARNAM, 100,
-                BotZone.ASTRUB, 1), asked.activities(), 1, 200, asked.breeds(), false, BotHabits.DEFAULT);
+                BotZone.ASTRUB, 1), asked.activities(), 1, 200, asked.breeds(), false, BotHabits.DEFAULT).growing(GEARED);
         maps.moveToArea(OTHER_AREA, BotZone.INCARNAM.areaId());
         zaaps.saveAll(List.of(new Zaap(new MapPosition(ASTRUB_ZAAP, 200)), new Zaap(new MapPosition(OTHER_AREA, 200))));
         bots.change(settings);

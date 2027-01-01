@@ -104,6 +104,7 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
         rows.put("daily_reports", String.valueOf(settings.watch().dailyReports()));
         rows.put("from_start", String.valueOf(settings.growth().fromStart()));
         rows.put("experience_percent", String.valueOf(settings.growth().experiencePercent()));
+        rows.put("geared", String.valueOf(settings.growth().geared()));
         settings.habits().talk().phrases().forEach((topic, phrases) -> rows.put(phrasesRow(topic), String.join("\n", phrases)));
         return rows;
     }
@@ -124,7 +125,8 @@ public final class JdbcBotSettingsRepository implements BotSettingsRepository {
                 Boolean.parseBoolean(rows.get("counted_online")), habits(rows),
                 new BotWatch(Boolean.parseBoolean(rows.get("watch")), number(rows, "journal_size"),
                         Boolean.parseBoolean(rows.get("reporting")), number(rows, "daily_reports")),
-                new BotGrowth(Boolean.parseBoolean(rows.get("from_start")), number(rows, "experience_percent")));
+                new BotGrowth(Boolean.parseBoolean(rows.get("from_start")), number(rows, "experience_percent"),
+                        Boolean.parseBoolean(rows.get("geared"))));
     }
 
     private static BotHabits habits(Map<String, String> rows) {

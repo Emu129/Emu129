@@ -80,7 +80,7 @@ class AdminBotsApiController {
                     Boolean selling, Boolean buying, Integer dailyPurchases, Integer messagesPerHour,
                     Map<BotTopic, List<String>> phrases, BotStallMode stalls, Boolean watching, Integer journalSize,
                     Boolean reporting, Integer dailyReports, Boolean fromStart, Integer experiencePercent,
-                    Integer groupPercent, Integer followers) {
+                    Integer groupPercent, Integer followers, Boolean geared) {
     }
 
     /** @param ticket vide tant qu'elle n'a pas été signalée */
@@ -211,7 +211,8 @@ class AdminBotsApiController {
 
     private static BotGrowth toGrowth(Settings body, BotGrowth usual) {
         return new BotGrowth(Objects.requireNonNullElse(body.fromStart(), usual.fromStart()),
-                Objects.requireNonNullElse(body.experiencePercent(), usual.experiencePercent()));
+                Objects.requireNonNullElse(body.experiencePercent(), usual.experiencePercent()),
+                Objects.requireNonNullElse(body.geared(), usual.geared()));
     }
 
     private static BotHabits toHabits(Settings body, BotHabits usual) {
@@ -237,7 +238,8 @@ class AdminBotsApiController {
                 habits.talk().messagesPerHour(), habits.talk().phrases(), habits.stalls(),
                 settings.watch().enabled(), settings.watch().journalSize(), settings.watch().reporting(),
                 settings.watch().dailyReports(), settings.growth().fromStart(),
-                settings.growth().experiencePercent(), habits.groupPercent(), habits.followers());
+                settings.growth().experiencePercent(), habits.groupPercent(), habits.followers(),
+                settings.growth().geared());
     }
 
     private static Status toBody(BotStatus status) {

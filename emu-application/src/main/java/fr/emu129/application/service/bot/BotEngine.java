@@ -289,6 +289,7 @@ public final class BotEngine implements RunBotsUseCase {
                     roster.teach(bot.id(), trained.spellbook());
                     presence.place(player.withCharacter(trained.character()));
                 });
+        business.unpack(bot.id());
     }
 
     /** Il répond à qui lui écrit et à ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
@@ -385,7 +386,7 @@ public final class BotEngine implements RunBotsUseCase {
         if (place.isEmpty()) {
             return;
         }
-        BotProfile profile = regular.map(bot -> wakeUp(bot, place.get()))
+        BotProfile profile = regular.map(bot -> wakeUp(bot, current, place.get()))
                 .orElseGet(() -> factory.create(current, level, place.get()));
         CharacterId id = profile.character().id();
         roster.shelter(id, strolls.shelterIn(territories.of(zone)));
@@ -402,14 +403,19 @@ public final class BotEngine implements RunBotsUseCase {
                 .ifPresent(near -> roster.update(id, character -> character.movedTo(near)));
         bots.put(id, bot);
         moves.appear(roster.find(id).orElseThrow(), connection);
+        business.unpack(id);
         watchman.arrived(id, bot.name(), activity.label());
     }
 
-    /** Il revient reposé, et mieux habillé s'il a grandi. */
-    private BotProfile wakeUp(BotProfile bot, MapPosition place) {
+    /** Il revient reposé ; mieux habillé s'il a grandi et que le serveur s'en charge. */
+    private BotProfile wakeUp(BotProfile bot, BotSettings current, MapPosition place) {
         CharacterId id = bot.character().id();
         roster.update(id, character -> character.movedTo(place).withLifeLost(0));
-        wardrobe.freshen(roster.find(id).orElseThrow(), roster);
+        if (current.growth().geared()) {
+            wardrobe.freshen(roster.find(id).orElseThrow(), roster);
+        } else {
+            BotWardrobe.takeBack(bot, roster);
+        }
         return roster.find(id).orElseThrow();
     }
 

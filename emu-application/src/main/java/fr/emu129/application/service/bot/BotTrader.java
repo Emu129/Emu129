@@ -126,6 +126,12 @@ public final class BotTrader implements BotBusiness {
     }
 
     @Override
+    public synchronized void unpack(CharacterId bot) {
+        dressUp(bot);
+        studies.study(bot);
+    }
+
+    @Override
     public synchronized void visitMarket(CharacterId bot, BotHabits habits, Instant now) {
         if (known.isEmpty()) {
             known = houses.findAll();

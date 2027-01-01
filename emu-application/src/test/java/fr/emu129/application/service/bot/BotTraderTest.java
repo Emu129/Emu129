@@ -337,6 +337,14 @@ class BotTraderTest {
     }
 
     @Test
+    void itWearsWhatItFindsWithoutWaitingForTheMarket() {
+        give(bot, HAT, 1);
+        give(bot, BIG_HAT, 1);
+        trader.unpack(bot);
+        assertThat(items.load(bot).equippedIn(EquipmentSlot.HAT).map(Item::template)).contains(HAT);
+    }
+
+    @Test
     void itNeverPaysAnAbsurdPriceNorMoreThanItCanAfford() {
         long fair = BotPrices.usualPrice(HAT);
         offer(PLAYER, HAT, LotSize.ONE, fair * 121 / 100);

@@ -34,8 +34,9 @@ class ModeratorMessagesTest {
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final RecordingConnection inbox = new RecordingConnection();
+    private final RecordingConnection sent = new RecordingConnection();
     private final ChatCommandService commands = new ChatCommandService(presence);
-    private final PlayerCharacter moderator = enter("Gardien", new RecordingConnection(), true);
+    private final PlayerCharacter moderator = enter("Gardien", sent, true);
     private final PlayerCharacter player = enter("Joueur", inbox, false);
 
     private PlayerCharacter enter(String name, RecordingConnection connection, boolean gameMaster) {
@@ -56,11 +57,13 @@ class ModeratorMessagesTest {
     }
 
     @Test
-    void theNamedPlayerReceivesTheMessage() {
-        assertThat(say(moderator, "!mp Joueur Viens me voir")).containsExactly("Modération, à Joueur : Viens me voir");
+    void theNamedPlayerAndTheSenderSeeTheMessage() {
+        assertThat(say(moderator, "!mp Joueur Viens me voir")).as("no turquoise line").isEmpty();
 
         assertThat(inbox.received()).containsExactly(
                 new ChatNotification.ModeratorMessage("Gardien", new ChatText("Viens me voir")));
+        assertThat(sent.received()).containsExactly(
+                new ChatNotification.ModeratorMessageSent("Joueur", new ChatText("Viens me voir")));
     }
 
     @Test
@@ -83,5 +86,6 @@ class ModeratorMessagesTest {
         assertThat(say(moderator, "!mp Joueur <>")).containsExactly(USAGE);
         assertThat(say(moderator, "!mp <b>Personne Bonjour")).containsExactly("bPersonne n'est pas en jeu.");
         assertThat(inbox.received()).isEmpty();
+        assertThat(sent.received()).isEmpty();
     }
 }

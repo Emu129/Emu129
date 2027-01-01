@@ -61,6 +61,9 @@ final class ChatNotificationTranslator {
             case ChatNotification.ModeratorMessage message ->
                     sink.send(new ChatResponse.InfoMessage(MODERATOR_MESSAGE, "[Modération] "
                             + playerLink(message.moderatorName()) + '~' + asParameter(message.text().value())));
+            case ChatNotification.ModeratorMessageSent message ->
+                    sink.send(new ChatResponse.InfoMessage(MODERATOR_MESSAGE, "[Modération] à "
+                            + playerLink(message.recipientName()) + '~' + asParameter(message.text().value())));
             case ChatNotification.FriendArrived friend -> sink.send(new ChatResponse.InfoMessage(FRIEND_ONLINE,
                     friend.accountNickname() + " (" + playerLink(friend.characterName()) + ")"));
             case ChatNotification.DiceRolled rolled -> {

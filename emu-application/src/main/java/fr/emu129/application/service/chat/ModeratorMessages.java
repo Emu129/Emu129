@@ -15,7 +15,8 @@ import fr.emu129.domain.chat.ChatText;
 
 /**
  * « /wa » : un maître du jeu écrit en rouge à un joueur. Le client l'envoie au serveur sous la forme « !mp ». À la
- * différence de /w, le message parvient aussi à un joueur absent ou invisible.
+ * différence de /w, le message parvient aussi à un joueur absent ou invisible. Comme avec /w, l'expéditeur voit son
+ * message, en rouge lui aussi.
  */
 public final class ModeratorMessages {
 
@@ -47,7 +48,8 @@ public final class ModeratorMessages {
         }
         recipient.get().connection().notify(
                 new ChatNotification.ModeratorMessage(moderator.character().name().value(), text.get()));
-        return ChatCommandReply.of(Line.chat("Modération, à " + recipient.get().character().name().value() + " : "
-                + text.get().value()));
+        moderator.connection().notify(
+                new ChatNotification.ModeratorMessageSent(recipient.get().character().name().value(), text.get()));
+        return ChatCommandReply.of();
     }
 }

@@ -121,6 +121,9 @@ class NotificationTranslationTest {
                 sends(new ChatNotification.ModeratorMessage("Gardien", new ChatText("Stop ; reviens~ici|vite &lt;3 &gt;")),
                         info("116", "[Modération] <b><a href='asfunction:onHref,ShowPlayerPopupMenu,Gardien'>Gardien"
                                 + "</a></b>~Stop , reviens-ici/vite ‹3 ›")),
+                sends(new ChatNotification.ModeratorMessageSent("Joueur", new ChatText("Stop ; reviens")),
+                        info("116", "[Modération] à <b><a href='asfunction:onHref,ShowPlayerPopupMenu,Joueur'>Joueur"
+                                + "</a></b>~Stop , reviens")),
                 sends(new ChatNotification.Kicked("Gardien", ""),
                         new ChatResponse.ClosingMessage(18, List.of("Gardien", ""))),
                 sends(new ChatNotification.Kicked("Gardien", "Insultes"),

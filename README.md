@@ -582,7 +582,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | --- | --- | --- |
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
-| `/wa <personnage> <message>` (envoyé par le client sous la forme `!mp`) | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message » |
+| `/wa <personnage> <message>` (envoyé par le client sous la forme `!mp`) | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message », et l'expéditeur « [Modération] à Nom : message » |
 | `!shop` | tous | aller au Duty Free (table `chat_commands`), sauf si le serveur l'a fermé |
 
 - Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés. La case rose du tchat l'affiche ou le masque.

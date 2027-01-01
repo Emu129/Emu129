@@ -479,6 +479,21 @@ class BotEngineTest {
     }
 
     @Test
+    void theyAlsoLiveWhereNoZaapLeads() {
+        int gate = BotZone.MINOTOROR.gates().getFirst();
+        int beach = gate + 1;
+        place(gate, 10, BotZone.MINOTOROR.areaId());
+        place(beach, 11, BotZone.MINOTOROR.areaId());
+        link(gate, EAST_EDGE, beach, WEST_EDGE + 1);
+        link(beach, WEST_EDGE, gate, EAST_EDGE - 1);
+        BotSettings asked = asking(10);
+        bots.change(new BotSettings(true, asked.population(), Map.of(BotZone.MINOTOROR, 1), asked.activities(), 20, 20,
+                asked.breeds(), false, BotHabits.DEFAULT));
+        live(Duration.ofMinutes(5));
+        assertThat(online()).isNotEmpty().extracting(OnlinePlayer::mapId).isSubsetOf(gate, beach);
+    }
+
+    @Test
     void theyWalkFromMapToMapButNeverThroughDoorsNorOutOfTheirZone() {
         enter(1, "Temoin", ASTRUB_ZAAP);
         bots.change(asking(15));

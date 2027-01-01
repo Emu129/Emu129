@@ -38,6 +38,7 @@ import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.BreedProgression;
@@ -104,6 +105,7 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.Gate;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.MapPosition;
@@ -346,6 +348,22 @@ class JdbcWorldRepositoriesTest {
         assertThat(fromStart).isNotEmpty();
         assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
         assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(34);
+    }
+
+    @ParameterizedTest
+    @EnumSource(BotZone.class)
+    void botsFindTheirWayIntoEveryZone(BotZone zone) {
+        JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
+        assertThat(zone.gates()).as("maps of this zone, with another one beside them").allSatisfy(gate -> {
+            assertThat(maps.findAreaId(gate)).hasValue(zone.areaId());
+            MapCoordinates here = maps.findById(gate).orElseThrow().coordinates();
+            assertThat(exits.findOnMap(gate)).anyMatch(exit -> {
+                MapCoordinates there = maps.findById(exit.destination().mapId()).orElseThrow().coordinates();
+                return Math.abs(here.x() - there.x()) + Math.abs(here.y() - there.y()) == 1;
+            });
+        });
+        assertThat(zone.gates().isEmpty() && new JdbcZaapRepository(jdbc).findAll().stream()
+                .noneMatch(zaap -> maps.findAreaId(zaap.mapId()).equals(OptionalInt.of(zone.areaId())))).isFalse();
     }
 
     @Test

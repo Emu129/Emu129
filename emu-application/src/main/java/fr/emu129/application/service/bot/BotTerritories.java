@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
@@ -26,8 +27,8 @@ import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Zaap;
 
 /**
- * Où les bots se promènent : les cartes en plein air autour des zaaps de chaque zone. On passe de l'une à l'autre par
- * leurs bords ; les portes, les souterrains et les passages payants restent aux joueurs.
+ * Où les bots se promènent : les cartes en plein air autour des zaaps et des entrées de chaque zone. On passe de l'une
+ * à l'autre par leurs bords ; les portes, les souterrains et les passages payants restent aux joueurs.
  */
 final class BotTerritories {
 
@@ -45,13 +46,14 @@ final class BotTerritories {
         this.zaaps = Objects.requireNonNull(zaaps, "zaaps");
     }
 
-    /** Vide si la zone n'a pas de zaap. Parcourue une fois, puis gardée. */
+    /** Vide si la zone n'a ni zaap ni entrée. Parcourue une fois, puis gardée. */
     synchronized Territory of(BotZone zone) {
         return known.computeIfAbsent(zone, this::explore);
     }
 
     private Territory explore(BotZone zone) {
-        List<MapPosition> landings = zaaps.findAll().stream().map(Zaap::arrival)
+        List<MapPosition> landings = Stream.concat(zaaps.findAll().stream().map(Zaap::arrival),
+                        zone.gates().stream().flatMap(gate -> entrancesOf(gate).stream().limit(1)))
                 .filter(arrival -> isIn(zone, arrival.mapId()) && maps.findById(arrival.mapId()).isPresent())
                 .toList();
         Deque<Integer> toVisit = new ArrayDeque<>();
@@ -123,7 +125,7 @@ final class BotTerritories {
     /**
      * Les cartes d'une zone.
      *
-     * @param landings les zaaps, par où l'on arrive
+     * @param landings les zaaps et les entrées, par où l'on arrive
      * @param exits    les bords de chaque carte vers les autres
      */
     record Territory(List<MapPosition> landings, Map<Integer, List<Exit>> exits) {

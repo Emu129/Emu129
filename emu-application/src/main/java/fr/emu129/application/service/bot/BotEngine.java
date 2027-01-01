@@ -29,6 +29,7 @@ import fr.emu129.domain.bot.BotPace;
 import fr.emu129.domain.bot.BotProfile;
 import fr.emu129.domain.bot.BotSettings;
 import fr.emu129.domain.bot.BotStallMode;
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.bot.BotZone;
 import fr.emu129.domain.bot.WeightedChoice;
 import fr.emu129.domain.character.CharacterId;
@@ -65,6 +66,7 @@ public final class BotEngine implements RunBotsUseCase {
     private final BotHunts hunts;
     private final BotCompany company;
     private final BotEscorts escorts;
+    private final BotClimbs climbs;
     private final BotHarvests harvests;
     private final BotStands stands;
     private final BotStalls stalls;
@@ -113,7 +115,8 @@ public final class BotEngine implements RunBotsUseCase {
         this.strolls = new BotStrolls(moves, territories, random);
         this.hunts = new BotHunts(combats, moves, strolls, random);
         this.company = new BotCompany(presence, combats, strolls, moves, random);
-        this.escorts = new BotEscorts(world, combats, relations, moves, territories, random);
+        this.climbs = new BotClimbs(world, combats, moves, random);
+        this.escorts = new BotEscorts(world, combats, relations, moves, territories, climbs, random);
         this.harvests = new BotHarvests(labour, moves, strolls, random);
         this.stalls = Objects.requireNonNull(stalls, "stalls");
         this.stands = new BotStands(stalls, moves, strolls, hunts, random);
@@ -135,6 +138,7 @@ public final class BotEngine implements RunBotsUseCase {
             log.started(target(current));
         }
         roster.stopLearningAt(current.maxLevel());
+        climbs.gather(bots.values(), current.habits().towerPercent(), now);
         for (Bot bot : List.copyOf(bots.values())) {
             animate(bot, current, now);
         }
@@ -221,6 +225,8 @@ public final class BotEngine implements RunBotsUseCase {
             remove(bot);
         } else if (bot.escort().isPresent()) {
             escort(bot, player, current, now);
+        } else if (bot.climb().isPresent()) {
+            climb(bot, player, current.habits(), now);
         } else if (!helps(bot, player, current, now) && bot.isReady(now)
                 && !hunts.rest(bot, player, now)) {
             watchman.lookAround(bot.id(), player.mapId(), now);
@@ -241,6 +247,17 @@ public final class BotEngine implements RunBotsUseCase {
                 case JOB -> harvests.act(bot, player, now);
                 default -> strolls.act(bot, player, now);
             }
+        }
+    }
+
+    private void climb(Bot bot, OnlinePlayer player, BotHabits habits, Instant now) {
+        if (!bot.isReady(now) || habits.towerPercent() > 0
+                && climbs.climb(bot, player, bots.values(), habits.helpPercent() > 0, now)) {
+            return;
+        }
+        bot.climbs(Optional.empty());
+        if (!strolls.isAtHome(bot, player)) {
+            strolls.startingPlace(territories.of(bot.zone())).ifPresent(place -> moves.changeMap(player, place));
         }
     }
 
@@ -290,6 +307,7 @@ public final class BotEngine implements RunBotsUseCase {
                     presence.place(player.withCharacter(trained.character()));
                 });
         business.unpack(bot.id());
+        climbs.fought(bot, now);
     }
 
     /** Il répond à qui lui écrit et à ce qu'on lui propose, après le temps de lire. Faux s'il vient d'être exclu. */
@@ -458,10 +476,10 @@ public final class BotEngine implements RunBotsUseCase {
                         new BotStatus.OnlineBot(character, bot.zone(), bot.activity(),
                                 maps.findById(character.position().mapId()).map(GameMap::coordinates)
                                         .orElse(MapCoordinates.UNKNOWN),
-                                presence.find(bot.id()).filter(OnlinePlayer::fighting).isPresent())))
+                                presence.find(bot.id()).filter(OnlinePlayer::fighting).isPresent(), bot.climb().isPresent())))
                 .toList();
         return new BotStatus(current.enabled(), target(current), realPlayers(), roster.all().size(), roster.levels(),
                 new BotStatus.Economy(roster.all().stream().mapToLong(bot -> bot.character().kamas().amount()).sum(),
-                        business.purchasesToday(clock.instant())), online);
+                        business.purchasesToday(clock.instant())), online, climbs.tower().map(BotTower::name));
     }
 }

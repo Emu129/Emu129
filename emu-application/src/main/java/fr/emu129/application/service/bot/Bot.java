@@ -51,6 +51,8 @@ final class Bot {
     private Optional<Escort> escort = Optional.empty();
     /** Celui qu'il suit de carte en carte. */
     private Optional<CharacterId> leader = Optional.empty();
+    /** Sa visite à la tour de la saison. */
+    private Optional<Climb> climb = Optional.empty();
     private final Set<CharacterId> correspondents = new HashSet<>();
     private final Deque<Answer> answers = new ArrayDeque<>();
 
@@ -102,6 +104,28 @@ final class Bot {
 
     /** Un joueur demande de l'aide sur cette carte : il y va. */
     record Rescue(int fightId, int mapId, Instant until) {
+    }
+
+    /**
+     * Sa visite à la tour.
+     *
+     * @param floor   l'étage où il est ; vide tant qu'il n'y est pas entré
+     * @param since   depuis quand il y attend un combat
+     * @param defeats combats perdus d'affilée
+     */
+    record Climb(Instant until, OptionalInt floor, Instant since, int defeats) {
+
+        Climb at(int reached, Instant now) {
+            return new Climb(until, OptionalInt.of(reached), now, floor.equals(OptionalInt.of(reached)) ? defeats : 0);
+        }
+
+        Climb waitingFrom(Instant now) {
+            return new Climb(until, floor, now, defeats);
+        }
+
+        Climb afterDefeat() {
+            return new Climb(until, floor, since, defeats + 1);
+        }
     }
 
     /** Ce qu'il va répondre à un joueur, le temps de taper. */
@@ -286,6 +310,15 @@ final class Bot {
         plannedHelp = Optional.empty();
         leader = Optional.empty();
         huntingGround = OptionalInt.empty();
+        climb = Optional.empty();
+    }
+
+    Optional<Climb> climb() {
+        return climb;
+    }
+
+    void climbs(Optional<Climb> visit) {
+        climb = visit;
     }
 
     boolean isReleased() {

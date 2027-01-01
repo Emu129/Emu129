@@ -10,12 +10,15 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.ArrangedFight;
 import fr.emu129.domain.monster.MonsterGroup;
 
 /** Retient ce que les bots demandent ; les combats commencent et finissent quand le test le dit. */
 final class ScriptedCombats implements BotCombats {
 
     final List<CharacterId> engaged = new ArrayList<>();
+    final List<CharacterId> challenged = new ArrayList<>();
+    int championsLevel;
     final List<CharacterId> ready = new ArrayList<>();
     final List<CharacterId> abandoned = new ArrayList<>();
     final List<CharacterId> joined = new ArrayList<>();
@@ -32,6 +35,18 @@ final class ScriptedCombats implements BotCombats {
         engaged.add(bot);
         onFight.accept(bot);
         return true;
+    }
+
+    @Override
+    public boolean challenge(CharacterId bot, ArrangedFight fight) {
+        challenged.add(bot);
+        onFight.accept(bot);
+        return true;
+    }
+
+    @Override
+    public int levelOf(ArrangedFight fight) {
+        return championsLevel;
     }
 
     @Override

@@ -118,7 +118,7 @@ final class Reinforcements {
         synchronized (running) {
             Fight fight = running.fight();
             Set<TeamOption> options = running.optionsOf(FightTeam.CHALLENGERS);
-            boolean open = running.active() && fight.type() == FightType.PVM && fight.group().isPresent()
+            boolean open = running.active() && fight.type() == FightType.PVM && welcomesBots(running)
                     && fight.state() == Fight.State.PLACEMENT && !options.contains(TeamOption.CLOSED)
                     && allowed.test(options) && wanted.test(fight);
             boolean helpWanted = options.contains(TeamOption.HELP_WANTED);
@@ -126,6 +126,12 @@ final class Reinforcements {
                     .map(leader -> new FightService.OpenFight(fight.id(), running.map().id(), leader.id(), leader.level(),
                             helpWanted, roomForBots(fight, leader, helpWanted)));
         }
+    }
+
+    /** Celui qu'un habitant a lancé reste l'affaire du joueur, sauf s'il demande de l'aide ; une scène se joue seul. */
+    private static boolean welcomesBots(RunningFight running) {
+        return running.fight().group().isPresent() || running.wayBack().isEmpty() && (running.isAgainstChampions()
+                || running.optionsOf(FightTeam.CHALLENGERS).contains(TeamOption.HELP_WANTED) || isBot(running.initiatorId()));
     }
 
     /** Le combat d'un bot garde toujours une place pour un joueur. */

@@ -14,20 +14,31 @@ import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.quest.QuestProgress;
 
-/** Quêtes des personnages, dans la sauvegarde. SQL identique sur SQLite et PostgreSQL. */
+/** Quêtes des personnages, ou des bots, dans la sauvegarde. SQL identique sur SQLite et PostgreSQL. */
 public final class JdbcCharacterQuestRepository implements CharacterQuestRepository {
 
     private final JdbcClient jdbc;
+    private final String table;
 
     public JdbcCharacterQuestRepository(JdbcClient jdbc) {
+        this(jdbc, "character_quests");
+    }
+
+    private JdbcCharacterQuestRepository(JdbcClient jdbc, String table) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.table = table;
+    }
+
+    /** Celles des bots, qui disparaissent avec eux. */
+    public static JdbcCharacterQuestRepository ofBots(JdbcClient jdbc) {
+        return new JdbcCharacterQuestRepository(jdbc, "bot_quests");
     }
 
     @Override
     public List<QuestProgress> load(CharacterId characterId) {
         return jdbc.sql("""
-                        SELECT quest_id, step_id, completed_objectives, finished, finished_at FROM character_quests
-                        WHERE character_id = ? ORDER BY position""")
+                        SELECT quest_id, step_id, completed_objectives, finished, finished_at FROM %s
+                        WHERE character_id = ? ORDER BY position""".formatted(table))
                 .param(characterId.value())
                 .query((row, rowNumber) -> new QuestProgress(row.getInt("quest_id"), row.getInt("step_id"),
                         objectives(row.getString("completed_objectives")), row.getBoolean("finished"),
@@ -40,19 +51,19 @@ public final class JdbcCharacterQuestRepository implements CharacterQuestReposit
         String completed = progress.completedObjectives().stream().sorted().map(String::valueOf)
                 .collect(Collectors.joining(","));
         int updated = jdbc.sql("""
-                        UPDATE character_quests SET step_id = ?, completed_objectives = ?, finished = ?,
+                        UPDATE %s SET step_id = ?, completed_objectives = ?, finished = ?,
                             finished_at = ?
-                        WHERE character_id = ? AND quest_id = ?""")
+                        WHERE character_id = ? AND quest_id = ?""".formatted(table))
                 .params(progress.stepId(), completed, progress.finished(), millis(progress),
                         characterId.value(), progress.questId())
                 .update();
         if (updated == 0) {
             jdbc.sql("""
-                            INSERT INTO character_quests
+                            INSERT INTO %s
                                 (character_id, quest_id, position, step_id, completed_objectives, finished,
                                  finished_at)
                             SELECT ?, ?, COALESCE(MAX(position) + 1, 0), ?, ?, ?, ?
-                            FROM character_quests WHERE character_id = ?""")
+                            FROM %s WHERE character_id = ?""".formatted(table, table))
                     .params(characterId.value(), progress.questId(), progress.stepId(), completed,
                             progress.finished(), millis(progress), characterId.value())
                     .update();
@@ -61,7 +72,7 @@ public final class JdbcCharacterQuestRepository implements CharacterQuestReposit
 
     @Override
     public boolean forget(CharacterId characterId, int questId) {
-        return jdbc.sql("DELETE FROM character_quests WHERE character_id = ? AND quest_id = ?")
+        return jdbc.sql("DELETE FROM " + table + " WHERE character_id = ? AND quest_id = ?")
                 .params(characterId.value(), questId)
                 .update() > 0;
     }

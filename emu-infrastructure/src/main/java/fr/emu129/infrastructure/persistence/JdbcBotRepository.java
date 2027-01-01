@@ -196,6 +196,7 @@ public final class JdbcBotRepository implements BotRepository {
         jdbc.sql("DELETE FROM bot_items").update();
         jdbc.sql("DELETE FROM bot_spells").update();
         jdbc.sql("DELETE FROM bot_jobs").update();
+        jdbc.sql("DELETE FROM bot_quests").update();
         jdbc.sql("DELETE FROM bot_characters").update();
     }
 

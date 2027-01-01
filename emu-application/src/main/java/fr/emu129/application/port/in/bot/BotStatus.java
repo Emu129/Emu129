@@ -3,6 +3,7 @@ package fr.emu129.application.port.in.bot;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -20,9 +21,10 @@ import fr.emu129.domain.world.MapCoordinates;
  * @param population  tous ceux que le serveur connaît, en jeu ou non : ils se relaient
  * @param levels      combien d'entre eux dans chaque dizaine de niveaux, par la première : 1, 11, 21…
  * @param economy     ce qu'ils possèdent et achètent
+ * @param tower       le nom de la tour où ils peuvent se battre ; vide si ce serveur n'en a pas
  */
 public record BotStatus(boolean enabled, int target, int realPlayers, int population, SortedMap<Integer, Long> levels,
-                        Economy economy, List<OnlineBot> bots) {
+                        Economy economy, List<OnlineBot> bots, Optional<String> tower) {
 
     /**
      * @param kamas          la somme de leurs bourses
@@ -35,9 +37,14 @@ public record BotStatus(boolean enabled, int target, int realPlayers, int popula
         bots = List.copyOf(bots);
     }
 
+    /** Sans ceux qui sont partis à la tour. */
     public Map<BotZone, Long> byZone() {
-        return bots.stream().collect(Collectors.groupingBy(OnlineBot::zone,
+        return bots.stream().filter(bot -> !bot.climbing()).collect(Collectors.groupingBy(OnlineBot::zone,
                 TreeMap::new, Collectors.counting()));
+    }
+
+    public long climbers() {
+        return bots.stream().filter(OnlineBot::climbing).count();
     }
 
     public Map<BotActivity, Long> byActivity() {
@@ -45,9 +52,13 @@ public record BotStatus(boolean enabled, int target, int realPlayers, int popula
                 TreeMap::new, Collectors.counting()));
     }
 
-    /** Un bot en jeu, et où il se trouve. */
+    /**
+     * Un bot en jeu, et où il se trouve.
+     *
+     * @param climbing il est à la tour, loin de sa zone
+     */
     public record OnlineBot(PlayerCharacter character, BotZone zone, BotActivity activity, MapCoordinates coordinates,
-                            boolean fighting) {
+                            boolean fighting, boolean climbing) {
 
         public OnlineBot {
             Objects.requireNonNull(character, "character");

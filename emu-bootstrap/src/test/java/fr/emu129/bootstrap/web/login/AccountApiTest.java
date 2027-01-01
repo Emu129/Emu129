@@ -476,7 +476,8 @@ class AccountApiTest {
         assertThat(send(admin, "POST", "/api/admin/bots", "{\"enabled\":true}").statusCode()).isEqualTo(400);
         assertThat(send(admin, "POST", "/api/admin/bots", settings.formatted(false, 30,
                 ",\"watching\":true,\"journalSize\":50,\"reporting\":false,\"dailyReports\":3,"
-                        + "\"fromStart\":false,\"experiencePercent\":40,\"groupPercent\":35,\"followers\":4,\"geared\":true"))
+                        + "\"fromStart\":false,\"experiencePercent\":40,\"groupPercent\":35,\"followers\":4,"
+                        + "\"geared\":true,\"towerPercent\":30"))
                 .statusCode()).isEqualTo(204);
         assertThat(send(admin, "POST", "/api/admin/bots", settings.formatted(false, 30, "")).statusCode())
                 .as("an older site says nothing of it").isEqualTo(204);
@@ -486,7 +487,9 @@ class AccountApiTest {
                 .contains("\"percent\":150,\"cap\":30").contains("\"zones\":{\"ASTRUB\":80}")
                 .contains("\"breeds\":[8,9],\"countedOnline\":true")
                 .contains("\"watching\":true,\"journalSize\":50,\"reporting\":false,\"dailyReports\":3")
-                .contains("\"fromStart\":false,\"experiencePercent\":40,\"groupPercent\":35,\"followers\":4,\"geared\":true")
+                .contains("\"fromStart\":false,\"experiencePercent\":40,\"groupPercent\":35,\"followers\":4,"
+                        + "\"geared\":true,\"towerPercent\":30")
+                .contains("\"tower\":\"\"")
                 .contains("\"levels\":[]")
                 .contains("\"canReport\":false");
         assertThat(send(browser(), "GET", "/api/admin/bots/anomalies", null).statusCode()).isEqualTo(401);

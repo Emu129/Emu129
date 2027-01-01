@@ -26,6 +26,7 @@ import fr.emu129.application.service.game.ExtensionRules;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.bot.BotTower;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;
@@ -275,6 +276,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void veilNpc(int npcTemplateId, NpcVeil veil) {
                 extensionWorld.veilNpc(npcTemplateId, veil);
+            }
+
+            @Override
+            public void openToBots(BotTower tower) {
+                extensionWorld.openToBots(tower);
             }
 
             @Override

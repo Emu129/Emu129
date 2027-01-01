@@ -200,9 +200,10 @@ public sealed interface FightNotification extends GameNotification {
      * @param starBonus   bonus en pour cent des étoiles du groupe vaincu (0 sans étoile)
      * @param rounds      nombre de tours joués
      * @param harvest     ce qu'a récolté le percepteur de la carte ; vide sans percepteur
+     * @param rewarded    faux si ce combat ne devait rapporter ni expérience ni kamas
      */
     record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, FightType type,
-                      List<FightResult> results, Optional<FightResult> harvest) implements FightNotification {
+                      List<FightResult> results, Optional<FightResult> harvest, boolean rewarded) implements FightNotification {
         public FightEnded {
             Objects.requireNonNull(type, "type");
             results = List.copyOf(results);

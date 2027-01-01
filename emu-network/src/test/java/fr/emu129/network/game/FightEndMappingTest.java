@@ -58,7 +58,7 @@ class FightEndMappingTest {
 
     private static FightNotification.FightEnded ended(FightType type, FightNotification.FightResult... results) {
         return new FightNotification.FightEnded(60_000, 25, 8, 9, type, List.of(results),
-                Optional.of(result(MONSTER, false, Optional.empty())));
+                Optional.of(result(MONSTER, false, Optional.empty())), true);
     }
 
     @Test

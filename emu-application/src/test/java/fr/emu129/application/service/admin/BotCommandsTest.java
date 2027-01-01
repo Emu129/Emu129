@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.Set;
 
@@ -58,7 +59,7 @@ class BotCommandsTest {
         @Override
         public BotStatus status() {
             return new BotStatus(true, 5, 2, 10, new TreeMap<>(), new BotStatus.Economy(0, 0),
-                    List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)));
+                    List.of(bot(BotZone.ASTRUB), bot(BotZone.ASTRUB), bot(BotZone.BONTA)), Optional.empty());
         }
     });
 
@@ -66,7 +67,7 @@ class BotCommandsTest {
         long id = CharacterId.FIRST_BOT;
         return new BotStatus.OnlineBot(new CharacterDraft(new AccountId(id), new CharacterName("Automate"), Breed.IOP,
                 Gender.MALE, new Level(3), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 1))
-                .withId(new CharacterId(id)), zone, BotActivity.STROLL, MapCoordinates.UNKNOWN, false);
+                .withId(new CharacterId(id)), zone, BotActivity.STROLL, MapCoordinates.UNKNOWN, false, false);
     }
 
     private List<String> run(String... arguments) {

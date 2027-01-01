@@ -117,7 +117,7 @@ final class MonsterEngagements {
                 .or(() -> aggressions.attackerOf(player, layout, player.cellId()));
         Optional<ArrangedFight> arranged = target.flatMap(wanted -> arrangements.apply(player.mapId(), wanted));
         if (arranged.isPresent()) {
-            return fightMonsters(characterId, arranged.get());
+            return fightMonsters(characterId, arranged.get(), true);
         }
         Optional<MonsterGroup> group = target.flatMap(wanted -> populations.takeGroup(player.mapId(),
                 wanted.actorId()));
@@ -144,6 +144,10 @@ final class MonsterEngagements {
     }
 
     boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
+        return fightMonsters(characterId, arranged, false);
+    }
+
+    private boolean fightMonsters(CharacterId characterId, ArrangedFight arranged, boolean onMap) {
         Optional<OnlinePlayer> player = presence.find(characterId).filter(openings::free);
         List<MonsterGroup.Member> members = player.map(found -> members(arranged.monsters(), found.character().level().value()))
                 .orElse(List.of());
@@ -161,11 +165,12 @@ final class MonsterEngagements {
                 .or(() -> placesFor(map.get(), layout, player.get().cellId(), group))
                 .filter(chosen -> chosen.challengers().size() > allies.size());
         places.ifPresent(chosen -> start(player.get(), map.get(), group, chosen, Optional.empty(),
-                Optional.of(new Arrangement(arranged, allies))));
+                Optional.of(new Arrangement(arranged, allies, onMap))));
         return places.isPresent();
     }
 
-    private record Arrangement(ArrangedFight fight, List<MonsterGroup.Member> allies) {
+    /** @param onMap ces monstres attendaient là qu'on les attaque */
+    private record Arrangement(ArrangedFight fight, List<MonsterGroup.Member> allies, boolean onMap) {
     }
 
     /** @return vide si l'un des monstres, ou son grade, n'existe pas */
@@ -218,6 +223,9 @@ final class MonsterEngagements {
         }
         RunningFight running = openings.open(map, FightType.PVM, places, fighters, player.character().id(), onMap);
         scene.ifPresent(found -> running.leadsBackTo(found.back()));
+        if (arrangement.filter(Arrangement::onMap).isPresent()) {
+            running.againstChampions();
+        }
         if (arrangement.filter(found -> !found.fight().rewarded()).isPresent()) {
             running.withoutReward();
         }

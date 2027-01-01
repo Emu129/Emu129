@@ -99,10 +99,14 @@ class BotWatchmanTest {
     }
 
     private void endFight(FightType type, boolean won, FightRewards.Reward reward) {
+        endFight(type, won, reward, true);
+    }
+
+    private void endFight(FightType type, boolean won, FightRewards.Reward reward, boolean rewarded) {
         watchman.hear(BOT, new FightNotification.FightEnded(1_000, 0, 3, BOT.value(), type, List.of(
                 new FightNotification.FightResult(bot(), won, 1_000, 1_500, 2_000, false, reward, Optional.empty()),
                 new FightNotification.FightResult(gobball(), !won, 0, 0, 0, false, FightRewards.Reward.NONE,
-                        Optional.empty())), Optional.empty()));
+                        Optional.empty())), Optional.empty(), rewarded));
     }
 
     private void cast(int spell, SpellCasting.Kind kind, boolean effective) {
@@ -254,6 +258,16 @@ class BotWatchmanTest {
         assertThat(anomalies.all()).isEmpty();
         endFight(FightType.PVM, true, FightRewards.Reward.NONE);
         assertThat(subjects(BotAnomaly.Kind.INCOHERENT_GAINS)).containsExactly("experience:Bouftou (101)");
+    }
+
+    @Test
+    void victoriesThatPromisedNothingAreNot() {
+        gobballIsWorth(50);
+        startFight();
+        for (int time = 0; time < 5; time++) {
+            endFight(FightType.PVM, true, FightRewards.Reward.NONE, false);
+        }
+        assertThat(anomalies.all()).as("a floor of the tower gives no experience").isEmpty();
     }
 
     @Test
